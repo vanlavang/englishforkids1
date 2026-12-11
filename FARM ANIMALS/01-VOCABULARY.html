@@ -244,7 +244,7 @@
         { src: "videos/pig.mp4", title: "I like pigs.", thumb: "images/pig.png", sound: "sounds/pig.mp3" }
       ],
       '05': [
-        { src: "videos/intro.mp4", title: "Farm Animals", thumb: "images/vocabulary.png", sound: "sounds/funny kids.mp3" }
+        { src: "videos/intro.mp4", title: "Farm Animals", thumb: "images/VOCABULARY.png", sound: "sounds/funny kids.mp3" }
       ]
     };
 
@@ -366,7 +366,7 @@
       videos.forEach((v, i) => {
         const it = document.createElement('div');
         it.className = 'item';
-        it.innerHTML = `<img class="thumb" src="${v.thumb}" onerror="this.src='images/vocabulary.png'">`;
+        it.innerHTML = `<img class="thumb" src="${v.thumb}" onerror="this.src='images/VOCABULARY.png'">`;
         it.onclick = () => loadVideo(i, true);
         playlistEl.appendChild(it);
       });

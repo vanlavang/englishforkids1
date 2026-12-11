@@ -8,7 +8,7 @@
 /* ===== Fonts & basics ===== */
 @font-face{
   font-family:'UTM Avo';
-  src:url('fonts/UTM-Avo.ttf') format('truetype');
+  src:url('fonts/utm-avo.ttf') format('truetype');
   font-weight:normal; font-style:normal;
 }
 *{box-sizing:border-box}
@@ -127,7 +127,7 @@ body{
   <div id="game-container">
     <!-- dùng <video> thay cho <img> để hiển thị mp4 -->
 <video id="example-video" autoplay muted playsinline>
-      <source src="videos/My name's Mi mi.mp4" type="video/mp4">
+      <source src="VIDEOS/My name's Mi mi.mp4" type="video/mp4">
       Your browser does not support the video tag.
     </video>
  <div style="font-size:45px; font-weight:900; color:#cc0000; margin-bottom:10px;">
@@ -229,7 +229,7 @@ function loadNewWord(){
   missingIndices = pickMissingIndices(currentWord);
 
   // update nguồn video (nếu muốn đổi video cho từng từ)
-  const srcPath = `videos/My name's ${currentWord}.mp4`;
+  const srcPath = `VIDEOS/My name's ${currentWord}.mp4`;
   const sourceEl = exampleVideo.querySelector('source');
   sourceEl.src = srcPath;
   exampleVideo.load();

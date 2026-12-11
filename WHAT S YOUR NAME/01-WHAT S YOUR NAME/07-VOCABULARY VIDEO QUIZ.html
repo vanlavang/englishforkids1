@@ -6,7 +6,7 @@
   <style>
     @font-face {
       font-family: 'UTM Avo';
-      src: url('fonts/UTM-Avo.ttf') format('truetype');
+      src: url('fonts/utm-avo.ttf') format('truetype');
       font-weight: bold;
     }
     * {
@@ -336,7 +336,7 @@ const loadNextVideo = () => {
   const next = remaining[Math.floor(Math.random() * remaining.length)];
   usedVideos.push(next.file);
   
-  videoEl.src = `videos/${next.file}`; 
+  videoEl.src = `VIDEOS/${next.file}`; 
   videoEl.load();
   videoEl.playbackRate = speed.value;
   

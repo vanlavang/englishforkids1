@@ -243,7 +243,7 @@
     if (shuffledWords.length === 0) { shuffledWords = [...videoNames]; shuffleArray(shuffledWords); }
     currentAssetName = shuffledWords.pop();
     currentTypedWord = currentAssetName;
-    exampleVid.src = `videos/${currentAssetName}.mp4`;
+    exampleVid.src = `VIDEOS/${currentAssetName}.mp4`;
     wordSound.src = `sounds/${currentAssetName}.mp3`;
     exampleVid.onloadeddata = () => { exampleVid.classList.add('show'); playAsset(); };
     showWordBoxes();

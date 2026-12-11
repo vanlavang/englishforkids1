@@ -275,7 +275,7 @@
     usedWords.push(next);
     currentWord = next.word.replace(/\s+/g, '');
     
-    document.getElementById('mainVideo').src = `videos/${next.video}`;
+    document.getElementById('mainVideo').src = `VIDEOS/${next.video}`;
     document.getElementById('mainAudio').src = `sounds/${next.sound.toLowerCase()}`;
     
     changeSpeed();

@@ -306,7 +306,7 @@ function loadNextWord(){
   currentRawWord=next.word;
   currentWord=currentRawWord.replace(/ /g,"");
 
-  document.getElementById("wordVideoSrc").src="videos/"+next.video;
+  document.getElementById("wordVideoSrc").src="VIDEOS/"+next.video;
   const v=document.getElementById("wordVideo");
   v.load(); v.play().catch(()=>{});
 

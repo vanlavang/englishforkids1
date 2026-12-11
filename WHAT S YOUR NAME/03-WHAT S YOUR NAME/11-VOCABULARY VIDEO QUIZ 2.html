@@ -6,7 +6,7 @@
   <style>
     @font-face {
       font-family: 'UTM Avo';
-      src: url('fonts/UTM-Avo.ttf') format('truetype');
+      src: url('fonts/utm-avo.ttf') format('truetype');
       font-weight: bold;
     }
     * {
@@ -363,7 +363,7 @@ const loadNextVideo = () => {
 
   const answerName = next.answer; // ví dụ: "Alice"
 
-  videoEl.src = `videos/${next.file}`;
+  videoEl.src = `VIDEOS/${next.file}`;
   videoEl.load();
 
   // click Continue -> gọi hàm này -> play liền

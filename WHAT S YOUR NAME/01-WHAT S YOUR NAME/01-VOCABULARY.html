@@ -485,5 +485,34 @@
     buildPlaylist(); 
     loadVideo(0, false);
   </script>
+
+  <style id="back-to-topic-home-style">
+    #back-to-topic-home-btn {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 999999;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 15px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5253);
+      color: #ffffff !important;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none !important;
+      border-radius: 999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+    }
+    #back-to-topic-home-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+  <a id="back-to-topic-home-btn" href="HOME.html" title="Về trang chủ chủ đề">🏠 HOME</a>
 </body>
 </html>

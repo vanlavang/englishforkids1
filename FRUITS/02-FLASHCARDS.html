@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flash Cards</title>
+    <style>
+.clock {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    background: #000;
+    color: #39ff14; /* xanh lá neon */
+    padding: 8px 15px;
+    border-radius: 8px;
+    font-size: 22px;
+    font-weight: bold;
+    font-family: 'Courier New', monospace;
+    text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14, 0 0 20px #39ff14;
+    box-shadow: 0 0 10px rgba(57, 255, 20, 0.6);
+    letter-spacing: 2px;
+}
+
+/* Thanh volume */
+#volumeControl {
+    position: absolute;
+    top: 20px;
+    right: 160px; /* đặt cạnh đồng hồ */
+    width: 120px;
+}
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(to bottom right, #fbc2eb, #a6c1ee);          
+            font-family: 'UTM Avo', sans-serif;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-gap: 10px;
+            width: 90vw;
+            height: 80vh;
+        }
+        .card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        .card-inner {
+            width: 98%;
+            height: 98%;
+            position: absolute;
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+        }
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            position: absolute;
+            width: 98%;
+            height: 98%;
+            backface-visibility: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 40px;
+            background: #f8ecc2;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            font-size: 40px;
+            font-weight: bold;
+            color: red;
+            text-align: center;
+        }
+        .card-front {
+            background: #ccffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+            flex-direction: column;
+        }
+        .card-back img {
+            max-width: 80%;
+            max-height: 80%;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+<div class="clock" id="clock"></div>
+<input type="range" id="volumeControl" min="0" max="1" step="0.01" value="0.4">
+
+<div class="container"></div>
+
+<script>
+    const cardsData = [
+     { name: 'apple',     image: 'images/apple.png',     sound: 'sounds/apple.mp3' },
+{ name: 'lemon',     image: 'images/lemon.png',     sound: 'sounds/lemon.mp3' },
+{ name: 'banana',    image: 'images/banana.png',    sound: 'sounds/banana.mp3' },
+{ name: 'durian',    image: 'images/durian.png',    sound: 'sounds/durian.mp3' },
+{ name: 'guava',     image: 'images/guava.png',     sound: 'sounds/guava.mp3' },
+{ name: 'jackfruit', image: 'images/jackfruit.png', sound: 'sounds/jackfruit.mp3' },
+{ name: 'mango',     image: 'images/mango.png',     sound: 'sounds/mango.mp3' },
+{ name: 'orange',    image: 'images/orange.png',    sound: 'sounds/orange.mp3' }
+
+
+    ];
+
+    const container = document.querySelector('.container');
+    let globalVolume = 0.4; // mặc định 40%
+
+    cardsData.forEach(card => {
+        const cardElement = document.createElement('div');
+        cardElement.classList.add('card');
+        cardElement.innerHTML = `
+            <div class="card-inner">
+                <div class="card-front">
+                    <p style="text-align: center;">${card.name}</p>
+                </div>
+                <div class="card-back">
+                    <img src="${card.image}" alt="${card.name}">
+                </div>
+            </div>
+        `;
+        cardElement.addEventListener('click', () => {
+            cardElement.classList.toggle('flipped');
+            const audio = new Audio(card.sound);
+            audio.volume = globalVolume;
+            audio.play();
+        });
+        container.appendChild(cardElement);
+    });
+
+    // Đồng hồ
+    function updateClock() {
+        const now = new Date();
+        const h = String(now.getHours()).padStart(2, "0");
+        const m = String(now.getMinutes()).padStart(2, "0");
+        document.getElementById("clock").textContent = `${h}:${m}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Thanh volume
+    document.getElementById("volumeControl").addEventListener("input", (e) => {
+        globalVolume = parseFloat(e.target.value);
+    });
+</script>
+</body>
+</html>

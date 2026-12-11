@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <!-- Spoon Bowl Outer Rim (Vành ngoài bầu thìa) -->
+  <path id="spoon-bowl-rim" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M250,30 C305,30 340,90 340,150 C340,205 295,235 265,245 L235,245 C205,235 160,205 160,150 C160,90 195,30 250,30 Z" />
+
+  <!-- Spoon Bowl Inner (Lòng bầu thìa) -->
+  <ellipse id="spoon-bowl-inner" cx="250" cy="145" rx="72" ry="85" fill="white" stroke="#2c3e50" stroke-width="4" />
+
+  <!-- Spoon Shine / Highlight Reflection (Vệt bóng sáng) -->
+  <path id="spoon-shine" fill="white" stroke="#2c3e50" stroke-width="3" stroke-linejoin="round" d="M210,105 C200,130 200,165 212,185 C216,170 216,130 222,110 Z" />
+
+  <!-- Spoon Neck (Cổ thìa) -->
+  <path id="spoon-neck" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M235,245 L265,245 L263,300 L237,300 Z" />
+
+  <!-- Handle Upper (Thân cán trên) -->
+  <path id="spoon-handle-upper" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M237,300 L263,300 L267,365 L233,365 Z" />
+
+  <!-- Handle Decorative Ring (Đai cán thìa) -->
+  <path id="spoon-handle-ring" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" d="M233,365 L267,365 L270,390 L230,390 Z" />
+
+  <!-- Handle Grip (Thân cán dưới) -->
+  <path id="spoon-handle-grip" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M230,390 L270,390 C280,425 285,455 270,475 L230,475 C215,455 220,425 230,390 Z" />
+
+  <!-- Handle Tip Finial (Đuôi cán bo tròn) -->
+  <ellipse id="spoon-handle-tip" cx="250" cy="475" rx="20" ry="12" fill="white" stroke="#2c3e50" stroke-width="5" />
+</svg>

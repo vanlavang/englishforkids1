@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>🎲 Flash Cards Game 🎲</title>
+  <style>
+
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('fonts/UTM Avo.ttf') format('truetype');
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      font-weight: bold;
+      box-sizing: border-box;
+      font-family: 'UTM Avo', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(145deg, #f0f9ff, #ccf2ff);
+      text-align: center;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    #scoreWrapper {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 20;
+      padding: 0 20px;
+    }
+
+    #scoreboard {
+      display: flex;
+      gap: 20px;
+      font-size: 22px;
+      color: #1a237e;
+    }
+
+    #timer {
+      font-size: 22px;
+      color: #00796b;
+    }
+
+    /* 🎉 Animation cho từ */
+    #questionText {
+      font-size: 100px;
+      color: #e53935;
+      cursor: pointer;
+      border: 4px dashed transparent;
+      padding: 10px 20px;
+      border-radius: 15px;
+      transition: 0.3s ease;
+      background-color: #fffef7;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+      margin-bottom: 40px;
+      animation: fadeInDown 0.8s ease;
+    }
+    #questionText:hover {
+      background: #ffe0b2;
+      transform: scale(1.03);
+    }
+    #questionText.active {
+      border-color: #f44336;
+    }
+
+    /* 🖼 Animation cho ảnh */
+    #choicesContainer {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+      margin-bottom: 40px;
+    }
+
+    .choice {
+      width: 230px;
+      height: 230px;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: 0.4s ease;
+      border: 6px solid transparent;
+      object-fit: cover;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+      animation: zoomIn 0.6s ease;
+ /* thêm 2 dòng này để ảnh luôn vừa khung */
+  object-fit: contain;
+  background: #fff; /* nền trắng cho đẹp khi ảnh không đủ khung */
+
+    }
+    .choice:hover {
+      transform: scale(1.1) rotate(-2deg);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+    .choice.selected {
+      border-color: #ff1744;
+      animation: bounce 0.6s ease;
+    }
+
+    /* Popup */
+    .popup {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      z-index: 999;
+      backdrop-filter: blur(4px);
+    }
+    .popup img {
+      max-width: 180px;
+      animation: zoomIn 0.3s ease;
+    }
+    .popup .text {
+      font-size: 40px;
+      color: #fff;
+      margin-top: 15px;
+      text-shadow: 2px 2px #333;
+    }
+
+    /* Keyframes */
+    @keyframes zoomIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes fadeInDown {
+      0% { opacity: 0; transform: translateY(-40px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes bounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+    }
+
+    @media screen and (max-width: 600px) {
+      #questionText { font-size: 120px; }
+      .choice { width: 160px; height: 160px; }
+      #scoreWrapper { flex-direction: column; gap: 10px; }
+    }
+
+    /* 🎵 Nút nhạc nền */
+    #musicBtn {
+      position: fixed;
+      bottom: 15px;
+      right: 15px;
+      background: #ff4081;
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      transition: background 0.3s ease;
+      z-index: 1000;
+    }
+    #musicBtn:hover {
+      background: #e73370;
+    }
+#navTabs {
+  position: fixed;
+  bottom: 15px;
+  left: 15px;
+  display: flex;
+  gap: 10px;
+  z-index: 1000;
+}
+
+.navBtn {
+  background: #2196f3;
+  color: #fff;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  transition: 0.3s;
+}
+.navBtn:hover {
+  background: #1976d2;
+}
+
+  </style>
+</head>
+<body>
+
+  <div id="scoreWrapper">
+    <div id="scoreboard">
+      <div id="correctCount">Correct: 0</div>
+      <div id="wrongCount">Wrong: 0</div>
+    </div>
+    <div id="timer">Time: 0s</div>
+  </div>
+
+  <div id="questionText">loading...</div>
+  <div id="choicesContainer"></div>
+
+  <div id="popup" class="popup">
+    <img id="popupImage" src="">
+    <div class="text" id="popupText"></div>
+  </div>
+<div id="navTabs">
+  <button class="navBtn" onclick="location.href='03-QUIZ GAME.html'">Game</button>
+  <button class="navBtn" onclick="location.href='03-QUIZ GAME SONG.html'">Song Game</button>
+</div>
+
+  <button id="musicBtn">Play Music</button>
+
+  <script>
+    const words = [
+   { name: "My name is Noodle",  image: "images/noodle.png",   sound: "sounds/My name is Noodle.mp3" },
+  { name: "My name is Blossom", image: "images/blossom.png",  sound: "sounds/My name is blossom.mp3" },
+  { name: "Let's be friends.", image: "images/friends.png", sound: "sounds/Let's be friends.mp3" },
+  { name: "What's your name?", image: "images/What's your name1.png",  sound: "sounds/What's your name1.mp3" },
+  { name: "Nice to meet you.", image: "images/nice to meet you1.png",  sound: "sounds/nice to meet you1.mp3" }
+
+];
+
+
+
+    let wordQueue = [...words];
+    let currentWord = null;
+    let currentAudio = null;
+    let correctCount = 0;
+    let wrongCount = 0;
+    let timer = 0;
+
+    setInterval(() => {
+      timer++;
+      document.getElementById("timer").textContent = `⏰ Time: ${timer}s`;
+    }, 1000);
+
+    function shuffle(array) {
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    function nextQuestion() {
+      hidePopup();
+      if (wordQueue.length === 0) wordQueue = [...words];
+      wordQueue = shuffle(wordQueue);
+      currentWord = wordQueue.shift();
+
+      const questionText = document.getElementById("questionText");
+questionText.textContent = currentWord.name;
+
+      // reset animation
+      questionText.style.animation = "none";
+      questionText.offsetHeight; // trigger reflow
+      questionText.style.animation = "fadeInDown 0.8s ease";
+
+      if (currentAudio) currentAudio.pause();
+      currentAudio = new Audio(currentWord.sound);
+      currentAudio.play();
+
+      const options = shuffle([
+        currentWord,
+        ...shuffle(words.filter(w => w.name !== currentWord.name)).slice(0, 2)
+      ]);
+
+      const container = document.getElementById("choicesContainer");
+      container.innerHTML = "";
+      options.forEach(choice => {
+        const img = document.createElement("img");
+        img.src = choice.image;
+        img.classList.add("choice");
+        img.onclick = () => checkAnswer(img, choice.name);
+
+        // reset animation cho ảnh
+        img.style.animation = "none";
+        setTimeout(() => { img.style.animation = "zoomIn 0.6s ease"; }, 50);
+
+        container.appendChild(img);
+      });
+    }
+
+    function checkAnswer(img, selectedName) {
+      document.querySelectorAll('.choice').forEach(el => el.classList.remove('selected'));
+      img.classList.add('selected');
+
+      if (selectedName === currentWord.name) {
+        correctCount++;
+        document.getElementById("correctCount").textContent = `Correct: ${correctCount}`;
+        showPopup("images/win.gif", "🎉 CONGRATULATION ! 🎉", "sounds/win.mp3");
+        setTimeout(nextQuestion, 2000);
+      } else {
+        wrongCount++;
+        document.getElementById("wrongCount").textContent = `Wrong: ${wrongCount}`;
+        showPopup("images/wrong.gif", "Wrong! 😢", "sounds/wrong.wav");
+        setTimeout(hidePopup, 1500);
+      }
+    }
+
+    function showPopup(imagePath, text, soundPath) {
+      const popup = document.getElementById("popup");
+      document.getElementById("popupImage").src = imagePath;
+      document.getElementById("popupText").textContent = text;
+      popup.style.display = "flex";
+      new Audio(soundPath).play();
+    }
+
+    function hidePopup() {
+      document.getElementById("popup").style.display = "none";
+    }
+
+    document.getElementById("questionText").addEventListener("click", () => {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        currentAudio.play();
+      }
+      const question = document.getElementById("questionText");
+      question.classList.add("active");
+      setTimeout(() => question.classList.remove("active"), 600);
+    });
+
+    // 🎵 Nhạc nền
+    const bgMusic = new Audio("sounds/funny kids.mp3");
+    bgMusic.loop = true;
+    let isPlaying = false;
+
+    document.getElementById("musicBtn").addEventListener("click", () => {
+      if (isPlaying) {
+        bgMusic.pause();
+        document.getElementById("musicBtn").textContent = "Play Music";
+      } else {
+        bgMusic.play();
+        document.getElementById("musicBtn").textContent = "Pause Music";
+      }
+      isPlaying = !isPlaying;
+    });
+
+    nextQuestion();
+  </script>
+</body>
+</html>

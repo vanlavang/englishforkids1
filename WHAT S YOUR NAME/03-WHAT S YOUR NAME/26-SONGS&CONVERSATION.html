@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flash Cards Game</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      display: flex; flex-direction: row; align-items: center;
+      height: 100vh; background-color: #f8ecc2;
+      font-family: 'UTM Avo', sans-serif;
+    }
+    .sidebar { display: flex; flex-direction: column; gap: 40px; padding: 150px 50px; }
+    .sidebar-item { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 16px; font-weight: bold; color: #333; transition: transform 0.3s ease; }
+    .sidebar-item img { width: 80px; height: 80px; padding: 5px; border-radius: 10px; cursor: pointer; transition: border 0.3s ease, transform 0.3s ease; background: pink; }
+    .sidebar-item img:hover { transform: scale(1.1); border: 2px solid #888; }
+    .sidebar-item.selected img { border: 2px solid red; margin-top: 20px; }
+    .sidebar-item.selected span { color: red; }
+    .main { flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; width: 95%; height: 100vh; background: none; }
+    .image-container { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+    .image-container video, .image-container img { width: 80%; height: auto; max-height: 80vh; object-fit: contain; border-radius: 20px; }
+    .question { display: none; }
+  </style>
+</head>
+<body>
+  <div class="sidebar" id="sidebar"></div>
+
+  <div class="main">
+    <div class="question" id="questionText"></div>
+    <div class="image-container" id="imageContainer"></div>
+  </div>
+
+  <script>
+    // Khuyên nên đổi tên file không có khoảng trắng/dấu nháy; tạm thời encode để chạy ổn định.
+    const words = [
+      {
+        name: "WHAT'S YOUR NAME SONG 01",
+        image: "images/name.png",
+        video: "videos/WHAT%27S%20YOUR%20NAME%20SONG.mp4"
+      },
+      {
+        name: "WHAT'S YOUR NAME SONG 2",
+        image: "images/WHAT'S YOUR NAME SONG 2.png",              // encode khoảng trắng
+        video: "videos/What s your name song full.mp4"        // encode khoảng trắng
+      },
+      {
+        name: "SONG 2 KARAOKE",
+        image: "images/WHAT'S YOUR NAME SONG 2.png",
+        video: "videos/What s your name karaoke.mp4"
+      },
+      {
+        name: "CONVERSATION",
+        image: "images/01 bai hoc Pre1_01.png",
+        video: "videos/01 bai hoc Pre1_01.mp4"     // encode khoảng trắng
+      }
+    ];
+
+    let currentWord = null;
+
+    function showWord(word, itemElement) {
+      currentWord = word;
+      const imageContainer = document.getElementById("imageContainer");
+      imageContainer.innerHTML = "";
+
+      if (word.video) {
+        const video = document.createElement("video");
+        video.src = word.video;
+        video.controls = true;
+        video.autoplay = false;          // không autoplay để không bị chặn
+        video.muted = false;             // yêu cầu: bỏ mặc định câm
+        video.playsInline = true;
+
+        const togglePlay = () => {
+          if (video.paused) {
+            video.play().catch(() => {
+              // nếu bị chặn vì thiếu tương tác, người dùng cần bấm Play trong controls
+            });
+          } else {
+            video.pause();
+          }
+        };
+
+        // Cho phép chạm/click để phát có tiếng
+        video.addEventListener("click", togglePlay);
+        video.addEventListener("touchstart", (e) => {
+          e.preventDefault();
+          togglePlay();
+        });
+
+        imageContainer.appendChild(video);
+      } else if (word.image) {
+        const img = document.createElement("img");
+        img.src = word.image;
+        img.alt = word.name || "";
+        imageContainer.appendChild(img);
+      }
+
+      // cập nhật trạng thái chọn
+      document.querySelectorAll(".sidebar-item").forEach(item => item.classList.remove("selected"));
+      itemElement.classList.add("selected");
+    }
+
+    function populateSidebar() {
+      const sidebar = document.getElementById("sidebar");
+      words.forEach(word => {
+        const wrapper = document.createElement("div");
+        wrapper.classList.add("sidebar-item");
+
+        const img = document.createElement("img");
+        img.src = word.image;
+        img.alt = word.name || "";
+
+        const label = document.createElement("span");
+        label.textContent = word.name;
+
+        wrapper.appendChild(img);
+        wrapper.appendChild(label);
+        wrapper.addEventListener("click", () => showWord(word, wrapper));
+
+        sidebar.appendChild(wrapper);
+      });
+
+      // hiển thị mục đầu tiên (tùy chọn)
+      if (words.length) {
+        const firstItem = sidebar.querySelector(".sidebar-item");
+        showWord(words[0], firstItem);
+      }
+    }
+
+    populateSidebar();
+  </script>
+</body>
+</html>

@@ -1,0 +1,3233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SAFARI TREASURE HUNT – The Lost Animal Treasure</title>
+  <style>
+    /* Typography fallback for UTM Avo / System */
+
+    :root {
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --accent: #f59e0b;
+      --accent-gold: #fbbf24;
+      --danger: #ef4444;
+      --sky: #38bdf8;
+      --safari-sand: #fef3c7;
+      --safari-brown: #78350f;
+      --safari-wood: #92400e;
+      --dark: #1e293b;
+      --card-bg: rgba(255, 255, 255, 0.95);
+      --font-family: 'UTM Avo', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: var(--font-family);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 16:9 Responsive Game Frame */
+    #game-container {
+      width: 100vw;
+      height: 56.25vw; /* 16:9 ratio */
+      max-height: 100vh;
+      max-width: 177.78vh; /* 16:9 ratio */
+      position: relative;
+      background: #1e293b;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* TOPBAR */
+    #topbar {
+      height: 58px;
+      background: linear-gradient(180deg, #2e1065 0%, #1e1b4b 100%);
+      border-bottom: 3px solid #fbbf24;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      z-index: 50;
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+    }
+
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title h1 {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #fde047, #f59e0b, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    .brand-title span {
+      font-size: 10px;
+      color: #a5b4fc;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    /* Stats bar: Keys, Stars, Score, Difficulty */
+    .stats-hub {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(251, 191, 36, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fef08a;
+      backdrop-filter: blur(4px);
+    }
+
+    .stat-pill .keys-icons {
+      display: flex;
+      gap: 3px;
+    }
+
+    .key-dot {
+      font-size: 13px;
+      filter: grayscale(100%) opacity(0.35);
+      transition: filter 0.3s ease, transform 0.3s ease;
+    }
+
+    .key-dot.collected {
+      filter: grayscale(0%) opacity(1) drop-shadow(0 0 4px #fbbf24);
+      transform: scale(1.15);
+      animation: keyPulse 1.8s infinite alternate;
+    }
+
+    @keyframes keyPulse {
+      0% { transform: scale(1.1); filter: drop-shadow(0 0 2px #f59e0b); }
+      100% { transform: scale(1.25); filter: drop-shadow(0 0 6px #fde047); }
+    }
+
+    /* Audio & Difficulty Controls */
+    .controls-hub {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .diff-select {
+      background: #312e81;
+      color: #fde047;
+      border: 1.5px solid #fbbf24;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .btn-action {
+      background: rgba(255, 255, 255, 0.15);
+      color: white;
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-action:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .btn-action:active {
+      transform: translateY(1px);
+    }
+
+    .btn-action.active {
+      background: #10b981;
+      border-color: #34d399;
+      color: #fff;
+    }
+
+    .btn-home {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      border-color: #fca5a5;
+    }
+
+    .btn-home:hover {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+    }
+
+    /* Volume Slider popup */
+    .volume-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    .volume-box input[type="range"] {
+      width: 55px;
+      accent-color: #fbbf24;
+      cursor: pointer;
+    }
+
+    /* MAIN VIEWPORT */
+    #viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: #15803d;
+    }
+
+    /* SAFARI MAP WRAPPER */
+    #map-view {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    /* SVG MAP GRAPHICS */
+    #safari-map-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Interactive Stations on Map */
+    .map-station {
+      position: absolute;
+      width: 92px;
+      height: 92px;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .map-station:hover:not(.locked) {
+      transform: translate(-50%, -50%) scale(1.12);
+      z-index: 15;
+    }
+
+    .station-disc {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #fef3c7 60%, #fde68a 100%);
+      border: 4px solid #f59e0b;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .map-station.current .station-disc {
+      border-color: #10b981;
+      box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.4), 0 8px 24px rgba(0,0,0,0.45);
+      animation: stationPulse 1.8s infinite;
+    }
+
+    @keyframes stationPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.4), 0 8px 20px rgba(0,0,0,0.4); }
+      50% { transform: scale(1.06); box-shadow: 0 0 0 9px rgba(16, 185, 129, 0.6), 0 12px 28px rgba(16, 185, 129, 0.5); }
+    }
+
+    .map-station.completed .station-disc {
+      border-color: #eab308;
+      background: radial-gradient(circle at 35% 35%, #fffbeb 0%, #fef08a 60%, #facc15 100%);
+    }
+
+    .map-station.locked .station-disc {
+      border-color: #94a3b8;
+      background: #cbd5e1;
+      filter: grayscale(85%) opacity(0.85);
+      cursor: not-allowed;
+    }
+
+    .station-thumb {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 4px rgba(0,0,0,0.25));
+      transition: filter 0.3s ease;
+    }
+
+    .map-station.locked .station-thumb {
+      filter: grayscale(100%) opacity(0.4);
+    }
+
+    .station-badge-num {
+      position: absolute;
+      top: -3px;
+      left: -3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: white;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid white;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    }
+
+    .station-lock-icon {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: #cbd5e1;
+    }
+
+    .station-check-icon {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #10b981;
+      color: white;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid white;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    }
+
+    .station-label {
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-top: 4px;
+      white-space: nowrap;
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      letter-spacing: 0.5px;
+    }
+
+    .station-stars {
+      display: flex;
+      gap: 1px;
+      margin-top: 2px;
+      font-size: 10px;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8));
+    }
+
+    /* TREASURE CHEST ON MAP */
+    #map-treasure-chest {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 140px;
+      height: 125px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #map-treasure-chest:hover {
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+
+    #map-treasure-chest.ready {
+      animation: chestReadyPulse 1.5s infinite;
+    }
+
+    @keyframes chestReadyPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 10px #fbbf24); }
+      50% { transform: translate(-50%, -50%) scale(1.1); filter: drop-shadow(0 0 24px #fde047); }
+    }
+
+    .chest-svg-wrap {
+      width: 95px;
+      height: 75px;
+      position: relative;
+    }
+
+    .chest-badge {
+      background: linear-gradient(135deg, #b45309, #78350f);
+      border: 2px solid #fde047;
+      color: #fef08a;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-top: 4px;
+      white-space: nowrap;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* MISSION MODAL SCREEN */
+    #mission-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      animation: modalFadeIn 0.25s ease;
+    }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .mission-card {
+      width: 100%;
+      max-width: 940px;
+      height: 94%;
+      background: linear-gradient(145deg, #ffffff, #fefce8);
+      border-radius: 20px;
+      border: 4px solid #f59e0b;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Mission Header */
+    .mission-header {
+      background: linear-gradient(90deg, #78350f, #92400e, #b45309);
+      padding: 8px 18px;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid #fde047;
+    }
+
+    .mission-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mission-header-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #fef3c7;
+      border: 2px solid #fde047;
+      padding: 3px;
+      object-fit: contain;
+    }
+
+    .mission-header-text h2 {
+      font-size: 17px;
+      font-weight: 900;
+      color: #fef08a;
+      letter-spacing: 0.5px;
+    }
+
+    .mission-header-text p {
+      font-size: 11px;
+      color: #fed7aa;
+      font-weight: 600;
+    }
+
+    .mission-steps-progress {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      color: white;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .step-dot.active {
+      background: #f59e0b;
+      border-color: #fef08a;
+      color: #78350f;
+      transform: scale(1.15);
+      box-shadow: 0 0 8px #fde047;
+    }
+
+    .step-dot.done {
+      background: #10b981;
+      border-color: #6ee7b7;
+      color: white;
+    }
+
+    .btn-close-modal {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.9);
+      border: 2px solid #fca5a5;
+      color: white;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-close-modal:hover {
+      background: #dc2626;
+      transform: scale(1.1);
+    }
+
+    /* Mission Sub-Bar: Hints & Sound Tools */
+    .mission-subbar {
+      background: #fef3c7;
+      border-bottom: 2px solid #fed7aa;
+      padding: 6px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hints-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hint-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #92400e;
+    }
+
+    .btn-hint {
+      background: #fff;
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-hint:hover:not(:disabled) {
+      background: #fef08a;
+      transform: translateY(-1px);
+    }
+
+    .btn-hint.used {
+      background: #f59e0b;
+      color: white;
+      border-color: #d97706;
+    }
+
+    .hint-star-penalty {
+      font-size: 11px;
+      font-weight: 700;
+      color: #b45309;
+    }
+
+    /* Mission Body Area */
+    .mission-body {
+      flex: 1;
+      padding: 12px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* STAGE 1: INTRO & 3 CLUES */
+    .stage-box {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      animation: stageFade 0.3s ease;
+    }
+
+    .stage-box.active {
+      display: flex;
+    }
+
+    @keyframes stageFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .intro-banner {
+      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      border-left: 5px solid #10b981;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+
+    .intro-banner p {
+      font-size: 13px;
+      font-weight: 700;
+      color: #065f46;
+      line-height: 1.4;
+    }
+
+    .btn-speak-text {
+      background: #10b981;
+      border: none;
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+      transition: transform 0.2s;
+    }
+
+    .btn-speak-text:hover {
+      transform: scale(1.1);
+    }
+
+    .clues-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .clue-card {
+      background: #ffffff;
+      border: 2px solid #fed7aa;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+      position: relative;
+    }
+
+    .clue-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f59e0b;
+      color: white;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      align-self: flex-start;
+      letter-spacing: 0.5px;
+    }
+
+    .clue-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1.35;
+      flex: 1;
+    }
+
+    .clue-card-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 6px;
+    }
+
+    .hint-alert-box {
+      background: #eff6ff;
+      border: 2px dashed #93c5fd;
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hint-alert-box.visible {
+      display: flex;
+    }
+
+    .hint-alert-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e40af;
+      flex: 1;
+    }
+
+    .silhouette-preview {
+      width: 52px;
+      height: 52px;
+      background: #1e293b;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 2px solid #3b82f6;
+    }
+
+    .silhouette-preview img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      filter: brightness(0);
+    }
+
+    /* Action bar inside mission stage */
+    .stage-footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .btn-stage-next {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+      transition: all 0.2s ease;
+    }
+
+    .btn-stage-next:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.5);
+    }
+
+    /* STAGE 2: SAFARI SCENE ANIMAL SEARCH */
+    .safari-scene-wrap {
+      flex: 1;
+      min-height: 220px;
+      position: relative;
+      background: linear-gradient(180deg, #bae6fd 0%, #7dd3fc 45%, #86efac 45%, #22c55e 100%);
+      border-radius: 16px;
+      border: 3px solid #65a30d;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.15);
+      margin-bottom: 8px;
+    }
+
+    @media (max-height: 680px) {
+      .safari-scene-wrap { min-height: 180px; }
+      .scene-target-animal { width: 80px; height: 80px; }
+      .scene-target-animal img { width: 70px; height: 70px; }
+      .video-stage-box { max-width: 280px; }
+    }
+
+    .scene-instruction-pill {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.85);
+      color: #fde047;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1.5px solid #f59e0b;
+      z-index: 10;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .scene-environment {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Clickable Animal Targets inside Scene */
+    .scene-target-animal {
+      position: absolute;
+      width: 105px;
+      height: 105px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 5;
+    }
+
+    .scene-target-animal:hover {
+      transform: scale(1.15);
+      z-index: 8;
+    }
+
+    .scene-target-animal img {
+      width: 90px;
+      height: 90px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
+    }
+
+    .scene-target-animal.wobble {
+      animation: wrongWobble 0.5s ease;
+    }
+
+    @keyframes wrongWobble {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px) rotate(-4deg); }
+      40%, 80% { transform: translateX(8px) rotate(4deg); }
+    }
+
+    .scene-target-animal.found {
+      animation: correctFound 0.6s ease forwards;
+    }
+
+    @keyframes correctFound {
+      0% { transform: scale(1); filter: drop-shadow(0 0 0px #10b981); }
+      50% { transform: scale(1.3) rotate(5deg); filter: drop-shadow(0 0 20px #fbbf24); }
+      100% { transform: scale(1.15); filter: drop-shadow(0 0 15px #10b981); }
+    }
+
+    /* STAGE 3: WILDLIFE COMPREHENSION */
+    .comprehension-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      padding: 10px;
+    }
+
+    .comprehension-card {
+      width: 100%;
+      max-width: 680px;
+      background: white;
+      border: 3px solid #38bdf8;
+      border-radius: 16px;
+      padding: 18px 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+      text-align: center;
+      position: relative;
+    }
+
+    .comp-type-pill {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0284c7;
+      color: white;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      border: 2px solid white;
+    }
+
+    .comprehension-question {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.4;
+      margin: 10px 0 14px;
+    }
+
+    .comp-options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 600px;
+    }
+
+    .btn-comp-option {
+      background: #f8fafc;
+      border: 2.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #1e293b;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+
+    .btn-comp-option:hover {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+    }
+
+    .btn-comp-option.correct {
+      background: #d1fae5;
+      border-color: #10b981;
+      color: #065f46;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-comp-option.wrong {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+      animation: wrongWobble 0.4s ease;
+    }
+
+    /* STAGE 4: FINAL PRONUNCIATION & DISCOVERY */
+    .discovery-wrap {
+      flex: 1;
+      display: flex;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .discovery-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 14px;
+      border: 2px solid #fed7aa;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.04);
+    }
+
+    .video-stage-box {
+      width: 100%;
+      max-width: 380px;
+      aspect-ratio: 4/3;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      position: relative;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+    }
+
+    .video-stage-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .video-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-video-action {
+      background: #f1f5f9;
+      border: 1.5px solid #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s;
+    }
+
+    .btn-video-action:hover {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+    }
+
+    .discovery-right {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .animal-name-title {
+      font-size: 38px;
+      font-weight: 900;
+      color: #b45309;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .animal-ipa-pill {
+      font-size: 16px;
+      font-weight: 700;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 3px 14px;
+      border-radius: 999px;
+      letter-spacing: 1px;
+    }
+
+    .spelling-tiles-row {
+      display: flex;
+      gap: 6px;
+      margin: 8px 0;
+    }
+
+    .spell-tile {
+      width: 42px;
+      height: 46px;
+      background: linear-gradient(135deg, #fef08a, #fde047);
+      border: 2.5px solid #f59e0b;
+      border-radius: 10px;
+      font-size: 22px;
+      font-weight: 900;
+      color: #78350f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      animation: tileBounce 0.4s ease;
+    }
+
+    @keyframes tileBounce {
+      0% { transform: scale(0.5); opacity: 0; }
+      80% { transform: scale(1.15); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .discovery-reward-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      border: 2px solid #34d399;
+      border-radius: 14px;
+      padding: 10px 18px;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+    }
+
+    .discovery-reward-badge .key-award-icon {
+      font-size: 30px;
+      animation: keyBounce 1.5s infinite;
+    }
+
+    @keyframes keyBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(10deg); }
+    }
+
+    .reward-text-group {
+      text-align: left;
+    }
+
+    .reward-text-group h4 {
+      font-size: 14px;
+      font-weight: 900;
+      color: #065f46;
+    }
+
+    .reward-text-group p {
+      font-size: 11px;
+      font-weight: 700;
+      color: #047857;
+    }
+
+    /* GRAND TREASURE MODAL */
+    #grand-treasure-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(8px);
+      z-index: 150;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      animation: modalFadeIn 0.4s ease;
+    }
+
+    .treasure-showcase-card {
+      width: 100%;
+      max-width: 820px;
+      background: radial-gradient(circle at 50% 30%, #451a03 0%, #1c1917 100%);
+      border: 4px solid #fde047;
+      border-radius: 24px;
+      box-shadow: 0 0 60px rgba(251, 191, 36, 0.5), inset 0 0 30px rgba(251, 191, 36, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 24px 30px;
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .grand-title {
+      font-size: 26px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #fef08a, #fde047, #f59e0b, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .grand-subtitle {
+      font-size: 13px;
+      color: #fde68a;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .chest-animation-stage {
+      width: 220px;
+      height: 160px;
+      position: relative;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stats-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 660px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(251, 191, 36, 0.4);
+      border-radius: 12px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stat-box .stat-icon {
+      font-size: 20px;
+    }
+
+    .stat-box .stat-val {
+      font-size: 17px;
+      font-weight: 900;
+      color: #fde047;
+    }
+
+    .stat-box .stat-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: #fed7aa;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .animal-trophy-parade {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .parade-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      animation: floatAnimal 2.5s infinite alternate ease-in-out;
+    }
+
+    .parade-item:nth-child(2) { animation-delay: 0.3s; }
+    .parade-item:nth-child(3) { animation-delay: 0.6s; }
+    .parade-item:nth-child(4) { animation-delay: 0.9s; }
+    .parade-item:nth-child(5) { animation-delay: 1.2s; }
+    .parade-item:nth-child(6) { animation-delay: 1.5s; }
+
+    @keyframes floatAnimal {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-8px); }
+    }
+
+    .parade-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #fbbf24;
+      padding: 3px;
+      object-fit: contain;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    .parade-name {
+      font-size: 9px;
+      font-weight: 800;
+      color: #fef08a;
+      text-transform: uppercase;
+    }
+
+    .celebration-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .btn-celebrate-play {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      border: 2px solid #6ee7b7;
+      padding: 10px 24px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+      transition: all 0.2s ease;
+    }
+
+    .btn-celebrate-play:hover {
+      transform: translateY(-2px) scale(1.04);
+    }
+
+    .btn-celebrate-home {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: white;
+      border: 2px solid #fca5a5;
+      padding: 10px 24px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
+      transition: all 0.2s ease;
+    }
+
+    .btn-celebrate-home:hover {
+      transform: translateY(-2px) scale(1.04);
+    }
+
+    /* CONFETTI CANVAS */
+    #celebration-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 200;
+    }
+
+    /* RESET CONFIRMATION MODAL */
+    #reset-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(4px);
+      z-index: 250;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .reset-dialog {
+      background: white;
+      border: 3px solid #ef4444;
+      border-radius: 18px;
+      padding: 22px 28px;
+      text-align: center;
+      max-width: 380px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+    }
+
+    .reset-dialog h3 {
+      font-size: 18px;
+      font-weight: 900;
+      color: #991b1b;
+      margin-bottom: 8px;
+    }
+
+    .reset-dialog p {
+      font-size: 13px;
+      font-weight: 600;
+      color: #4b5563;
+      margin-bottom: 18px;
+      line-height: 1.4;
+    }
+
+    .reset-btn-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .btn-confirm-reset {
+      background: #ef4444;
+      color: white;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-cancel-reset {
+      background: #e5e7eb;
+      color: #374151;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* TOAST MESSAGE */
+    #toast-msg {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(50px);
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid #fbbf24;
+      color: #fde047;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+      z-index: 300;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #toast-msg.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 16:9 Aspect Ratio Master Container -->
+  <div id="game-container">
+
+    <!-- TOPBAR -->
+    <header id="topbar">
+      <!-- Brand & Title -->
+      <div class="brand-group">
+        <img class="brand-icon" src="images/SAFARI_TREASURE_HUNT.png" alt="Safari Treasure Hunt Icon" />
+        <div class="brand-title">
+          <h1>Safari Treasure Hunt</h1>
+          <span>The Lost Animal Treasure</span>
+        </div>
+      </div>
+
+      <!-- Stats: Keys, Stars, Score -->
+      <div class="stats-hub">
+        <!-- Golden Keys -->
+        <div class="stat-pill" title="Golden Keys collected">
+          <span>🔑</span>
+          <div class="keys-icons" id="top-keys-container">
+            <span class="key-dot" id="kdot-1">🗝️</span>
+            <span class="key-dot" id="kdot-2">🗝️</span>
+            <span class="key-dot" id="kdot-3">🗝️</span>
+            <span class="key-dot" id="kdot-4">🗝️</span>
+            <span class="key-dot" id="kdot-5">🗝️</span>
+            <span class="key-dot" id="kdot-6">🗝️</span>
+          </div>
+          <span id="top-keys-text" style="margin-left: 4px;">0/6</span>
+        </div>
+
+        <!-- Stars -->
+        <div class="stat-pill" title="Total Stars Earned">
+          <span>⭐</span>
+          <span id="top-stars-text">0/18</span>
+        </div>
+
+        <!-- Score -->
+        <div class="stat-pill" title="Expedition Score">
+          <span>🏆</span>
+          <span id="top-score-text">0 pts</span>
+        </div>
+      </div>
+
+      <!-- Controls: Difficulty, Audio, Reset, Home -->
+      <div class="controls-hub">
+        <!-- Difficulty Selector -->
+        <select id="diff-select" class="diff-select" title="Difficulty Level">
+          <option value="beginner">Beginner</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="advanced">Advanced</option>
+        </select>
+
+        <!-- BGM Toggle -->
+        <button id="btn-music" class="btn-action active" title="Background Music On/Off">
+          <span>🎵</span> BGM
+        </button>
+
+        <!-- SFX Toggle -->
+        <button id="btn-sfx" class="btn-action active" title="Sound Effects On/Off">
+          <span>🔊</span> SFX
+        </button>
+
+        <!-- Volume Slider -->
+        <div class="volume-box" title="Master Volume">
+          <span style="font-size: 11px;">🎚️</span>
+          <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.8" />
+        </div>
+
+        <!-- Reset Button -->
+        <button id="btn-reset-expedition" class="btn-action" title="Reset Adventure Progress">
+          <span>🔄</span> Reset
+        </button>
+
+        <!-- Home Button -->
+        <button id="btn-back-home" class="btn-action btn-home" title="Return to Main Menu">
+          <span>🏠</span> Home
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN VIEWPORT -->
+    <main id="viewport">
+      <!-- SAFARI MAP SCREEN -->
+      <section id="map-view">
+        <!-- Rich 3D Cartoon Illustrated SVG Map -->
+        <svg id="safari-map-svg" viewBox="0 0 1280 720" preserveAspectRatio="none">
+          <defs>
+            <!-- Biome Gradients -->
+            <linearGradient id="grassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#4ade80" />
+              <stop offset="40%" stop-color="#22c55e" />
+              <stop offset="100%" stop-color="#15803d" />
+            </linearGradient>
+
+            <linearGradient id="forestGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#166534" />
+              <stop offset="100%" stop-color="#052e16" />
+            </linearGradient>
+
+            <linearGradient id="savannahGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fde047" />
+              <stop offset="50%" stop-color="#f59e0b" />
+              <stop offset="100%" stop-color="#b45309" />
+            </linearGradient>
+
+            <linearGradient id="riverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="50%" stop-color="#0284c7" />
+              <stop offset="100%" stop-color="#0369a1" />
+            </linearGradient>
+
+            <linearGradient id="mountainGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#94a3b8" />
+              <stop offset="50%" stop-color="#64748b" />
+              <stop offset="100%" stop-color="#475569" />
+            </linearGradient>
+
+            <!-- 3D Shadow Filters -->
+            <filter id="softShadow" x="-10%" y="-10%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000000" flood-opacity="0.25" />
+            </filter>
+            
+            <filter id="pathGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#fbbf24" flood-opacity="0.8" />
+            </filter>
+          </defs>
+
+          <!-- 1. Base Landscape: Emerald Grasslands & Savannah Terrains -->
+          <rect width="1280" height="720" fill="url(#grassGrad)" />
+
+          <!-- Mountain backdrop (North-West) -->
+          <polygon points="40,240 160,80 280,240" fill="url(#mountainGrad)" opacity="0.85" />
+          <polygon points="120,130 160,80 200,130" fill="#f8fafc" />
+          <polygon points="180,260 300,100 420,260" fill="url(#mountainGrad)" opacity="0.9" />
+          <polygon points="260,150 300,100 340,150" fill="#f8fafc" />
+
+          <!-- Dense Pine Forest (North-West biome for Station 1 - Bear) -->
+          <path d="M 0,0 L 460,0 C 440,140 380,240 280,290 C 180,340 60,320 0,340 Z" fill="url(#forestGrad)" opacity="0.65" />
+
+          <!-- Golden Savannah Hills (East biome for Station 4 - Lion) -->
+          <path d="M 820,0 C 920,80 1020,100 1280,110 L 1280,480 C 1140,510 980,440 880,360 C 800,290 800,100 820,0 Z" fill="url(#savannahGrad)" opacity="0.45" />
+
+          <!-- Deep Rainforest Canopy (South-West for Station 5 - Snake) -->
+          <path d="M 0,440 C 120,410 240,460 300,540 C 350,610 320,680 340,720 L 0,720 Z" fill="url(#forestGrad)" opacity="0.75" />
+
+          <!-- Bamboo Valley Groves (South-East for Station 6 - Tiger) -->
+          <path d="M 960,720 C 940,600 1020,530 1140,500 C 1210,480 1250,510 1280,520 L 1280,720 Z" fill="#15803d" opacity="0.6" />
+
+          <!-- Winding Safari River (North-East to Central Oasis for Station 2 - Elephant) -->
+          <path d="M 760,0 C 720,120 740,210 680,280 C 620,350 490,340 460,420 C 430,500 480,590 510,720"
+                fill="none" stroke="#0ea5e9" stroke-width="64" stroke-linecap="round" opacity="0.4" />
+          <path d="M 760,0 C 720,120 740,210 680,280 C 620,350 490,340 460,420 C 430,500 480,590 510,720"
+                fill="none" stroke="url(#riverGrad)" stroke-width="46" stroke-linecap="round" />
+          
+          <!-- Riverbank Water Reeds & Lily pads -->
+          <ellipse cx="660" cy="290" rx="14" ry="7" fill="#22c55e" opacity="0.8" />
+          <ellipse cx="480" cy="410" rx="16" ry="8" fill="#22c55e" opacity="0.8" />
+
+          <!-- Central Sacred Island / Temple Mound for Treasure Chest -->
+          <ellipse cx="640" cy="360" rx="110" ry="80" fill="#fef3c7" stroke="#fbbf24" stroke-width="5" filter="url(#softShadow)" />
+          <ellipse cx="640" cy="358" rx="95" ry="68" fill="#fde68a" />
+
+          <!-- CONNECTING EXPEDITION TRAIL -->
+          <!-- Main Safari Trail (Connecting Stations 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> Chest) -->
+          <!-- Station Coordinates:
+               1. Bear:     (180, 200)
+               2. Elephant: (460, 180)
+               3. Horse:    (310, 410)
+               4. Lion:     (1040, 220)
+               5. Snake:    (210, 580)
+               6. Tiger:    (1070, 560)
+               Chest:       (640, 355)
+          -->
+          <!-- Base dirt road underlay -->
+          <path id="path-road-base" d="M 180,200 C 310,130 380,200 460,180
+                                       C 530,160 420,330 310,410
+                                       C 210,480 130,510 210,580
+                                       C 330,680 720,680 640,355
+                                       C 580,280 900,140 1040,220
+                                       C 1160,290 1190,460 1070,560
+                                       C 940,650 780,480 640,355"
+                fill="none" stroke="#d97706" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.4" />
+
+          <!-- Animated Expedition Dotted Path -->
+          <path id="path-expedition-dash" d="M 180,200 C 310,130 380,200 460,180
+                                             C 530,160 420,330 310,410
+                                             C 210,480 130,510 210,580
+                                             C 330,680 720,680 640,355
+                                             C 580,280 900,140 1040,220
+                                             C 1160,290 1190,460 1070,560
+                                             C 940,650 780,480 640,355"
+                fill="none" stroke="#fef08a" stroke-width="6" stroke-dasharray="10 14" stroke-linecap="round" />
+
+          <!-- Decorative Safari Scenery: Trees, Shrubs, Wooden Signs, Safari Tent -->
+          <!-- Pine trees (North-West) -->
+          <g fill="#14532d">
+            <polygon points="100,160 85,190 115,190" />
+            <polygon points="100,175 80,210 120,210" />
+            <rect x="96" y="210" width="8" height="14" fill="#78350f" />
+
+            <polygon points="260,120 245,150 275,150" />
+            <polygon points="260,135 240,170 280,170" />
+            <rect x="256" y="170" width="8" height="14" fill="#78350f" />
+          </g>
+
+          <!-- Baobab & Acacia Trees (East Savannah) -->
+          <g fill="#854d0e">
+            <!-- Acacia canopy -->
+            <ellipse cx="980" cy="140" rx="36" ry="12" fill="#65a30d" />
+            <ellipse cx="980" cy="135" rx="26" ry="9" fill="#84cc16" />
+            <path d="M 976,140 L 972,185 L 984,185 L 980,140 Z" fill="#78350f" />
+          </g>
+
+          <!-- Tropical Palm Trees (South-West) -->
+          <g>
+            <path d="M 120,660 Q 135,610 140,560" stroke="#78350f" stroke-width="7" fill="none" />
+            <ellipse cx="140" cy="560" rx="30" ry="10" fill="#15803d" transform="rotate(-25 140 560)" />
+            <ellipse cx="140" cy="560" rx="30" ry="10" fill="#16a34a" transform="rotate(35 140 560)" />
+            <ellipse cx="140" cy="560" rx="30" ry="10" fill="#22c55e" transform="rotate(-70 140 560)" />
+          </g>
+
+          <!-- Bamboo Groves (South-East) -->
+          <g stroke="#16a34a" stroke-width="4">
+            <line x1="1180" y1="670" x2="1180" y2="580" />
+            <line x1="1190" y1="680" x2="1190" y2="570" />
+            <line x1="1200" y1="675" x2="1200" y2="590" />
+          </g>
+        </svg>
+
+        <!-- STATION 1: BEAR (Forest Cave) -->
+        <div class="map-station current" id="station-node-1" style="top: 28%; left: 14%;" onclick="game.openStation(1)">
+          <div class="station-disc">
+            <div class="station-badge-num">1</div>
+            <img class="station-thumb" src="images/bear.png" alt="Bear" />
+            <div class="station-check-icon" id="scheck-1" style="display:none;">✓</div>
+            <div class="station-lock-icon" id="slock-1" style="display:none;">🔒</div>
+          </div>
+          <div class="station-label">1. BEAR</div>
+          <div class="station-stars" id="sstars-1"></div>
+        </div>
+
+        <!-- STATION 2: ELEPHANT (Watering Hole) -->
+        <div class="map-station locked" id="station-node-2" style="top: 25%; left: 36%;" onclick="game.openStation(2)">
+          <div class="station-disc">
+            <div class="station-badge-num">2</div>
+            <img class="station-thumb" src="images/elephant.png" alt="Elephant" />
+            <div class="station-check-icon" id="scheck-2" style="display:none;">✓</div>
+            <div class="station-lock-icon" id="slock-2">🔒</div>
+          </div>
+          <div class="station-label">2. ELEPHANT</div>
+          <div class="station-stars" id="sstars-2"></div>
+        </div>
+
+        <!-- STATION 3: HORSE (Sunny Grasslands) -->
+        <div class="map-station locked" id="station-node-3" style="top: 57%; left: 24%;" onclick="game.openStation(3)">
+          <div class="station-disc">
+            <div class="station-badge-num">3</div>
+            <img class="station-thumb" src="images/horse.png" alt="Horse" />
+            <div class="station-check-icon" id="scheck-3" style="display:none;">✓</div>
+            <div class="station-lock-icon" id="slock-3">🔒</div>
+          </div>
+          <div class="station-label">3. HORSE</div>
+          <div class="station-stars" id="sstars-3"></div>
+        </div>
+
+        <!-- STATION 4: LION (Pride Rock) -->
+        <div class="map-station locked" id="station-node-4" style="top: 31%; left: 81%;" onclick="game.openStation(4)">
+          <div class="station-disc">
+            <div class="station-badge-num">4</div>
+            <img class="station-thumb" src="images/lion.png" alt="Lion" />
+            <div class="station-check-icon" id="scheck-4" style="display:none;">✓</div>
+            <div class="station-lock-icon" id="slock-4">🔒</div>
+          </div>
+          <div class="station-label">4. LION</div>
+          <div class="station-stars" id="sstars-4"></div>
+        </div>
+
+        <!-- STATION 5: SNAKE (Rainforest Canopy) -->
+        <div class="map-station locked" id="station-node-5" style="top: 80%; left: 16%;" onclick="game.openStation(5)">
+          <div class="station-disc">
+            <div class="station-badge-num">5</div>
+            <img class="station-thumb" src="images/snake.png" alt="Snake" />
+            <div class="station-check-icon" id="scheck-5" style="display:none;">✓</div>
+            <div class="station-lock-icon" id="slock-5">🔒</div>
+          </div>
+          <div class="station-label">5. SNAKE</div>
+          <div class="station-stars" id="sstars-5"></div>
+        </div>
+
+        <!-- STATION 6: TIGER (Bamboo Valley) -->
+        <div class="map-station locked" id="station-node-6" style="top: 78%; left: 83%;" onclick="game.openStation(6)">
+          <div class="station-disc">
+            <div class="station-badge-num">6</div>
+            <img class="station-thumb" src="images/tiger.png" alt="Tiger" />
+            <div class="station-check-icon" id="scheck-6" style="display:none;">✓</div>
+            <div class="station-lock-icon" id="slock-6">🔒</div>
+          </div>
+          <div class="station-label">6. TIGER</div>
+          <div class="station-stars" id="sstars-6"></div>
+        </div>
+
+        <!-- CENTRAL LOST ANIMAL TREASURE CHEST -->
+        <div id="map-treasure-chest" onclick="game.onChestClick()">
+          <div class="chest-svg-wrap">
+            <svg viewBox="0 0 100 80" width="100%" height="100%">
+              <!-- Chest base 3D cartoon -->
+              <rect x="10" y="32" width="80" height="42" rx="8" fill="#854d0e" stroke="#451a03" stroke-width="4" />
+              <!-- Wood horizontal lines -->
+              <line x1="12" y1="46" x2="88" y2="46" stroke="#5c2e0b" stroke-width="2" />
+              <line x1="12" y1="60" x2="88" y2="60" stroke="#5c2e0b" stroke-width="2" />
+              <!-- Golden corner plates -->
+              <rect x="22" y="32" width="10" height="42" fill="#fbbf24" stroke="#d97706" stroke-width="1.5" />
+              <rect x="68" y="32" width="10" height="42" fill="#fbbf24" stroke="#d97706" stroke-width="1.5" />
+              <!-- Keyhole lock plate -->
+              <circle cx="50" cy="52" r="9" fill="#fbbf24" stroke="#b45309" stroke-width="2" />
+              <polygon points="48,50 52,50 53,58 47,58" fill="#451a03" />
+              <!-- Chest Lid (arched) -->
+              <path d="M 8,32 C 8,14 26,6 50,6 C 74,6 92,14 92,32 Z" fill="#9a3412" stroke="#451a03" stroke-width="4" />
+              <!-- Lid Golden Bands -->
+              <path d="M 22,32 C 22,17 32,10 50,10" fill="none" stroke="#fbbf24" stroke-width="5" />
+              <path d="M 78,32 C 78,17 68,10 50,10" fill="none" stroke="#fbbf24" stroke-width="5" />
+              <!-- Lock Latch -->
+              <rect x="44" y="24" width="12" height="16" rx="3" fill="#fde047" stroke="#b45309" stroke-width="2" />
+            </svg>
+          </div>
+          <div class="chest-badge" id="chest-status-badge">Locked (0/6 Keys)</div>
+        </div>
+      </section>
+
+      <!-- MISSION MODAL (POPUP FOR STATIONS 1 TO 6) -->
+      <section id="mission-modal">
+        <div class="mission-card">
+          <!-- Mission Header -->
+          <div class="mission-header">
+            <div class="mission-title-group">
+              <img id="m-header-thumb" class="mission-header-thumb" src="images/bear.png" alt="Station Animal" />
+              <div class="mission-header-text">
+                <h2 id="m-header-title">Station 1: Bear Expedition</h2>
+                <p id="m-header-subtitle">Follow clues, explore the habitat, and collect Golden Key #1</p>
+              </div>
+            </div>
+
+            <!-- Steps indicator: 1: Clues, 2: Search, 3: Quiz, 4: Discovery -->
+            <div class="mission-steps-progress">
+              <div class="step-dot active" id="sdot-1">1</div>
+              <div class="step-dot" id="sdot-2">2</div>
+              <div class="step-dot" id="sdot-3">3</div>
+              <div class="step-dot" id="sdot-4">4</div>
+            </div>
+
+            <!-- Close Button -->
+            <button class="btn-close-modal" onclick="game.closeMission()" title="Back to Map">✕</button>
+          </div>
+
+          <!-- Mission Subbar: 3 Hints System -->
+          <div class="mission-subbar">
+            <div class="hints-group">
+              <span class="hint-label">Explorer Hints:</span>
+              <button id="btn-hint-1" class="btn-hint" onclick="game.useHint(1)">💡 Hint 1: Habitat</button>
+              <button id="btn-hint-2" class="btn-hint" onclick="game.useHint(2)">💡 Hint 2: Body</button>
+              <button id="btn-hint-3" class="btn-hint" onclick="game.useHint(3)">🔍 Hint 3: Silhouette</button>
+            </div>
+            <div class="hint-star-penalty" id="m-star-penalty">Available: ⭐⭐⭐ (3 Stars)</div>
+          </div>
+
+          <!-- Mission Body: Dynamic Stages -->
+          <div class="mission-body">
+
+            <!-- STAGE 1: ENGLISH CLUES & INTRODUCTION -->
+            <div class="stage-box active" id="stage-box-1">
+              <div class="intro-banner">
+                <p id="m-intro-text">
+                  Welcome to the deep Pine Forest! A mighty animal is roaming near the mountain caves.
+                  Read the clues below and uncover who is hiding in the wilderness!
+                </p>
+                <button class="btn-speak-text" id="btn-speak-intro" onclick="game.speakCurrentIntro()" title="Listen to Intro">🔊</button>
+              </div>
+
+              <!-- 3 English Clues Grid -->
+              <div class="clues-grid">
+                <!-- Clue 1 -->
+                <div class="clue-card">
+                  <div class="clue-badge">CLUE 1</div>
+                  <div class="clue-text" id="clue-text-1">I have thick fur and big strong paws.</div>
+                  <div class="clue-card-footer">
+                    <button class="btn-speak-text" style="width:26px; height:26px; font-size:13px;" onclick="game.speakClue(1)">🔊</button>
+                  </div>
+                </div>
+
+                <!-- Clue 2 -->
+                <div class="clue-card">
+                  <div class="clue-badge">CLUE 2</div>
+                  <div class="clue-text" id="clue-text-2">I love sweet wild honey and catching fresh fish.</div>
+                  <div class="clue-card-footer">
+                    <button class="btn-speak-text" style="width:26px; height:26px; font-size:13px;" onclick="game.speakClue(2)">🔊</button>
+                  </div>
+                </div>
+
+                <!-- Clue 3 -->
+                <div class="clue-card">
+                  <div class="clue-badge">CLUE 3</div>
+                  <div class="clue-text" id="clue-text-3">During cold winter months, I sleep for a long time.</div>
+                  <div class="clue-card-footer">
+                    <button class="btn-speak-text" style="width:26px; height:26px; font-size:13px;" onclick="game.speakClue(3)">🔊</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Silhouette / Hint Reveal box -->
+              <div class="hint-alert-box" id="hint-reveal-box">
+                <div class="silhouette-preview">
+                  <img id="hint-silhouette-img" src="images/bear.png" alt="Animal Silhouette" />
+                </div>
+                <div class="hint-alert-text" id="hint-reveal-text">
+                  Hint active: Take a close look at this shadow silhouette!
+                </div>
+              </div>
+
+              <!-- Stage 1 Footer Button -->
+              <div class="stage-footer">
+                <button class="btn-stage-next" onclick="game.goToStage(2)">
+                  Search Habitat Scene ➔
+                </button>
+              </div>
+            </div>
+
+            <!-- STAGE 2: SAFARI SCENE ANIMAL SEARCH -->
+            <div class="stage-box" id="stage-box-2">
+              <div class="safari-scene-wrap">
+                <div class="scene-instruction-pill">
+                  <span>🔎</span>
+                  <span id="scene-instruction-text">Tap the hidden animal that matches the clues!</span>
+                </div>
+
+                <!-- Dynamic Scene SVG Environment -->
+                <svg class="scene-environment" viewBox="0 0 800 400" preserveAspectRatio="none">
+                  <!-- Ground and Foliage -->
+                  <path d="M 0,220 C 180,180 340,250 520,200 C 660,160 740,210 800,190 L 800,400 L 0,400 Z" fill="#22c55e" />
+                  <path d="M 0,260 C 240,230 420,290 600,240 C 720,210 770,250 800,240 L 800,400 L 0,400 Z" fill="#16a34a" />
+                  
+                  <!-- Boulders / Rocks -->
+                  <ellipse cx="140" cy="330" rx="45" ry="24" fill="#64748b" />
+                  <ellipse cx="680" cy="320" rx="55" ry="30" fill="#475569" />
+                  <ellipse cx="400" cy="350" rx="60" ry="26" fill="#64748b" />
+
+                  <!-- Bushes / Foliage -->
+                  <circle cx="260" cy="320" r="38" fill="#15803d" />
+                  <circle cx="290" cy="315" r="44" fill="#166534" />
+                  <circle cx="560" cy="320" r="42" fill="#15803d" />
+                </svg>
+
+                <!-- 3 Animal Candidates in Scene (One correct target, two decoys) -->
+                <div id="scene-animal-slot-1" class="scene-target-animal" style="bottom: 18%; left: 16%;"></div>
+                <div id="scene-animal-slot-2" class="scene-target-animal" style="bottom: 22%; left: 45%;"></div>
+                <div id="scene-animal-slot-3" class="scene-target-animal" style="bottom: 16%; left: 74%;"></div>
+              </div>
+
+              <!-- Stage 2 Footer -->
+              <div class="stage-footer">
+                <span id="scene-feedback-msg" style="font-size:12px; font-weight:700; color:#b45309; margin-right:auto;">
+                  Look carefully at the animals in this safari habitat!
+                </span>
+                <button class="btn-action" style="color:#0f172a; border-color:#cbd5e1;" onclick="game.goToStage(1)">
+                  ⬅ Review Clues
+                </button>
+              </div>
+            </div>
+
+            <!-- STAGE 3: WILDLIFE COMPREHENSION QUESTION -->
+            <div class="stage-box" id="stage-box-3">
+              <div class="comprehension-wrap">
+                <div class="comprehension-card">
+                  <div class="comp-type-pill" id="comp-type-badge">Comprehension Question</div>
+                  <div class="comprehension-question" id="comp-question-text">
+                    Question loading...
+                  </div>
+                  <button class="btn-speak-text" style="margin: 0 auto 12px;" onclick="game.speakCompQuestion()">🔊</button>
+                  
+                  <!-- Answer Options (True/False or Multiple Choice) -->
+                  <div class="comp-options-grid" id="comp-options-container">
+                    <!-- Dynamic option buttons injected here -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stage 3 Footer -->
+              <div class="stage-footer">
+                <span id="comp-feedback-msg" style="font-size:12px; font-weight:700; color:#b45309; margin-right:auto;"></span>
+              </div>
+            </div>
+
+            <!-- STAGE 4: FINAL PRONUNCIATION & DISCOVERY -->
+            <div class="stage-box" id="stage-box-4">
+              <div class="discovery-wrap">
+                <!-- Video & Sound Box -->
+                <div class="discovery-left">
+                  <div class="video-stage-box">
+                    <video id="pronounce-video" controls playsinline preload="auto"></video>
+                  </div>
+                  <div class="video-controls-row">
+                    <button class="btn-video-action" onclick="game.replayVideo()">
+                      ▶️ Replay Video
+                    </button>
+                    <button class="btn-video-action" onclick="game.playPronounceAudio()">
+                      🔊 Speak Word
+                    </button>
+                    <button class="btn-video-action" onclick="game.playAnimalCall()">
+                      🦁 Animal Sound
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Word & Celebration Reward Box -->
+                <div class="discovery-right">
+                  <div class="animal-name-title" id="discovery-animal-name">BEAR</div>
+                  <div class="animal-ipa-pill" id="discovery-animal-ipa">/bɛər/</div>
+
+                  <!-- Spelling Tiles -->
+                  <div class="spelling-tiles-row" id="discovery-spelling-tiles">
+                    <!-- Letters inserted here -->
+                  </div>
+
+                  <!-- Golden Key & Stars Reward Badge -->
+                  <div class="discovery-reward-badge">
+                    <span class="key-award-icon">🗝️</span>
+                    <div class="reward-text-group">
+                      <h4 id="discovery-reward-title">Golden Key #1 Awarded!</h4>
+                      <p id="discovery-reward-desc">You earned ⭐⭐⭐ Stars and unlocked the next station!</p>
+                    </div>
+                  </div>
+
+                  <!-- Claim Key & Return to Map -->
+                  <button class="btn-stage-next" style="margin-top: 10px; font-size: 14px; padding: 10px 24px;" onclick="game.completeStation()">
+                    Claim Key &amp; Continue Safari ➔
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- GRAND TREASURE OPENING MODAL -->
+      <section id="grand-treasure-modal">
+        <div class="treasure-showcase-card">
+          <h2 class="grand-title">Congratulations, Safari Explorer!</h2>
+          <p class="grand-subtitle">You found all six hidden wild animals and unlocked the Lost Animal Treasure!</p>
+
+          <!-- Grand 3D Cartoon Chest Animated Display -->
+          <div class="chest-animation-stage" id="grand-chest-stage">
+            <svg viewBox="0 0 160 120" width="100%" height="100%">
+              <!-- Golden Ray Beams -->
+              <g id="chest-rays" opacity="0.9">
+                <polygon points="80,60 0,0 20,0" fill="#fde047" opacity="0.25" />
+                <polygon points="80,60 140,0 160,0" fill="#fde047" opacity="0.25" />
+                <polygon points="80,60 160,50 160,70" fill="#fde047" opacity="0.25" />
+                <polygon points="80,60 140,120 160,120" fill="#fde047" opacity="0.25" />
+                <polygon points="80,60 0,120 20,120" fill="#fde047" opacity="0.25" />
+              </g>
+
+              <!-- Chest Open Body -->
+              <rect x="25" y="55" width="110" height="58" rx="10" fill="#78350f" stroke="#451a03" stroke-width="5" />
+              <rect x="42" y="55" width="14" height="58" fill="#fbbf24" />
+              <rect x="104" y="55" width="14" height="58" fill="#fbbf24" />
+              <!-- Chest Overflowing Golden Treasure -->
+              <ellipse cx="80" cy="55" rx="48" ry="16" fill="#fde047" stroke="#d97706" stroke-width="3" />
+              <circle cx="65" cy="50" r="8" fill="#fbbf24" />
+              <circle cx="82" cy="46" r="9" fill="#fef08a" />
+              <circle cx="98" cy="52" r="8" fill="#fbbf24" />
+              <!-- Rubies and Diamonds -->
+              <polygon points="74,38 80,44 74,50 68,44" fill="#ef4444" />
+              <polygon points="90,40 96,46 90,52 84,46" fill="#38bdf8" />
+
+              <!-- Open Lid hinged up -->
+              <path d="M 20,55 C 20,20 40,8 80,8 C 120,8 140,20 140,55 Z" fill="#9a3412" stroke="#451a03" stroke-width="5" transform="rotate(-30 80 55)" />
+            </svg>
+          </div>
+
+          <!-- Explorer Stats Grid -->
+          <div class="stats-summary-grid">
+            <div class="stat-box">
+              <span class="stat-icon">⭐</span>
+              <span class="stat-val" id="grand-total-stars">18 / 18</span>
+              <span class="stat-lbl">Total Stars</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-icon">🔑</span>
+              <span class="stat-val" id="grand-total-keys">6 / 6</span>
+              <span class="stat-lbl">Golden Keys</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-icon">🎯</span>
+              <span class="stat-val" id="grand-correct-answers">100%</span>
+              <span class="stat-lbl">Accuracy</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-icon">🏆</span>
+              <span class="stat-val" id="grand-final-score">600 pts</span>
+              <span class="stat-lbl">Final Score</span>
+            </div>
+          </div>
+
+          <!-- The Six Safari Animal Friends Trophy Parade -->
+          <div class="animal-trophy-parade">
+            <div class="parade-item">
+              <img class="parade-thumb" src="images/bear.png" alt="Bear" />
+              <span class="parade-name">Bear</span>
+            </div>
+            <div class="parade-item">
+              <img class="parade-thumb" src="images/elephant.png" alt="Elephant" />
+              <span class="parade-name">Elephant</span>
+            </div>
+            <div class="parade-item">
+              <img class="parade-thumb" src="images/horse.png" alt="Horse" />
+              <span class="parade-name">Horse</span>
+            </div>
+            <div class="parade-item">
+              <img class="parade-thumb" src="images/lion.png" alt="Lion" />
+              <span class="parade-name">Lion</span>
+            </div>
+            <div class="parade-item">
+              <img class="parade-thumb" src="images/snake.png" alt="Snake" />
+              <span class="parade-name">Snake</span>
+            </div>
+            <div class="parade-item">
+              <img class="parade-thumb" src="images/tiger.png" alt="Tiger" />
+              <span class="parade-name">Tiger</span>
+            </div>
+          </div>
+
+          <!-- Celebration Action Buttons -->
+          <div class="celebration-actions">
+            <button class="btn-celebrate-play" onclick="game.resetExpedition(true)">
+              🔄 Play Again
+            </button>
+            <button class="btn-celebrate-home" onclick="game.returnHome()">
+              🏠 Back to Home
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONFETTI & COIN BURST CANVAS -->
+      <canvas id="celebration-canvas"></canvas>
+
+      <!-- RESET CONFIRMATION MODAL -->
+      <div id="reset-modal">
+        <div class="reset-dialog">
+          <h3>Reset Safari Adventure?</h3>
+          <p>This will reset all collected keys, star ratings, and station unlocks for this session.</p>
+          <div class="reset-btn-row">
+            <button class="btn-confirm-reset" onclick="game.confirmReset()">Yes, Reset</button>
+            <button class="btn-cancel-reset" onclick="game.closeResetModal()">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOAST NOTIFICATION -->
+      <div id="toast-msg">Notification Message</div>
+    </main>
+  </div>
+
+  <!-- SCRIPT: GAME ENGINE & LOGIC -->
+  <script>
+    /* ==========================================================================
+       SAFARI TREASURE HUNT – COMPLETE EDUCATIONAL GAME ENGINE
+       ========================================================================== */
+
+    const ANIMAL_DATA = [
+      {
+        id: 1,
+        key: 'bear',
+        name: 'BEAR',
+        ipa: '/bɛər/',
+        image: 'images/bear.png',
+        video: 'videos/bear.mp4',
+        sound: 'sounds/bear.mp3',
+        callSound: 'sounds/bear s.mp3',
+        habitat: 'Pine Forest & Mountain Caves',
+        intro: {
+          beginner: "Welcome to the Pine Forest! A big furry animal is near the rocks. Read the clues and find it!",
+          intermediate: "Welcome to the Pine Forest! A powerful furry mammal is foraging near the mountain cave. Let's inspect our explorer clues!",
+          advanced: "Welcome to the Rocky Pine Forest! An apex omnivore is preparing for the winter season near mountain boulders. Follow the wildlife clues to track it down!"
+        },
+        clues: {
+          beginner: [
+            "I have thick fur and big strong paws.",
+            "I love to eat sweet wild honey and fish.",
+            "In cold winter, I sleep for months."
+          ],
+          intermediate: [
+            "I have thick brown fur, sharp claws, and excellent sense of smell.",
+            "I catch freshwater fish in rivers and forage for sweet honey and berries.",
+            "I hibernate inside a cozy cave during the freezing winter."
+          ],
+          advanced: [
+            "I am a large omnivorous mammal possessing non-retractile claws and heavy paws.",
+            "My versatile diet includes salmon, roots, insects, and honeycomb.",
+            "I enter a state of deep winter dormancy known as hibernation."
+          ]
+        },
+        hints: [
+          "Hint 1: I live in pine forests and mountain caves.",
+          "Hint 2: I walk on four legs, have tiny ears, and thick shaggy fur.",
+          "Hint 3: Look at the heavy body and short tail silhouette!"
+        ],
+        decoys: ['lion', 'elephant'],
+        comprehension: {
+          beginner: {
+            type: "True or False",
+            question: "A bear has thick fur and loves to eat fish and honey.",
+            options: [
+              { text: "TRUE", correct: true },
+              { text: "FALSE", correct: false }
+            ]
+          },
+          intermediate: {
+            type: "Multiple Choice",
+            question: "What do bears do to survive the cold, food-scarce winter?",
+            options: [
+              { text: "They sleep for months (Hibernate)", correct: true },
+              { text: "They fly south to warm lands", correct: false },
+              { text: "They swim across the ocean", correct: false },
+              { text: "They build houses from sticks", correct: false }
+            ]
+          },
+          advanced: {
+            type: "Scientific Fact",
+            question: "Which term accurately describes an animal like a bear that eats both plants and animals?",
+            options: [
+              { text: "Omnivore", correct: true },
+              { text: "Herbivore", correct: false },
+              { text: "Carnivore", correct: false },
+              { text: "Insectivore", correct: false }
+            ]
+          }
+        }
+      },
+      {
+        id: 2,
+        key: 'elephant',
+        name: 'ELEPHANT',
+        ipa: '/ˈɛl.ɪ.fənt/',
+        image: 'images/elephant.png',
+        video: 'videos/elephant.mp4',
+        sound: 'sounds/elephant.mp3',
+        callSound: 'sounds/elephant s.mp3',
+        habitat: 'River Oasis & Watering Hole',
+        intro: {
+          beginner: "Welcome to the River Oasis! The largest animal on land is taking a water bath. Find it!",
+          intermediate: "You have arrived at the Great Riverbank! A giant gentle giant is spraying cool water. Let's read the clues!",
+          advanced: "You stand before the fertile Safari Oasis! The largest living terrestrial mammal is gathering with its herd. Follow the clues to identify it!"
+        },
+        clues: {
+          beginner: [
+            "I am the biggest animal that walks on land.",
+            "I have two large flapping ears and curved tusks.",
+            "I have a very long trunk to drink water."
+          ],
+          intermediate: [
+            "I am the heaviest land animal on Earth with thick grey skin.",
+            "I possess a long, multi-purpose prehensile trunk that works like a hand.",
+            "I use my broad fan-like ears to keep cool under the hot sun."
+          ],
+          advanced: [
+            "I am an intelligent megaherbivore known for complex social matriarchal herds.",
+            "My elongated proboscis contains over 40,000 muscles used to pick food and drink.",
+            "My ivory tusks are actually elongated incisor teeth used for digging."
+          ]
+        },
+        hints: [
+          "Hint 1: I love gathering near water rivers and lakes.",
+          "Hint 2: I have giant fan ears and two curved white tusks.",
+          "Hint 3: Look at the long curved trunk silhouette!"
+        ],
+        decoys: ['horse', 'tiger'],
+        comprehension: {
+          beginner: {
+            type: "Multiple Choice",
+            question: "What does an elephant use to drink water and pick food?",
+            options: [
+              { text: "A long trunk", correct: true },
+              { text: "Sharp claws", correct: false },
+              { text: "Flapping wings", correct: false }
+            ]
+          },
+          intermediate: {
+            type: "True or False",
+            question: "Elephants are the largest living animals that walk on land.",
+            options: [
+              { text: "TRUE", correct: true },
+              { text: "FALSE", correct: false }
+            ]
+          },
+          advanced: {
+            type: "Multiple Choice",
+            question: "How do elephants communicate across vast distances through the ground?",
+            options: [
+              { text: "Infrasonic vibrations felt through their feet", correct: true },
+              { text: "By blinking their eyes in code", correct: false },
+              { text: "By whistling through their ears", correct: false },
+              { text: "By rubbing their tusks together", correct: false }
+            ]
+          }
+        }
+      },
+      {
+        id: 3,
+        key: 'horse',
+        name: 'HORSE',
+        ipa: '/hɔːs/',
+        image: 'images/horse.png',
+        video: 'videos/horse.mp4',
+        sound: 'sounds/horse.mp3',
+        callSound: 'sounds/horse s.mp3',
+        habitat: 'Emerald Sunny Grasslands',
+        intro: {
+          beginner: "Welcome to the Grasslands! A fast runner with a flowing mane is galloping across the meadow.",
+          intermediate: "Welcome to the sunny grassland plains! Hoofbeats echo through the breeze. Discover this noble runner!",
+          advanced: "Expedition 3 brings you to the expansive savannah steppe! An athletic ungulate renowned for speed and stamina grazes ahead. Follow the clues!"
+        },
+        clues: {
+          beginner: [
+            "I have four fast legs and hard hooves.",
+            "I have a beautiful flowing mane and tail.",
+            "I love eating green grass and crunching sweet apples."
+          ],
+          intermediate: [
+            "I can run at high speeds (gallop) across wide open grasslands.",
+            "I have strong hooves on each foot and a lush mane along my neck.",
+            "I can sleep while resting standing up!"
+          ],
+          advanced: [
+            "I am an odd-toed ungulate equipped with a stay apparatus in my limbs that allows standing sleep.",
+            "Humans have partnered with me for travel, farming, and companionship for millennia.",
+            "I communicate with vocal neighs, whickers, and swishing my long tail."
+          ]
+        },
+        hints: [
+          "Hint 1: I thrive in open green meadows and pastures.",
+          "Hint 2: I wear horseshoes and have a long silky mane.",
+          "Hint 3: Look for the slender galloping silhouette with hooves!"
+        ],
+        decoys: ['bear', 'lion'],
+        comprehension: {
+          beginner: {
+            type: "True or False",
+            question: "A horse can sleep standing on its four legs.",
+            options: [
+              { text: "TRUE", correct: true },
+              { text: "FALSE", correct: false }
+            ]
+          },
+          intermediate: {
+            type: "Multiple Choice",
+            question: "What is the fastest running pace of a horse called?",
+            options: [
+              { text: "Gallop", correct: true },
+              { text: "Crawl", correct: false },
+              { text: "Hop", correct: false },
+              { text: "Slither", correct: false }
+            ]
+          },
+          advanced: {
+            type: "Multiple Choice",
+            question: "What special anatomical lock enables a horse to sleep without collapsing?",
+            options: [
+              { text: "Stay apparatus tendon mechanism", correct: true },
+              { text: "Magnetic hoof polarization", correct: false },
+              { text: "Rigid hollow bone structure", correct: false },
+              { text: "Tail balance gyroscope", correct: false }
+            ]
+          }
+        }
+      },
+      {
+        id: 4,
+        key: 'lion',
+        name: 'LION',
+        ipa: '/ˈlaɪ.ən/',
+        image: 'images/lion.png',
+        video: 'videos/lion.mp4',
+        sound: 'sounds/lion.mp3',
+        callSound: 'sounds/lion s.mp3',
+        habitat: 'Pride Rock & Golden Savannah',
+        intro: {
+          beginner: "Welcome to Pride Rock! A mighty roar echoes across the sunlit savannah. The King of the Jungle is here!",
+          intermediate: "You have climbed the bluffs of Pride Rock! The legendary golden predator overlooks the safari plains. Examine the clues!",
+          advanced: "Station 4 reaches the apex of the golden savannah plateau! The supreme feline monarch patrols the territory with its family pride. Decode the clues!"
+        },
+        clues: {
+          beginner: [
+            "I am a famous wild cat called the King of the Jungle.",
+            "The male has a magnificent mane of thick hair around his neck.",
+            "My powerful roar can be heard from miles away."
+          ],
+          intermediate: [
+            "I live and hunt together with my family in a social group called a pride.",
+            "I possess golden-tawny fur, sharp retractable claws, and strong jaws.",
+            "The female lioness does most of the cooperative hunting for the group."
+          ],
+          advanced: [
+            "I am Panthera leo, the only feline species exhibiting true communal social structures.",
+            "A male's dark, dense mane signals superior health, strength, and age.",
+            "My acoustic roar reaches 114 decibels and carries across a distance of 8 kilometers."
+          ]
+        },
+        hints: [
+          "Hint 1: I reign over the sunny African savannah.",
+          "Hint 2: Males boast a grand circular mane of golden-brown hair.",
+          "Hint 3: Look for the majestic regal cat silhouette with a tufted tail!"
+        ],
+        decoys: ['tiger', 'bear'],
+        comprehension: {
+          beginner: {
+            type: "Multiple Choice",
+            question: "What is a family group of lions called?",
+            options: [
+              { text: "A Pride", correct: true },
+              { text: "A School", correct: false },
+              { text: "A Flock", correct: false }
+            ]
+          },
+          intermediate: {
+            type: "True or False",
+            question: "In a lion pride, the female lionesses do most of the hunting.",
+            options: [
+              { text: "TRUE", correct: true },
+              { text: "FALSE", correct: false }
+            ]
+          },
+          advanced: {
+            type: "Multiple Choice",
+            question: "Why do male lions sport a dark, thick mane of hair around their necks?",
+            options: [
+              { text: "Protection during battles and showing health", correct: true },
+              { text: "To store extra water for the dry season", correct: false },
+              { text: "To help them swim across rivers faster", correct: false },
+              { text: "To camouflage in winter snow", correct: false }
+            ]
+          }
+        }
+      },
+      {
+        id: 5,
+        key: 'snake',
+        name: 'SNAKE',
+        ipa: '/sneɪk/',
+        image: 'images/snake.png',
+        video: 'videos/snake.mp4',
+        sound: 'sounds/snake.mp3',
+        callSound: 'sounds/snake s.mp3',
+        habitat: 'Rainforest Canopy & Jungle Vines',
+        intro: {
+          beginner: "Welcome to the Rainforest! A silent animal without legs is sliding along a leafy tree branch. Spot it!",
+          intermediate: "You have stepped into the misty jungle canopy! A graceful scaled reptile is gliding smoothly. Let's analyze the clues!",
+          advanced: "You enter the tropical rainforest biome! A limbless squamate reptile is navigating the forest understory. Investigate the scientific clues!"
+        },
+        clues: {
+          beginner: [
+            "I have no legs, no arms, and no wings.",
+            "I slither smoothly across the ground and climb trees.",
+            "I flick my forked tongue in and out to smell."
+          ],
+          intermediate: [
+            "I am a cold-blooded reptile covered in protective scales.",
+            "I shed my outer layer of skin as I grow larger throughout the year.",
+            "I can swallow prey much larger than my head thanks to flexible jaws."
+          ],
+          advanced: [
+            "I utilize the Jacobson's (vomeronasal) organ on the roof of my mouth to smell scent particles captured by my tongue.",
+            "My kinetic skull features highly flexible quadrate bones allowing extreme jaw expansion.",
+            "I detect vibrations through the ground and infrared heat signatures with specialized pit organs."
+          ]
+        },
+        hints: [
+          "Hint 1: I inhabit warm jungles, rocks, and forest branches.",
+          "Hint 2: I am long and flexible with shiny scales and a forked tongue.",
+          "Hint 3: Look for the coiled, sinuous S-curve silhouette!"
+        ],
+        decoys: ['elephant', 'horse'],
+        comprehension: {
+          beginner: {
+            type: "True or False",
+            question: "A snake has four short legs hidden beneath its scales.",
+            options: [
+              { text: "FALSE (Snakes have no legs!)", correct: true },
+              { text: "TRUE", correct: false }
+            ]
+          },
+          intermediate: {
+            type: "Multiple Choice",
+            question: "How does a snake smell scents in the surrounding air?",
+            options: [
+              { text: "By flicking its forked tongue", correct: true },
+              { text: "With big visible ears", correct: false },
+              { text: "Through tiny feathers", correct: false },
+              { text: "With front paws", correct: false }
+            ]
+          },
+          advanced: {
+            type: "Scientific Fact",
+            question: "What is the biological process of shedding old skin called in snakes?",
+            options: [
+              { text: "Ecdysis (Molting)", correct: true },
+              { text: "Photosynthesis", correct: false },
+              { text: "Metamorphosis", correct: false },
+              { text: "Hibernation", correct: false }
+            ]
+          }
+        }
+      },
+      {
+        id: 6,
+        key: 'tiger',
+        name: 'TIGER',
+        ipa: '/ˈtaɪ.ɡər/',
+        image: 'images/tiger.png',
+        video: 'videos/tiger.mp4',
+        sound: 'sounds/tiger.mp3',
+        callSound: 'sounds/tiger s.mp3',
+        habitat: 'Bamboo Valley & Clear Streams',
+        intro: {
+          beginner: "Welcome to Bamboo Valley! The biggest cat in the world has orange fur with black stripes. Find this champion!",
+          intermediate: "You have arrived at the final station: Bamboo Valley! A magnificent striped hunter is prowling near the river. Let's inspect the clues!",
+          advanced: "The final frontier of your expedition: Bamboo Valley! The largest and most powerful member of the Felidae family stalks through the bamboo mist. The last Golden Key awaits!"
+        },
+        clues: {
+          beginner: [
+            "I am the largest wild cat in the whole world.",
+            "My body has beautiful orange fur with dark black stripes.",
+            "Unlike most cats, I love water and I am a great swimmer."
+          ],
+          intermediate: [
+            "Every single tiger has a unique pattern of stripes, like human fingerprints.",
+            "I am a solitary stalker with nocturnal vision six times sharper than humans.",
+            "I cool off by swimming in deep rivers and lakes during hot days."
+          ],
+          advanced: [
+            "I am Panthera tigris, the largest extant felid species, reaching weights over 300 kilograms.",
+            "My distinctive disruptive coloration stripes camouflage against tall reeds and dappled forest sunlight.",
+            "My muscular forelimbs and webbed paws make me an exceptional swimmer capable of crossing wide rivers."
+          ]
+        },
+        hints: [
+          "Hint 1: I roam bamboo forests, jungles, and river valleys.",
+          "Hint 2: Bright reddish-orange fur marked with bold black camouflage stripes.",
+          "Hint 3: Look for the mighty striped feline silhouette with broad shoulders!"
+        ],
+        decoys: ['bear', 'snake'],
+        comprehension: {
+          beginner: {
+            type: "True or False",
+            question: "Every tiger has a completely unique stripe pattern, just like human fingerprints.",
+            options: [
+              { text: "TRUE", correct: true },
+              { text: "FALSE", correct: false }
+            ]
+          },
+          intermediate: {
+            type: "Multiple Choice",
+            question: "Unlike many domestic house cats, what activity do wild tigers enjoy?",
+            options: [
+              { text: "Swimming and playing in water", correct: true },
+              { text: "Flying among tree branches", correct: false },
+              { text: "Digging underground tunnels", correct: false },
+              { text: "Eating grass exclusively", correct: false }
+            ]
+          },
+          advanced: {
+            type: "Multiple Choice",
+            question: "What is the primary evolutionary purpose of a tiger's vertical dark stripes?",
+            options: [
+              { text: "Disruptive camouflage mimicking shadows of tall grasses", correct: true },
+              { text: "Attracting birds for easy hunting", correct: false },
+              { text: "Repelling poisonous mosquitoes", correct: false },
+              { text: "Reflecting sunlight to stay cool", correct: false }
+            ]
+          }
+        }
+      }
+    ];
+
+    /* ==========================================================================
+       GAME ENGINE CLASS
+       ========================================================================== */
+    class SafariTreasureGame {
+      constructor() {
+        this.currentStationId = 1;
+        this.currentStage = 1;
+        this.difficulty = 'beginner';
+        this.score = 0;
+        this.stars = {};
+        this.completedStations = [];
+        this.hintsUsed = {};
+        this.isMutedBGM = false;
+        this.isMutedSFX = false;
+        this.masterVolume = 0.8;
+
+        // Audio Elements
+        this.bgMusic = new Audio('sounds/funny-kids.mp3');
+        this.bgMusic.loop = true;
+
+        this.sfxCorrect = new Audio('sounds/correct.mp3');
+        this.sfxWrong = new Audio('sounds/wrong.mp3');
+        this.sfxWin = new Audio('sounds/win.mp3');
+        this.sfxFireworks = new Audio('sounds/fireworks.mp3');
+        this.sfxClick = new Audio('sounds/flip123.mp3');
+
+        this.pronounceVoice = new Audio();
+        this.animalVoice = new Audio();
+
+        // Canvas Particle Engine
+        this.particles = [];
+        this.animFrameId = null;
+
+        this.loadProgress();
+        this.initDOM();
+      }
+
+      /* Storage persistence */
+      loadProgress() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('safari_treasure_hunt_save_v2') || '{}');
+          if (saved) {
+            this.difficulty = saved.difficulty || 'beginner';
+            this.score = saved.score || 0;
+            this.completedStations = saved.completedStations || [];
+            this.stars = saved.stars || {};
+            this.hintsUsed = saved.hintsUsed || {};
+          }
+        } catch(e) {
+          console.error("Storage error:", e);
+        }
+      }
+
+      saveProgress() {
+        try {
+          const data = {
+            difficulty: this.difficulty,
+            score: this.score,
+            completedStations: this.completedStations,
+            stars: this.stars,
+            hintsUsed: this.hintsUsed
+          };
+          localStorage.setItem('safari_treasure_hunt_save_v2', JSON.stringify(data));
+        } catch(e) {}
+      }
+
+      initDOM() {
+        // UI Controls
+        document.getElementById('diff-select').value = this.difficulty;
+        document.getElementById('diff-select').addEventListener('change', (e) => {
+          this.difficulty = e.target.value;
+          this.saveProgress();
+          this.showToast(`Difficulty set to ${this.difficulty.toUpperCase()}`);
+          if (document.getElementById('mission-modal').style.display === 'flex') {
+            this.renderMissionStage1();
+            this.renderMissionStage3();
+          }
+        });
+
+        // BGM button
+        const musicBtn = document.getElementById('btn-music');
+        musicBtn.addEventListener('click', () => {
+          this.isMutedBGM = !this.isMutedBGM;
+          if (this.isMutedBGM) {
+            this.bgMusic.pause();
+            musicBtn.classList.remove('active');
+            musicBtn.innerHTML = '<span>🔇</span> BGM';
+          } else {
+            this.bgMusic.play().catch(()=>{});
+            musicBtn.classList.add('active');
+            musicBtn.innerHTML = '<span>🎵</span> BGM';
+          }
+        });
+
+        // SFX button
+        const sfxBtn = document.getElementById('btn-sfx');
+        sfxBtn.addEventListener('click', () => {
+          this.isMutedSFX = !this.isMutedSFX;
+          sfxBtn.classList.toggle('active', !this.isMutedSFX);
+          sfxBtn.innerHTML = this.isMutedSFX ? '<span>🔇</span> SFX' : '<span>🔊</span> SFX';
+        });
+
+        // Volume slider
+        const volSlider = document.getElementById('vol-slider');
+        volSlider.value = this.masterVolume;
+        volSlider.addEventListener('input', (e) => {
+          this.masterVolume = parseFloat(e.target.value);
+          this.applyVolume();
+        });
+
+        // Reset button
+        document.getElementById('btn-reset-expedition').addEventListener('click', () => {
+          document.getElementById('reset-modal').style.display = 'flex';
+        });
+
+        // Back to Home button
+        document.getElementById('btn-back-home').addEventListener('click', () => {
+          this.returnHome();
+        });
+
+        // Autoplay background music on first interaction
+        const startMusicOnce = () => {
+          if (!this.isMutedBGM && this.bgMusic.paused) {
+            this.bgMusic.volume = this.masterVolume * 0.35;
+            this.bgMusic.play().catch(()=>{});
+          }
+          window.removeEventListener('pointerdown', startMusicOnce);
+        };
+        window.addEventListener('pointerdown', startMusicOnce);
+
+        this.applyVolume();
+        this.updateMapUI();
+      }
+
+      applyVolume() {
+        this.bgMusic.volume = this.masterVolume * 0.35;
+        this.sfxCorrect.volume = this.masterVolume;
+        this.sfxWrong.volume = this.masterVolume;
+        this.sfxWin.volume = this.masterVolume;
+        this.sfxFireworks.volume = this.masterVolume;
+        this.sfxClick.volume = this.masterVolume;
+        this.pronounceVoice.volume = this.masterVolume;
+        this.animalVoice.volume = this.masterVolume;
+        const vid = document.getElementById('pronounce-video');
+        if (vid) vid.volume = this.masterVolume;
+      }
+
+      playSFX(audio) {
+        if (!this.isMutedSFX && audio) {
+          audio.currentTime = 0;
+          audio.play().catch(()=>{});
+        }
+      }
+
+      showToast(text) {
+        const toast = document.getElementById('toast-msg');
+        toast.textContent = text;
+        toast.classList.add('show');
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2200);
+      }
+
+      /* MAP SCREEN UPDATE */
+      updateMapUI() {
+        let totalStars = 0;
+        let totalKeys = this.completedStations.length;
+
+        ANIMAL_DATA.forEach(a => {
+          const sStars = this.stars[a.id] || 0;
+          totalStars += sStars;
+
+          const node = document.getElementById(`station-node-${a.id}`);
+          const scheck = document.getElementById(`scheck-${a.id}`);
+          const slock = document.getElementById(`slock-${a.id}`);
+          const sstarsBox = document.getElementById(`sstars-${a.id}`);
+
+          // Render stars display
+          let starHtml = '';
+          for (let s = 1; s <= 3; s++) {
+            starHtml += s <= sStars ? '⭐' : '☆';
+          }
+          sstarsBox.innerHTML = sStars > 0 ? starHtml : '';
+
+          // Lock / Unlocked / Completed logic
+          node.classList.remove('locked', 'current', 'completed');
+          const isDone = this.completedStations.includes(a.id);
+          const isUnlocked = a.id === 1 || this.completedStations.includes(a.id - 1);
+
+          if (isDone) {
+            node.classList.add('completed');
+            scheck.style.display = 'flex';
+            slock.style.display = 'none';
+          } else if (isUnlocked) {
+            node.classList.add('current');
+            scheck.style.display = 'none';
+            slock.style.display = 'none';
+          } else {
+            node.classList.add('locked');
+            scheck.style.display = 'none';
+            slock.style.display = 'flex';
+          }
+
+          // Topbar key dots
+          const kdot = document.getElementById(`kdot-${a.id}`);
+          if (kdot) {
+            kdot.classList.toggle('collected', isDone);
+          }
+        });
+
+        // Topbar texts
+        document.getElementById('top-keys-text').textContent = `${totalKeys}/6`;
+        document.getElementById('top-stars-text').textContent = `${totalStars}/18`;
+        document.getElementById('top-score-text').textContent = `${this.score} pts`;
+
+        // Treasure chest on map state
+        const chestNode = document.getElementById('map-treasure-chest');
+        const chestBadge = document.getElementById('chest-status-badge');
+        if (totalKeys === 6) {
+          chestNode.classList.add('ready');
+          chestBadge.textContent = '🌟 UNLOCK TREASURE! 🌟';
+          chestBadge.style.background = 'linear-gradient(135deg, #10b981, #047857)';
+        } else {
+          chestNode.classList.remove('ready');
+          chestBadge.textContent = `Locked (${totalKeys}/6 Keys)`;
+          chestBadge.style.background = 'linear-gradient(135deg, #b45309, #78350f)';
+        }
+      }
+
+      /* OPEN STATION MISSION */
+      openStation(id) {
+        this.playSFX(this.sfxClick);
+        const isUnlocked = id === 1 || this.completedStations.includes(id - 1);
+        if (!isUnlocked) {
+          this.playSFX(this.sfxWrong);
+          this.showToast(`🔒 Station ${id} is locked! Complete Station ${id - 1} first.`);
+          return;
+        }
+
+        this.currentStationId = id;
+        this.currentStage = 1;
+
+        const data = ANIMAL_DATA.find(a => a.id === id);
+
+        // Header info
+        document.getElementById('m-header-thumb').src = data.image;
+        document.getElementById('m-header-title').textContent = `Station ${data.id}: ${data.name} Expedition`;
+        document.getElementById('m-header-subtitle').textContent = `Explore ${data.habitat} & collect Golden Key #${data.id}`;
+
+        // Reset hints state for this session run
+        this.activeHints = 0;
+        this.updateHintBar();
+
+        // Render Stage 1 (Clues)
+        this.renderMissionStage1();
+        this.goToStage(1);
+
+        document.getElementById('mission-modal').style.display = 'flex';
+      }
+
+      closeMission() {
+        this.playSFX(this.sfxClick);
+        const vid = document.getElementById('pronounce-video');
+        if (vid) vid.pause();
+        this.pronounceVoice.pause();
+        this.animalVoice.pause();
+        document.getElementById('mission-modal').style.display = 'none';
+        this.updateMapUI();
+      }
+
+      /* HINT SYSTEM */
+      updateHintBar() {
+        const h1 = document.getElementById('btn-hint-1');
+        const h2 = document.getElementById('btn-hint-2');
+        const h3 = document.getElementById('btn-hint-3');
+
+        h1.classList.toggle('used', this.activeHints >= 1);
+        h2.classList.toggle('used', this.activeHints >= 2);
+        h3.classList.toggle('used', this.activeHints >= 3);
+
+        const starsPossible = this.activeHints === 0 ? '⭐⭐⭐ (3 Stars)' : (this.activeHints === 1 ? '⭐⭐ (2 Stars)' : '⭐ (1 Star)');
+        document.getElementById('m-star-penalty').textContent = `Available: ${starsPossible}`;
+      }
+
+      useHint(level) {
+        if (this.activeHints < level) {
+          this.activeHints = level;
+        }
+        this.playSFX(this.sfxClick);
+        this.updateHintBar();
+
+        const data = ANIMAL_DATA.find(a => a.id === this.currentStationId);
+        const revealBox = document.getElementById('hint-reveal-box');
+        const revealText = document.getElementById('hint-reveal-text');
+        const silImg = document.getElementById('hint-silhouette-img');
+
+        revealBox.classList.add('visible');
+        revealText.textContent = data.hints[level - 1];
+        silImg.src = data.image;
+
+        this.showToast(`💡 Hint ${level} unlocked!`);
+      }
+
+      /* STAGE SWITCHING */
+      goToStage(stageNum) {
+        this.currentStage = stageNum;
+
+        // Update progress dots
+        for (let s = 1; s <= 4; s++) {
+          const dot = document.getElementById(`sdot-${s}`);
+          dot.classList.toggle('active', s === stageNum);
+          dot.classList.toggle('done', s < stageNum);
+        }
+
+        // Switch stage boxes
+        for (let s = 1; s <= 4; s++) {
+          document.getElementById(`stage-box-${s}`).classList.toggle('active', s === stageNum);
+        }
+
+        if (stageNum === 2) {
+          this.renderMissionStage2();
+        } else if (stageNum === 3) {
+          this.renderMissionStage3();
+        } else if (stageNum === 4) {
+          this.renderMissionStage4();
+        }
+      }
+
+      /* RENDER STAGE 1: INTRO & 3 CLUES */
+      renderMissionStage1() {
+        const data = ANIMAL_DATA.find(a => a.id === this.currentStationId);
+        const diff = this.difficulty;
+
+        document.getElementById('m-intro-text').textContent = data.intro[diff] || data.intro.beginner;
+        document.getElementById('clue-text-1').textContent = data.clues[diff][0];
+        document.getElementById('clue-text-2').textContent = data.clues[diff][1];
+        document.getElementById('clue-text-3').textContent = data.clues[diff][2];
+
+        // Hide silhouette reveal unless hints were previously clicked
+        const revealBox = document.getElementById('hint-reveal-box');
+        if (this.activeHints > 0) {
+          revealBox.classList.add('visible');
+          document.getElementById('hint-reveal-text').textContent = data.hints[this.activeHints - 1];
+        } else {
+          revealBox.classList.remove('visible');
+        }
+      }
+
+      speakText(text) {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = 'en-US';
+          utterance.rate = 0.9;
+          window.speechSynthesis.speak(utterance);
+        }
+      }
+
+      speakCurrentIntro() {
+        const data = ANIMAL_DATA.find(a => a.id === this.currentStationId);
+        this.speakText(data.intro[this.difficulty]);
+      }
+
+      speakClue(clueIdx) {
+        const data = ANIMAL_DATA.find(a => a.id === this.currentStationId);
+        this.speakText(data.clues[this.difficulty][clueIdx - 1]);
+      }
+
+      /* RENDER STAGE 2: SAFARI HABITAT SCENE SEARCH */
+      renderMissionStage2() {
+        const data = ANIMAL_DATA.find(a => a.id === this.currentStationId);
+        const candidates = [
+          { key: data.key, image: data.image, isTarget: true },
+          { key: data.decoys[0], image: `images/${data.decoys[0]}.png`, isTarget: false },
+          { key: data.decoys[1], image: `images/${data.decoys[1]}.png`, isTarget: false }
+        ];
+
+        // Shuffle candidates for positions 1, 2, 3
+        candidates.sort(() => Math.random() - 0.5);
+
+        for (let i = 0; i < 3; i++) {
+          const slot = document.getElementById(`scene-animal-slot-${i + 1}`);
+          const c = candidates[i];
+          slot.innerHTML = `<img src="${c.image}" alt="${c.key}" />`;
+          slot.className = 'scene-target-animal';
+          slot.onclick = () => this.onSceneAnimalClick(c, slot);
+        }
+
+        document.getElementById('scene-feedback-msg').textContent =
+          `Look closely at the animals hidden in the ${data.habitat}!`;
+      }
+
+      onSceneAnimalClick(candidate, slotElement) {
+        const data = ANIMAL_DATA.find(a => a.id === this.currentStationId);
+
+        if (candidate.isTarget) {
+          // Correct animal!
+          this.playSFX(this.sfxCorrect);
+          this.playAnimalCall();
+          slotElement.classList.add('found');
+
+          document.getElementById('scene-feedback-msg').textContent =
+            `🎉 Brilliant! You discovered the ${data.name}!`;
+
+          setTimeout(() => {
+            this.goToStage(3);
+          }, 1100);
+        } else {
+          // Wrong animal
+          this.playSFX(this.sfxWrong);
+          slotElement.classList.remove('wobble');
+          void slotElement.offsetWidth; // Trigger reflow
+          slotElement.classList.add('wobble');
+
+          document.getElementById('scene-feedback-msg').textContent =
+            `That's the ${candidate.key.toUpperCase()}! Check the clues again!`;
+        }
+      }
+
+      /* RENDER STAGE 3: WILDLIFE COMPREHENSION */
+      renderMissionStage3() {
+        const data = ANIMAL_DATA.find(a => a.id === this.currentStationId);
+        const comp = data.comprehension[this.difficulty] || data.comprehension.beginner;
+
+        document.getElementById('comp-type-badge').textContent = comp.type;
+        document.getElementById('comp-question-text').textContent = comp.question;
+        document.getElementById('comp-feedback-msg').textContent = '';
+
+        const container = document.getElementById('comp-options-container');
+        container.innerHTML = '';
+
+        comp.options.forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'btn-comp-option';
+          btn.textContent = opt.text;
+          btn.onclick = () => this.checkComprehensionAnswer(opt, btn);
+          container.appendChild(btn);
+        });
+      }
+
+      speakCompQuestion() {
+        const data = ANIMAL_DATA.find(a => a.id === this.currentStationId);
+        const comp = data.comprehension[this.difficulty] || data.comprehension.beginner;
+        this.speakText(comp.question);
+      }
+
+      checkComprehensionAnswer(option, btnElement) {
+        if (option.correct) {
+          this.playSFX(this.sfxCorrect);
+          btnElement.classList.add('correct');
+          document.getElementById('comp-feedback-msg').textContent =
+            '⭐ Correct! Excellent wildlife knowledge, Explorer!';
+
+          setTimeout(() => {
+            this.goToStage(4);
+          }, 900);
+        } else {
+          this.playSFX(this.sfxWrong);
+          btnElement.classList.add('wrong');
+          document.getElementById('comp-feedback-msg').textContent =
+            'Not quite! Think carefully and try again.';
+        }
+      }
+
+      /* RENDER STAGE 4: FINAL PRONUNCIATION & DISCOVERY */
+      renderMissionStage4() {
+        const data = ANIMAL_DATA.find(a => a.id === this.currentStationId);
+
+        // Video setup
+        const video = document.getElementById('pronounce-video');
+        video.src = data.video;
+        video.load();
+        video.play().catch(()=>{});
+
+        // Animal title & IPA
+        document.getElementById('discovery-animal-name').textContent = data.name;
+        document.getElementById('discovery-animal-ipa').textContent = data.ipa;
+
+        // Spelling letters
+        const tilesRow = document.getElementById('discovery-spelling-tiles');
+        tilesRow.innerHTML = '';
+        data.name.split('').forEach((letter, i) => {
+          const tile = document.createElement('div');
+          tile.className = 'spell-tile';
+          tile.textContent = letter;
+          tile.style.animationDelay = `${i * 0.1}s`;
+          tilesRow.appendChild(tile);
+        });
+
+        // Calculate stars earned
+        let starsEarned = 3;
+        if (this.activeHints === 1) starsEarned = 2;
+        if (this.activeHints >= 2) starsEarned = 1;
+
+        let starsStr = '';
+        for (let s = 1; s <= 3; s++) starsStr += s <= starsEarned ? '⭐' : '☆';
+
+        document.getElementById('discovery-reward-title').textContent =
+          `Golden Key #${data.id} Awarded!`;
+        document.getElementById('discovery-reward-desc').textContent =
+          `You earned ${starsStr} and unlocked the next safari station!`;
+
+        // Preload sounds
+        this.pronounceVoice.src = data.sound;
+        this.animalVoice.src = data.callSound;
+      }
+
+      replayVideo() {
+        const video = document.getElementById('pronounce-video');
+        if (video) {
+          video.currentTime = 0;
+          video.play().catch(()=>{});
+        }
+      }
+
+      playPronounceAudio() {
+        const data = ANIMAL_DATA.find(a => a.id === this.currentStationId);
+        this.pronounceVoice.src = data.sound;
+        this.pronounceVoice.currentTime = 0;
+        this.pronounceVoice.play().catch(()=>{
+          this.speakText(data.name.toLowerCase());
+        });
+      }
+
+      playAnimalCall() {
+        const data = ANIMAL_DATA.find(a => a.id === this.currentStationId);
+        this.animalVoice.src = data.callSound;
+        this.animalVoice.currentTime = 0;
+        this.animalVoice.play().catch(()=>{});
+      }
+
+      /* COMPLETE STATION & CLAIM KEY */
+      completeStation() {
+        this.playSFX(this.sfxWin);
+        const id = this.currentStationId;
+
+        // Calculate stars
+        let starsEarned = 3;
+        if (this.activeHints === 1) starsEarned = 2;
+        if (this.activeHints >= 2) starsEarned = 1;
+
+        // Update score & stars (keep highest)
+        const prevStars = this.stars[id] || 0;
+        if (starsEarned > prevStars) {
+          this.stars[id] = starsEarned;
+          this.score += (starsEarned - prevStars) * 35;
+        }
+
+        if (!this.completedStations.includes(id)) {
+          this.completedStations.push(id);
+          this.score += 100;
+        }
+
+        this.saveProgress();
+        this.closeMission();
+        this.updateMapUI();
+
+        this.showToast(`🎉 Golden Key #${id} safely collected!`);
+
+        // Check if all 6 missions are done!
+        if (this.completedStations.length === 6) {
+          setTimeout(() => {
+            this.openGrandTreasureModal();
+          }, 800);
+        }
+      }
+
+      /* MAP CHEST CLICK */
+      onChestClick() {
+        this.playSFX(this.sfxClick);
+        if (this.completedStations.length === 6) {
+          this.openGrandTreasureModal();
+        } else {
+          this.playSFX(this.sfxWrong);
+          const remaining = 6 - this.completedStations.length;
+          this.showToast(`🔒 The chest is locked! Find ${remaining} more animal keys to open it!`);
+        }
+      }
+
+      /* GRAND TREASURE CEREMONY */
+      openGrandTreasureModal() {
+        this.playSFX(this.sfxFireworks);
+        this.playSFX(this.sfxWin);
+
+        // Stats summary
+        let totalStars = 0;
+        ANIMAL_DATA.forEach(a => { totalStars += (this.stars[a.id] || 0); });
+
+        document.getElementById('grand-total-stars').textContent = `${totalStars} / 18`;
+        document.getElementById('grand-total-keys').textContent = `6 / 6`;
+        document.getElementById('grand-correct-answers').textContent = `100%`;
+        document.getElementById('grand-final-score').textContent = `${this.score} pts`;
+
+        document.getElementById('grand-treasure-modal').style.display = 'flex';
+
+        // Start particle burst
+        this.launchCelebrationParticles();
+      }
+
+      launchCelebrationParticles() {
+        const canvas = document.getElementById('celebration-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+
+        this.particles = [];
+        const colors = ['#fde047', '#fbbf24', '#f59e0b', '#38bdf8', '#10b981', '#ec4899', '#a855f7'];
+
+        // Spawn 140 celebratory coins & confetti pieces
+        for (let i = 0; i < 140; i++) {
+          this.particles.push({
+            x: canvas.width * 0.5 + (Math.random() - 0.5) * 80,
+            y: canvas.height * 0.5 + (Math.random() - 0.5) * 60,
+            vx: (Math.random() - 0.5) * 16,
+            vy: -Math.random() * 16 - 4,
+            gravity: 0.35,
+            size: Math.random() * 9 + 4,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rotation: Math.random() * 360,
+            vRot: (Math.random() - 0.5) * 12,
+            isCoin: Math.random() > 0.45
+          });
+        }
+
+        const render = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          this.particles.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += p.gravity;
+            p.rotation += p.vRot;
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rotation * Math.PI) / 180);
+
+            if (p.isCoin) {
+              ctx.beginPath();
+              ctx.ellipse(0, 0, p.size, p.size * 0.7, 0, 0, Math.PI * 2);
+              ctx.fillStyle = '#fbbf24';
+              ctx.fill();
+              ctx.strokeStyle = '#d97706';
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 1.5);
+            }
+            ctx.restore();
+          });
+
+          this.particles = this.particles.filter(p => p.y < canvas.height + 40);
+
+          if (this.particles.length > 0) {
+            this.animFrameId = requestAnimationFrame(render);
+          }
+        };
+
+        if (this.animFrameId) cancelAnimationFrame(this.animFrameId);
+        render();
+      }
+
+      /* RESET FUNCTIONALITY */
+      confirmReset() {
+        this.playSFX(this.sfxClick);
+        this.score = 0;
+        this.completedStations = [];
+        this.stars = {};
+        this.hintsUsed = {};
+        this.saveProgress();
+        this.closeResetModal();
+        this.closeMission();
+        document.getElementById('grand-treasure-modal').style.display = 'none';
+        this.updateMapUI();
+        this.showToast('🔄 Adventure reset! Begin your expedition at Station 1.');
+      }
+
+      closeResetModal() {
+        document.getElementById('reset-modal').style.display = 'none';
+      }
+
+      resetExpedition(fromGrand) {
+        if (fromGrand) {
+          document.getElementById('grand-treasure-modal').style.display = 'none';
+          this.confirmReset();
+        }
+      }
+
+      returnHome() {
+        this.playSFX(this.sfxClick);
+        window.location.href = 'index.html';
+      }
+    }
+
+    // Launch Game on load
+    let game;
+    window.addEventListener('DOMContentLoaded', () => {
+      game = new SafariTreasureGame();
+    });
+  </script>
+</body>
+</html>

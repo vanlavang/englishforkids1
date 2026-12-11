@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Click and Fill Game (Words → Videos)</title>
+  <style>
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('fonts/utm-avo.ttf');
+    }
+    
+    :root {
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #22c55e;
+      --success-light: #f0fdf4;
+      --danger: #ef4444;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+      --shadow-md: 0 4px 6px rgba(0,0,0,0.08);
+      --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+    }
+
+    body {
+      font-family: 'UTM Avo', sans-serif;
+      margin: 0;
+      padding: 10px;
+      background-color: var(--bg-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 90vh;
+      box-sizing: border-box;
+    }
+
+    /* Card được thu gọn chiều cao, ôm khít nội dung */
+    .game-container {
+      background-color: var(--card-bg);
+      width: 100%;
+      max-width: 1200px;
+      box-shadow: var(--shadow-lg);
+      border-radius: 20px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 15px 30px;
+      box-sizing: border-box;
+    }
+
+    /* Header: Sát với phần video bên dưới */
+    .header-bar {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      margin-bottom: 12px; 
+    }
+
+    .badge {
+      background: var(--bg-color);
+      border: 1px solid var(--border-color);
+      padding: 6px 20px;
+      border-radius: 50px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+      font-size: 14px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge-timer { color: var(--text-muted); font-weight: 500; }
+    .badge-score { font-weight: bold; }
+    .badge-score span { color: var(--primary); font-size: 16px;}
+
+    /* Main Content Area: Khoảng cách các thành phần rất gọn */
+    .main-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px; 
+    }
+
+    /* Video Section */
+    .video-container {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      padding: 6px;
+      border-radius: 16px;
+      box-shadow: var(--shadow-md);
+    }
+    .video-container video {
+      height: 200px; /* Thu gọn chiều cao video */
+      width: auto;
+      cursor: pointer;
+      border-radius: 10px;
+      transition: transform 0.2s;
+      display: block;
+    }
+    .video-container video:hover {
+      transform: scale(1.02);
+    }
+    .model-sentence {
+      display: none;
+    }
+
+    /* Drop Zone */
+    .drop-zone {
+      background-color: var(--success-light);
+      border: 2px dashed #86efac;
+      border-radius: 16px;
+      padding: 12px 25px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      width: max-content;
+      max-width: 100%;
+      flex-wrap: wrap;
+    }
+    .drop-box {
+      min-width: 150px;
+      height: 60px;
+      background-color: var(--card-bg);
+      border: 2px solid #86efac;
+      border-radius: 12px;
+      font-size: 32px;
+      font-weight: bold;
+      color: var(--success);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+      cursor: pointer;
+      padding: 0 15px;
+    }
+    .drop-box:hover {
+      border-color: var(--success);
+      background-color: #dcfce7;
+      transform: translateY(-2px);
+    }
+    .drop-box .placeholder {
+      font-size: 22px;
+      color: #94a3b8;
+      opacity: 0.5;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Clickable Letters */
+    .letters {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      width: 95%;
+    }
+    .letter-box {
+      background: linear-gradient(145deg, #ffffff, #f8fafc);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      font-weight: bold;
+      font-size: 32px;
+      min-width: 150px;
+      height: 60px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: var(--shadow-sm);
+      padding: 0 15px;
+      user-select: none;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .letter-box:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+    .letter-box:active {
+      transform: translateY(0);
+      box-shadow: var(--shadow-sm);
+    }
+    
+    .letter-box.selected {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: #eff6ff;
+      transform: scale(1.05);
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+    }
+
+    /* Footer: Cách thanh chữ đúng 10px */
+    .footer-bar {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between; 
+      align-items: center;
+      width: 100%;
+      margin-top: 50px; 
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      background: var(--bg-color);
+      padding: 6px 15px;
+      border-radius: 50px;
+      border: 1px solid var(--border-color);
+    }
+    .control-group {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+    .control-group input[type="range"] {
+      width: 80px;
+      accent-color: var(--primary);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      font-family: 'UTM Avo', sans-serif;
+      font-size: 14px;
+      padding: 8px 18px;
+      background-color: var(--primary);
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(59, 130, 246, 0.2);
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover {
+      background-color: var(--primary-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(59, 130, 246, 0.3);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+    .btn-secondary {
+      background-color: white;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-secondary:hover {
+      background-color: var(--bg-color);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Popups */
+    .popup {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1000;
+      background: white;
+      padding: 15px;
+      border-radius: 20px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    .popup img {
+      width: 200px;
+      border-radius: 12px;
+      display: block;
+    }
+    @keyframes popIn {
+      0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-container">
+  
+  <!-- Header -->
+  <div class="header-bar">
+    <div class="badge badge-timer" id="timer">
+      <span>⏰ time: 00:00:00</span> &nbsp;|&nbsp; <span>🕒 now: --:--:--</span>
+    </div>
+    <div class="badge badge-score">
+      <span>✅ Correct: <span id="correctCount">0</span></span> &nbsp;&nbsp;|&nbsp;&nbsp; 
+      <span>❌ Wrong: <span style="color: var(--danger);" id="wrongCount">0</span></span>
+    </div>
+  </div>
+
+  <!-- Giao diện chính -->
+  <div class="main-stage">
+    
+    <!-- Video -->
+    <div class="video-container">
+      <div id="modelSentence" class="model-sentence"></div>
+      <div id="videoContainer"><!-- video will be injected here --></div>
+    </div>
+
+    <!-- Drop Zone -->
+    <div class="drop-zone" id="dropZone"></div>
+
+    <!-- Các thẻ chọn -->
+    <div class="letters" id="letters"></div>
+    
+  </div>
+
+  <!-- Footer: Cách khối thẻ chữ đúng 10px -->
+  <div class="footer-bar">
+    <div class="controls-bar">
+      <div class="control-group">
+        <label for="volumeSlider">🔊 Volume</label>
+        <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="0.6" oninput="updateVideoVolume()">
+      </div>
+      <div class="control-group">
+        <label for="speedSlider">⏩ Speed</label>
+        <input type="range" id="speedSlider" min="0.5" max="1.5" step="0.1" value="1" oninput="updateVideoSpeed()">
+      </div>
+      <button class="btn-secondary" id="musicBtn" onclick="toggleMusic()" style="padding: 6px 12px; font-size: 12px; box-shadow: none;">🎵 Music: Off</button>
+    </div>
+
+    <div class="action-buttons">
+      <button onclick="startGame()">▶ Play</button>
+      <button class="btn-secondary" onclick="pauseGame()">⏸ Pause</button>
+      <button class="btn-secondary" onclick="redoGame()">↻ Redo</button>
+      <button class="btn-secondary" onclick="undoMove()">↩ Undo</button>
+    </div>
+  </div>
+
+  <!-- Popups -->
+  <div class="popup" id="winPopup">
+    <img src="images/win.gif" alt="win">
+  </div>
+  <div class="popup" id="failPopup">
+    <img src="images/wrong.gif" alt="try again">
+  </div>
+
+</div>
+
+<!-- Audio -->
+<audio id="bgMusic" src="sounds/bg-music.mp3" loop></audio>
+
+<script>
+  // ====== DATA ======
+  const words = [
+    { word: "What is it?",               video: "videos/whatspoon.mp4" },
+    { word: "It is a table",               video: "videos/tablean.mp4" },
+    { word: "It is a spoon",               video: "videos/spoonan.mp4" },
+    { word: "It is a plate",    video: "videos/platean.mp4" },
+    { word: "It is a napkin",               video: "videos/napkinan.mp4" },
+    { word: "It is a knife",                video: "videos/knifean.mp4" },
+    { word: "It is a fork",              video: "videos/forkan.mp4" },
+    { word: "It is a cup",         video: "videos/cupan.mp4" },
+    { word: "They are chopsticks",         video: "videos/chopsticksan.mp4" },
+    { word: "It is a bowl",         video: "videos/bowlan.mp4" }
+  ];
+
+  let usedWords = [];
+  let currentWord = null;
+  let currentVideoSrc = null;
+  let timerInterval;
+  let seconds = 0;
+  let moveHistory = [];
+  let correctCount = 0;
+  let wrongCount = 0;
+  let musicOn = false;
+  
+  let selectedWordElement = null; 
+
+  function startTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      seconds++;
+      const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+      const secs = String(seconds % 60).padStart(2, '0');
+
+      const now = new Date();
+      const hNow = String(now.getHours()).padStart(2, '0');
+      const mNow = String(now.getMinutes()).padStart(2, '0');
+      const sNow = String(now.getSeconds()).padStart(2, '0');
+
+      document.getElementById('timer').innerHTML =
+        `<span>⏰ time: ${hrs}:${mins}:${secs}</span> &nbsp;|&nbsp; <span>🕒 now: ${hNow}:${mNow}:${sNow}</span>`;
+    }, 1000);
+  }
+
+  function pauseGame() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  function redoGame() {
+    setupGame(currentWord);
+  }
+
+  function undoMove() {
+    if (moveHistory.length === 0) return;
+    const lastMove = moveHistory.pop();
+    const dropBox = lastMove.dropBox;
+    const word = lastMove.word;
+    const lettersDiv = document.getElementById('letters');
+
+    const newLetter = document.createElement('div');
+    newLetter.className = 'letter-box';
+    newLetter.textContent = word;
+    newLetter.addEventListener('click', handleLetterClick);
+    lettersDiv.appendChild(newLetter);
+
+    dropBox.dataset.filled = 'false';
+    dropBox.innerHTML = `<span class="placeholder">${dropBox.dataset.expected}</span>`;
+  }
+
+  function startGame() {
+    clearInterval(timerInterval);
+    seconds = 0;
+    const now = new Date();
+    const hNow = String(now.getHours()).padStart(2, '0');
+    const mNow = String(now.getMinutes()).padStart(2, '0');
+    const sNow = String(now.getSeconds()).padStart(2, '0');
+    document.getElementById('timer').innerHTML =
+      `<span>⏰ time: 00:00:00</span> &nbsp;|&nbsp; <span>🕒 now: ${hNow}:${mNow}:${sNow}</span>`;
+
+    startTimer();
+    correctCount = 0;
+    wrongCount = 0;
+    document.getElementById('correctCount').textContent = correctCount;
+    document.getElementById('wrongCount').textContent = wrongCount;
+
+    loadNextWord();
+  }
+
+  function loadNextWord() {
+    if (usedWords.length === words.length) usedWords = [];
+    let next;
+    do {
+      next = words[Math.floor(Math.random() * words.length)];
+    } while (usedWords.includes(next));
+
+    usedWords.push(next);
+    currentWord = next.word;
+    currentVideoSrc = next.video;
+
+    const model = document.getElementById('modelSentence');
+    if (model) model.textContent = '';
+
+    const videoContainer = document.getElementById('videoContainer');
+    videoContainer.innerHTML = `<video id="wordVideo" src="${next.video}" playsinline></video>`;
+    const videoEl = document.getElementById('wordVideo');
+
+    updateVideoVolume();
+    updateVideoSpeed();
+
+    setTimeout(() => {
+      try {
+        const playPromise = videoEl.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {});
+        }
+      } catch (err) { }
+    }, 300);
+
+    videoEl.addEventListener('click', () => {
+      videoEl.muted = !videoEl.muted;
+      if (videoEl.paused) videoEl.play();
+    });
+
+    setupGame(currentWord);
+  }
+
+  function setupGame(word) {
+    const dropZone = document.getElementById('dropZone');
+    const lettersDiv = document.getElementById('letters');
+    dropZone.innerHTML = '';
+    lettersDiv.innerHTML = '';
+    moveHistory = [];
+    selectedWordElement = null; 
+
+    const wordsArray = word.split(' ');
+    const shuffled = [...wordsArray].sort(() => 0.5 - Math.random());
+
+    wordsArray.forEach((w, idx) => {
+      const box = document.createElement('div');
+      box.className = 'drop-box';
+      box.dataset.expected = w;
+      box.dataset.filled = 'false';
+      box.innerHTML = `<span class="placeholder">${w}</span>`;
+      box.addEventListener('click', handleDropBoxClick);
+      dropZone.appendChild(box);
+    });
+
+    shuffled.forEach(w => {
+      const box = document.createElement('div');
+      box.className = 'letter-box';
+      box.textContent = w;
+      box.addEventListener('click', handleLetterClick);
+      lettersDiv.appendChild(box);
+    });
+  }
+
+  function handleLetterClick(e) {
+    if (selectedWordElement) {
+      selectedWordElement.classList.remove('selected');
+    }
+    selectedWordElement = e.currentTarget;
+    selectedWordElement.classList.add('selected');
+    speakWord(selectedWordElement.textContent);
+  }
+
+  function handleDropBoxClick(e) {
+    const target = e.currentTarget;
+    if (selectedWordElement && target.dataset.filled === 'false') {
+      target.textContent = selectedWordElement.textContent;
+      target.dataset.filled = 'true';
+      moveHistory.push({ word: selectedWordElement.textContent, dropBox: target });
+      selectedWordElement.remove();
+      selectedWordElement = null;
+      checkWin();
+    }
+  }
+
+  function checkWin() {
+    const boxes = document.querySelectorAll('.drop-box');
+    const attempt = Array.from(boxes).map(box => (box.dataset.filled === 'true' ? box.textContent.trim() : '')).join(' ');
+    if (attempt === currentWord) {
+      correctCount++;
+      document.getElementById('correctCount').textContent = correctCount;
+      document.getElementById('winPopup').style.display = 'block';
+      new Audio('sounds/win.mp3').play();
+
+      const videoEl = document.getElementById('wordVideo');
+      const afterPopupDelay = 700;
+      setTimeout(() => {
+        document.getElementById('winPopup').style.display = 'none';
+        if (videoEl) {
+          try {
+            videoEl.currentTime = 0;
+            updateVideoVolume();
+            updateVideoSpeed();
+            const playPromise = videoEl.play();
+            if (playPromise !== undefined) {
+              playPromise.catch(()=>{});
+            }
+            const onEnded = () => {
+              videoEl.removeEventListener('ended', onEnded);
+              loadNextWord();
+            };
+            videoEl.addEventListener('ended', onEnded);
+          } catch (err) {
+            loadNextWord();
+          }
+        } else {
+          loadNextWord();
+        }
+      }, afterPopupDelay);
+
+    } else {
+      const allFilled = Array.from(boxes).every(box => box.dataset.filled === 'true');
+      if (allFilled) {
+        wrongCount++;
+        document.getElementById('wrongCount').textContent = wrongCount;
+        document.getElementById('failPopup').style.display = 'block';
+        new Audio('sounds/wrong.mp3').play();
+
+        setTimeout(() => {
+          document.getElementById('failPopup').style.display = 'none';
+          const lettersDiv = document.getElementById('letters');
+          boxes.forEach(box => {
+            const w = box.textContent;
+            if (w) {
+              const newLetter = document.createElement('div');
+              newLetter.className = 'letter-box';
+              newLetter.textContent = w;
+              newLetter.addEventListener('click', handleLetterClick);
+              lettersDiv.appendChild(newLetter);
+            }
+            box.dataset.filled = 'false';
+            box.innerHTML = `<span class="placeholder">${box.dataset.expected}</span>`;
+          });
+          moveHistory = [];
+          selectedWordElement = null;
+        }, 1500);
+      }
+    }
+  }
+
+  function updateVideoVolume() {
+    const video = document.getElementById('wordVideo');
+    const slider = document.getElementById('volumeSlider');
+    if (video && slider) {
+      video.volume = parseFloat(slider.value);
+    }
+  }
+
+  function updateVideoSpeed() {
+    const video = document.getElementById('wordVideo');
+    const slider = document.getElementById('speedSlider');
+    if (video && slider) {
+      video.playbackRate = parseFloat(slider.value);
+    }
+  }
+
+  function toggleMusic() {
+    const bgMusic = document.getElementById('bgMusic');
+    const btn = document.getElementById('musicBtn');
+    if (!bgMusic) return;
+
+    if (!musicOn) {
+      bgMusic.play();
+      musicOn = true;
+      btn.textContent = "🎵 Music: On";
+    } else {
+      bgMusic.pause();
+      musicOn = false;
+      btn.textContent = "🎵 Music: Off";
+    }
+  }
+
+  const PREFERRED = ["Microsoft Zira Desktop", "zira", "Microsoft Zira"];
+  let SELECTED_VOICE = null;
+  let voicesLoaded = false;
+
+  function loadVoice() {
+    const voices = speechSynthesis.getVoices() || [];
+    voicesLoaded = voices.length > 0;
+    SELECTED_VOICE =
+      voices.find(v => {
+        if (!v || !v.name) return false;
+        const n = v.name.toLowerCase();
+        return PREFERRED.some(p => n.includes(p.toLowerCase()));
+      })
+      || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en-us'))
+      || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en'))
+      || voices[0] || null;
+  }
+
+  window.speechSynthesis.onvoiceschanged = () => {
+    loadVoice();
+  };
+  setTimeout(loadVoice, 250);
+
+  function speakWord(text) {
+    if (!voicesLoaded && (speechSynthesis.getVoices().length === 0)) {
+      setTimeout(() => {
+        loadVoice();
+        if (SELECTED_VOICE) {
+          const u = new SpeechSynthesisUtterance(text);
+          u.voice = SELECTED_VOICE;
+          u.lang = 'en-US';
+          u.rate = 0.9;
+          speechSynthesis.speak(u);
+        }
+      }, 300);
+      return;
+    }
+    const utter = new SpeechSynthesisUtterance(text);
+    if (SELECTED_VOICE) utter.voice = SELECTED_VOICE;
+    utter.lang = 'en-US';
+    utter.rate = 0.9;
+    speechSynthesis.speak(utter);
+  }
+
+  window.onload = startGame;
+</script>
+</body>
+</html>

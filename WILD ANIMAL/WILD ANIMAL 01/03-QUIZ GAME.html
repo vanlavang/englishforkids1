@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>QUIZ GAME - WILD ANIMALS</title>
+  <style>
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('fonts/UTM Avo.ttf') format('truetype');
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      font-weight: bold;
+      box-sizing: border-box;
+      font-family: 'UTM Avo', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(145deg, #f0f9ff, #ccf2ff);
+      text-align: center;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.8);
+      backdrop-filter: blur(10px);
+      border-bottom: 2px solid #eee;
+      z-index: 1000;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 20px; }
+    .header-right { display: flex; align-items: center; gap: 15px; }
+
+    #scoreboard, #timer {
+      font-size: 18px;
+      color: #1a237e;
+    }
+
+    #finishBtn {
+      background: #e53935;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.3s;
+    }
+    #finishBtn:hover { background: #b71c1c; transform: scale(1.05); }
+
+    .level-tabs { display: flex; gap: 5px; background: #eee; padding: 4px; border-radius: 10px; }
+    .btn-lvl {
+        border: none; padding: 6px 12px; border-radius: 7px;
+        font-weight: 800; cursor: pointer; font-size: 12px;
+        transition: 0.3s; background: transparent; color: #666;
+    }
+    .btn-lvl.active { background: #fff; color: #ff4081; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+    #gameArea {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    #questionText {
+      font-size: 85px;
+      color: #e53935;
+      cursor: pointer;
+      padding: 15px 40px;
+      background: #fff;
+      border-radius: 25px;
+      box-shadow: 0 12px 20px rgba(0, 0, 0, 0.1);
+      margin-bottom: 30px;
+      z-index: 10;
+      animation: bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+
+    #choicesContainer {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      max-width: 95vw;
+      z-index: 10;
+    }
+
+    .choice {
+      width: 200px;
+      height: 200px;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+      cursor: pointer;
+      object-fit: cover;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      border: 4px solid transparent;
+      animation: zoomInChoice 0.5s both;
+    }
+
+    .choice:hover {
+      transform: scale(1.08) translateY(-5px);
+      box-shadow: 0 15px 25px rgba(0,0,0,0.2);
+      border-color: #ff4081;
+    }
+.choice.selected {
+  transform: scale(1.08) translateY(-5px);
+  box-shadow: 0 15px 30px rgba(255, 204, 0, 0.8);
+  border-color: #ffcc00; /* Viền màu vàng nổi bật */
+}
+
+    footer {
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.8);
+      border-top: 2px solid #eee;
+      z-index: 1000;
+    }
+
+    .pen-tools { display: flex; gap: 10px; }
+    .btn-footer {
+        padding: 8px 15px; border-radius: 8px; border: 1px solid #ddd;
+        background: #fff; cursor: pointer; font-size: 13px; font-weight: bold;
+    }
+    .btn-footer.active { background: #2ed573; color: white; border-color: #2ed573; }
+
+    #drawCanvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+    #drawCanvas.active { pointer-events: auto; cursor: crosshair; }
+
+    .popup {
+      position: fixed;
+      top: 100px; left: 0; width: 100%; height: 50%
+      background: 
+      display: none;
+      justify-content: left;
+      align-items: center;
+      z-index: 2000;
+    }
+    .popup-content {
+      background: #fff; padding: 30px; border-radius: 25px;
+      animation: bounceIn 0.5s;
+    }
+    .popup-content img { width: 150px; height: 150px; object-fit: contain; }
+    .popup-content .text { font-size: 28px; margin-top: 15px; color: #1a237e; }
+
+    .stats-card {
+        background: white; padding: 30px 40px; border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-align: center;
+    }
+    .stats-card h2 { color: #1a237e; margin-bottom: 20px; font-size: 26px; }
+    .stats-row { font-size: 18px; margin: 10px 0; display: flex; justify-content: space-between; gap: 30px; }
+    .close-stats-btn {
+        margin-top: 20px; background: #2ed573; color: white; border: none;
+        padding: 10px 25px; border-radius: 10px; cursor: pointer; font-size: 16px;
+    }
+
+    @keyframes bounceIn { 0% { opacity: 0; transform: scale(0.3); } 50% { opacity: 1; transform: scale(1.05); } 100% { transform: scale(1); } }
+    @keyframes zoomInChoice { from { opacity: 0; transform: translateY(20px) scale(0.8); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+        <div id="scoreboard">✅ <span id="correctCount">0</span> | ❌ <span id="wrongCount">0</span></div>
+        <div id="timer">⏰ 0s</div>
+        <button id="finishBtn" onclick="showFinalStats()">FINISH</button>
+    </div>
+    
+    <div class="level-tabs">
+        <button class="btn-lvl active" onclick="changeLevel(1, this)">Level 1</button>
+        <button class="btn-lvl" onclick="changeLevel(2, this)">Level 2</button>
+        <button class="btn-lvl" onclick="changeLevel(3, this)">Level 3</button>
+    </div>
+
+    <div class="header-right">
+        <div class="ctrl-group">
+            <label>VOL</label>
+            <input type="range" id="volCtrl" min="0" max="1" step="0.1" value="0.5">
+        </div>
+        <div class="ctrl-group">
+            <label>SPD</label>
+            <input type="range" id="spdCtrl" min="0.5" max="2" step="0.1" value="1">
+        </div>
+    </div>
+  </header>
+
+  <div id="gameArea">
+    <div id="questionText">loading...</div>
+    <div id="choicesContainer"></div>
+    <canvas id="drawCanvas"></canvas>
+  </div>
+
+  <div id="popup" class="popup">
+    <div class="popup-content">
+      <img id="popupImage" src="">
+      <div class="text" id="popupText"></div>
+    </div>
+  </div>
+
+  <div id="statsModal" class="popup">
+      <div class="stats-card">
+          <h2>📊 Kết quả của bạn</h2>
+          <div class="stats-row"><span>Đúng:</span> <span id="statCorrect" style="color: green;">0</span></div>
+          <div class="stats-row"><span>Sai:</span> <span id="statWrong" style="color: red;">0</span></div>
+          <div class="stats-row"><span>Thời gian:</span> <span id="statTime">0s</span></div>
+          <div class="stats-row"><span>Độ chính xác:</span> <span id="statAccuracy">0%</span></div>
+          <button class="close-stats-btn" onclick="resetAndRestart()">Chơi lại</button>
+      </div>
+  </div>
+
+  <footer>
+    <button id="musicBtn" class="btn-footer">🎵 MUSIC: OFF</button>
+    <div class="pen-tools">
+        <button id="penToggle" class="btn-footer">PEN: OFF</button>
+        <button id="penClear" class="btn-footer">CLEAR</button>
+    </div>
+  </footer>
+
+  <script>
+    const words = [
+      { name: 'Bear',     video: 'videos/bear.mp4',     sound: 'sounds/bear.mp3' },
+      { name: 'Elephant', video: 'videos/elephant.mp4', sound: 'sounds/elephant.mp3' },
+      { name: 'Horse',    video: 'videos/horse.mp4',    sound: 'sounds/horse.mp3' },
+      { name: 'Lion',     video: 'videos/lion.mp4',     sound: 'sounds/lion.mp3' },
+      { name: 'Snake',    video: 'videos/snake.mp4',    sound: 'sounds/snake.mp3' },
+      { name: 'Tiger',    video: 'videos/tiger.mp4',    sound: 'sounds/tiger.mp3' }
+    ];
+
+    let currentLevel = 1;
+    let correctCount = 0;
+    let wrongCount = 0;
+    let timer = 0;
+    let isGameOver = false;
+    let currentWord = null;
+    let currentAudio = null;
+    let wordPool = [];
+
+    const timerInterval = setInterval(() => { 
+        if(!isGameOver) {
+            timer++; 
+            document.getElementById("timer").textContent = `⏰ ${timer}s`; 
+        }
+    }, 1000);
+
+    function shuffle(array) { return array.sort(() => Math.random() - 0.5); }
+
+    function changeLevel(lvl, btn) {
+        currentLevel = lvl;
+        document.querySelectorAll('.btn-lvl').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+      if(isGameOver) return;
+      hidePopup();
+      
+      if (wordPool.length === 0) {
+        wordPool = shuffle([...words]);
+      }
+
+      currentWord = wordPool.shift();
+
+      let cardCount = 3; 
+      if (currentLevel === 2) cardCount = 4;
+      if (currentLevel === 3) cardCount = 5;
+
+      const qText = document.getElementById("questionText");
+      qText.textContent = currentWord.name.toLowerCase();
+      qText.style.animation = 'none';
+      qText.offsetHeight; 
+      qText.style.animation = 'bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55)';
+
+      if (currentAudio) currentAudio.pause();
+      currentAudio = new Audio(currentWord.sound);
+      currentAudio.volume = document.getElementById("volCtrl").value;
+      currentAudio.playbackRate = document.getElementById("spdCtrl").value;
+      currentAudio.play().catch(()=>{});
+
+      let options = [currentWord];
+      let wrg = shuffle(words.filter(w => w.name !== currentWord.name));
+      options = options.concat(wrg.slice(0, cardCount - 1));
+      options = shuffle(options);
+
+      const container = document.getElementById("choicesContainer");
+      container.innerHTML = "";
+      options.forEach((choice, index) => {
+        const vid = document.createElement("video");
+        vid.src = choice.video;
+        vid.classList.add("choice");
+        vid.muted = true;
+        vid.autoplay = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.style.animationDelay = (index * 0.1) + 's';
+vid.onclick = (e) => { 
+  if(!isPenActive && !isGameOver) { 
+    // Xóa class 'selected' ở tất cả các thẻ trước khi gán mới để tránh highlight nhiều thẻ
+    document.querySelectorAll('.choice').forEach(c => c.classList.remove('selected'));
+    
+    // Thêm class 'selected' để highlight thẻ vừa click
+    e.target.classList.add('selected');
+    
+    // Gọi hàm kiểm tra kết quả
+    checkAnswer(choice.name); 
+  } 
+};        container.appendChild(vid);
+      });
+    }
+
+    function checkAnswer(selectedName) {
+      if (selectedName === currentWord.name) {
+        correctCount++;
+        document.getElementById("correctCount").textContent = correctCount;
+        showPopup("images/win.gif", "EXCELLENT!", "sounds/win.mp3");
+        setTimeout(nextQuestion, 2000);
+      } else {
+        wrongCount++;
+        document.getElementById("wrongCount").textContent = wrongCount;
+        showPopup("images/wrong.gif", "TRY AGAIN!", "sounds/wrong.mp3");
+        setTimeout(hidePopup, 1500);
+      }
+    }
+
+    function showPopup(img, txt, snd) {
+      document.getElementById("popupImage").src = img;
+      document.getElementById("popupText").textContent = txt;
+      document.getElementById("popup").style.display = "flex";
+      new Audio(snd).play().catch(()=>{});
+    }
+
+    function hidePopup() { document.getElementById("popup").style.display = "none"; }
+
+    function showFinalStats() {
+        isGameOver = true;
+        const total = correctCount + wrongCount;
+        const accuracy = total === 0 ? 0 : Math.round((correctCount / total) * 100);
+        document.getElementById("statCorrect").textContent = correctCount;
+        document.getElementById("statWrong").textContent = wrongCount;
+        document.getElementById("statTime").textContent = timer + "s";
+        document.getElementById("statAccuracy").textContent = accuracy + "%";
+        document.getElementById("statsModal").style.display = "flex";
+        new Audio("sounds/win.mp3").play().catch(()=>{});
+    }
+
+    function resetAndRestart() {
+        isGameOver = false;
+        correctCount = 0;
+        wrongCount = 0;
+        timer = 0;
+        document.getElementById("correctCount").textContent = "0";
+        document.getElementById("wrongCount").textContent = "0";
+        document.getElementById("timer").textContent = "⏰ 0s";
+        document.getElementById("statsModal").style.display = "none";
+        nextQuestion();
+    }
+
+    const bgMusic = new Audio("sounds/funny kids.mp3");
+    bgMusic.loop = true;
+    document.getElementById("musicBtn").onclick = function() {
+      if (bgMusic.paused) {
+        bgMusic.play().catch(()=>{});
+        this.textContent = "🎶 MUSIC: ON";
+      } else {
+        bgMusic.pause();
+        this.textContent = "🎵 MUSIC: OFF";
+      }
+    };
+
+    document.getElementById("questionText").onclick = () => { if(currentAudio) currentAudio.play().catch(()=>{}); };
+
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false, isPenActive = false;
+
+    function initCanvas() {
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      ctx.strokeStyle = "red"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    }
+    window.addEventListener('resize', initCanvas);
+    initCanvas();
+
+    document.getElementById("penToggle").onclick = function() {
+      isPenActive = !isPenActive;
+      this.classList.toggle('active', isPenActive);
+      this.textContent = isPenActive ? "PEN: ON" : "PEN: OFF";
+      canvas.classList.toggle('active', isPenActive);
+    };
+    document.getElementById("penClear").onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const getPos = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    };
+    const start = (e) => { if(!isPenActive) return; isDrawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+    const move = (e) => { if(!isDrawing || !isPenActive) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+    const stop = () => isDrawing = false;
+
+    canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move); canvas.addEventListener('mouseup', stop);
+    canvas.addEventListener('touchstart', start, {passive: false}); canvas.addEventListener('touchmove', move, {passive: false}); canvas.addEventListener('touchend', stop);
+
+    nextQuestion();
+  </script>
+</body>
+</html>

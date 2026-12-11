@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tap to Move Game - Pen Touch Restored</title>
+  <style>
+    /* ===== Giao diện gốc 200x200px ===== */
+    .footer-bar {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      display: flex; align-items: center; justify-content: center; gap: 15px;
+      background: #fff; border-top: 1px solid #ddd; padding: 10px; z-index: 10000;
+    }
+    .footer-spacer { height: 75px; }
+    .chip.clock { background: #d7eaf5; color: blue; font-family: 'Courier New', monospace; font-size: 30px; font-weight: 1000; text-shadow: 0 0 5px #39ff14; }
+
+    body { font-family: 'UTM Avo', sans-serif; margin: 0; background-color: #f0f4f8; overflow: hidden; touch-action: none; user-select: none; }
+
+    header { display: flex; justify-content: space-between; align-items: center; padding: 10px 30px; background-color: #d7eaf5; font-size: 24px; border-bottom: 2px solid #000; }
+
+    .game-area { display: flex; flex-direction: column; align-items: center; padding-top: 20px; }
+    .image-row, .word-row { display: flex; margin-top: 20px; gap: 20px; flex-wrap: wrap; justify-content: center; min-height: 210px; }
+
+    .image-item { 
+      width: 200px; height: 200px; background-color: #e8faf3; border: 3px solid #ccc; 
+      border-radius: 12px; display: flex; justify-content: center; align-items: center; 
+      cursor: pointer; position: relative; z-index: 10; transition: all 0.2s;
+    }
+    
+    /* Hiệu ứng khi hình ảnh được CHỌN (TAP) */
+    .image-item.selected {
+      border-color: #e74c3c;
+      transform: scale(1.05);
+      box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+    }
+
+    .image-item img { max-width: 180px; max-height: 180px; pointer-events: none; }
+    .image-item.shake { animation: shake 0.4s; }
+    @keyframes shake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-5px, 0); } 50% { transform: translate(5px, 0); } 75% { transform: translate(-5px, 0); } }
+
+    .drop-box { 
+      width: 200px; height: 200px; background-color: #fefff2; border: 3px dashed #ccc; 
+      border-radius: 12px; display: flex; justify-content: center; align-items: center; 
+      position: relative; font-size: 35px; font-weight: bold; color: red; cursor: pointer; transition: 0.2s;
+    }
+    
+    /* Hiệu ứng khi ô trống sẵn sàng nhận */
+    .drop-box.ready-to-receive {
+      border-color: #f1c40f;
+      background-color: #fef9e7;
+    }
+
+    .drop-box img { position: absolute; max-width: 180px; max-height: 180px; z-index: 0; opacity: 0.6; }
+
+    #pen-canvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9998; pointer-events: none; }
+    #pen-canvas.active { pointer-events: auto; }
+
+    .btn-footer { padding: 8px 15px; font-weight: bold; cursor: pointer; border-radius: 8px; border: 1px solid #000; }
+    #stats-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border: 5px solid #000; padding: 30px; z-index: 10005; border-radius: 20px; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <audio id="bg-music" src="../sounds/funny kids.mp3" loop></audio>
+
+  <header>
+    <div><strong>Tap & Move</strong></div>
+    <div class="chip clock" id="clock">00:00</div>
+    <div style="display:flex; gap:20px;">
+        <div style="color: green;">✅: <span id="correctScore">0</span></div>
+        <div style="color: red;">❌: <span id="wrongScore">0</span></div>
+        <div id="time">Time: 0s</div>
+    </div>
+  </header>
+
+  <div class="game-area">
+    <div id="imageRow" class="image-row"></div>
+    <div id="wordRow" class="word-row"></div>
+  </div>
+
+  <canvas id="pen-canvas"></canvas>
+  <img src="../images/win.gif" id="firework" style="display:none; position:fixed; top:30%; right:30px; z-index:999; width:150px" />
+
+  <div class="footer-bar">
+    <button id="musicToggle" class="btn-footer" style="background:#ff8888;">🔇 Music: OFF</button>
+    <div style="display:flex; align-items:center; gap:5px;">Vol <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4"></div>
+    <div style="display:flex; align-items:center; gap:5px;">⏩ Speed <input id="speedControl" type="range" min="0.5" max="2" step="0.1" value="1"><span id="speedVal">1x</span></div>
+    <button id="penToggle" class="btn-footer" style="background:#ffcc00;">✏️ Pen: OFF</button>
+    <button id="clearPen" class="btn-footer">🗑️ Clear</button>
+    <button id="finishBtn" class="btn-footer" style="background:red; color:white;">🏁 FINISH</button>
+  <a id="homeButton" href="../INDEX.html" title="HOME" aria-label="HOME - quay về INDEX.html" style="display:inline-flex;align-items:center;justify-content:center;margin-left:10px;padding:8px 14px;border:1px solid #b42320;border-radius:8px;background:#e53935;color:#fff;font:700 14px/1 Arial,sans-serif;text-decoration:none;box-shadow:0 2px 5px rgba(0,0,0,.18);white-space:nowrap;">HOME</a></div>
+  <div class="footer-spacer"></div>
+
+  <div id="stats-modal">
+    <h1>THÀNH TÍCH</h1>
+    <div id="final-stats" style="font-size: 24px; margin: 20px 0;"></div>
+    <button class="btn-footer" onclick="location.reload()" style="background:#4CAF50; color:white;">🔁 Chơi lại</button>
+  </div>
+
+  <script>
+    const images = ["bicycle", "boat", "bus", "helicopter", "motorbike", "plane", "police car", "ship", "train", "transport", "truck", "rocket"];
+    let currentPairs = [], startTime = null, timer = null, correctCount = 0, wrongCountTotal = 0;
+    let level = 1, roundCount = 0, musicPlaying = false;
+    
+    // BIẾN LƯU HÌNH ẢNH ĐANG ĐƯỢC CHỌN (TAP)
+    let selectedImageElement = null;
+
+    const canvas = document.getElementById('pen-canvas');
+    const ctx = canvas.getContext('2d');
+    const bgMusic = document.getElementById('bg-music');
+    let penActive = false, isDrawing = false;
+
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+
+    // KHÔI PHỤC LOGIC PEN TOUCH CHÍNH XÁC
+    function getPos(e) {
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX, y: clientY };
+    }
+
+    const startDraw = (e) => {
+      if (!penActive) return;
+      isDrawing = true;
+      const pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    };
+
+    const drawing = (e) => {
+      if (!isDrawing || !penActive) return;
+      const pos = getPos(e);
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'red';
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    };
+
+    // Sự kiện chuột
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', drawing);
+    window.addEventListener('mouseup', () => isDrawing = false);
+
+    // Sự kiện Touch (Bút cảm ứng/Tay) - Quan trọng nhất
+    canvas.addEventListener('touchstart', (e) => {
+      if (penActive) { e.preventDefault(); startDraw(e); }
+    }, { passive: false });
+    canvas.addEventListener('touchmove', (e) => {
+      if (penActive) { e.preventDefault(); drawing(e); }
+    }, { passive: false });
+    canvas.addEventListener('touchend', () => isDrawing = false);
+
+    document.getElementById('penToggle').onclick = function() {
+      penActive = !penActive;
+      this.textContent = penActive ? "✏️ Pen: ON" : "✏️ Pen: OFF";
+      canvas.classList.toggle('active', penActive);
+      canvas.style.pointerEvents = penActive ? "auto" : "none";
+    };
+    document.getElementById('clearPen').onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    function createGameRound(lvl) {
+      const total = (lvl === 1) ? 3 : 4;
+      currentPairs = [...images].sort(() => Math.random() - 0.5).slice(0, total);
+      document.getElementById("imageRow").innerHTML = "";
+      document.getElementById("wordRow").innerHTML = "";
+      selectedImageElement = null; // Reset lựa chọn
+
+      currentPairs.forEach(name => {
+        const div = document.createElement("div");
+        div.className = "image-item";
+        div.dataset.name = name;
+        div.innerHTML = `<img src="../images/${name}.png">`;
+        
+        // SỰ KIỆN CLICK CHỌN HÌNH
+        div.onclick = () => handleImageClick(div);
+        
+        document.getElementById("imageRow").appendChild(div);
+      });
+
+      [...currentPairs].sort(() => Math.random() - 0.5).forEach(name => {
+        const box = document.createElement("div");
+        box.className = "drop-box";
+        box.dataset.name = name;
+        box.innerHTML = `<span>${name}</span>`;
+        
+        // SỰ KIỆN CLICK ĐIỀN HÌNH VÀO Ô
+        box.onclick = () => handleBoxClick(box);
+        
+        document.getElementById("wordRow").appendChild(box);
+      });
+    }
+
+    // --- LOGIC CLICK TO MOVE CHÍNH ---
+
+    function handleImageClick(imgElement) {
+      if(penActive) return;
+      if (!startTime) startTimer();
+
+      // Hủy chọn hình cũ
+      if(selectedImageElement) {
+        selectedImageElement.classList.remove('selected');
+      }
+
+      // Bấm lại hình đang chọn thì Hủy
+      if(selectedImageElement === imgElement) {
+        selectedImageElement = null;
+        updateDropBoxesReadyState(false);
+        return;
+      }
+
+      // Chọn hình mới
+      selectedImageElement = imgElement;
+      imgElement.classList.add('selected');
+      
+      // Kích hoạt ô trống báo hiệu
+      updateDropBoxesReadyState(true);
+    }
+
+    function handleBoxClick(boxElement) {
+      if(penActive) return;
+
+      // Chỉ xử lý nếu có hình đang chọn và ô trống (chưa có thẻ img bên trong)
+      if(selectedImageElement && !boxElement.querySelector('img')) {
+        const selectedName = selectedImageElement.dataset.name;
+        const targetName = boxElement.dataset.name;
+
+        if(selectedName === targetName) {
+            processCorrect(boxElement, selectedName);
+        } else {
+            processWrong(selectedName);
+        }
+      }
+    }
+
+    function updateDropBoxesReadyState(isReady) {
+      document.querySelectorAll(".drop-box").forEach(box => {
+        if(!box.querySelector('img')) { // Chỉ báo hiệu cho ô còn trống
+          if(isReady) box.classList.add('ready-to-receive');
+          else box.classList.remove('ready-to-receive');
+        }
+      });
+    }
+
+    function processCorrect(box, name) {
+      new Audio(name === "rocket" ? "../videos/rocket.mp4" : `../sounds/${name}.mp3`).play();
+      
+      // Tạo hình ảnh nhét vào ô
+      const img = document.createElement("img");
+      img.src = `../images/${name}.png`;
+      box.insertBefore(img, box.firstChild);
+      
+      // Xóa hình ảnh khỏi danh sách bên trên
+      if(selectedImageElement) {
+          selectedImageElement.remove();
+          selectedImageElement = null;
+      }
+      
+      updateDropBoxesReadyState(false);
+      correctCount++;
+      document.getElementById("correctScore").textContent = correctCount;
+      if (correctCount === currentPairs.length) handleWin();
+    }
+
+    function processWrong(name) {
+      wrongCountTotal++;
+      document.getElementById("wrongScore").textContent = wrongCountTotal;
+      const beepSound = new Audio("../sounds/beep.mp3");
+      beepSound.volume = bgMusic.volume;
+      beepSound.play().catch(()=>{});
+      
+      if(selectedImageElement) { 
+        selectedImageElement.classList.add("shake"); 
+        setTimeout(() => selectedImageElement.classList.remove("shake"), 400); 
+      }
+    }
+
+    function handleWin() {
+      document.getElementById("firework").style.display = "block";
+      new Audio("../sounds/win.mp3").play();
+      setTimeout(() => {
+        document.getElementById("firework").style.display = "none";
+        roundCount++;
+        if (roundCount < 3) { correctCount = 0; createGameRound(level); }
+        else if (level === 1) { level = 2; roundCount = 0; correctCount = 0; createGameRound(level); }
+        else { endGame(); }
+      }, 1500);
+    }
+
+    function startTimer() {
+      startTime = Date.now();
+      timer = setInterval(() => {
+        document.getElementById("time").textContent = `Time: ${Math.floor((Date.now() - startTime) / 1000)}s`;
+      }, 1000);
+    }
+
+    document.getElementById('finishBtn').onclick = endGame;
+    function endGame() {
+      clearInterval(timer);
+      document.getElementById('final-stats').innerHTML = `✅ Đúng: ${correctCount}<br>❌ Sai: ${wrongCountTotal}`;
+      document.getElementById('stats-modal').style.display = 'block';
+    }
+
+    document.getElementById('musicToggle').onclick = function() {
+      musicPlaying = !musicPlaying;
+      if(musicPlaying) { bgMusic.play(); this.style.background = "#88ff88"; this.textContent = "🔊 Music: ON"; }
+      else { bgMusic.pause(); this.style.background = "#ff8888"; this.textContent = "🔇 Music: OFF"; }
+    };
+    document.getElementById('volumeControl').oninput = (e) => bgMusic.volume = e.target.value;
+    document.getElementById('speedControl').oninput = function() {
+      bgMusic.playbackRate = this.value; document.getElementById('speedVal').textContent = this.value + "x";
+    };
+
+    setInterval(() => {
+      const n = new Date();
+      document.getElementById("clock").textContent = `${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}`;
+    }, 1000);
+
+    createGameRound(level);
+  </script>
+  
+</body>
+</html>

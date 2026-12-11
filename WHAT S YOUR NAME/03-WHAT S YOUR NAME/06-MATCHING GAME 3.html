@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memory Matching Game</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+.chip.clock {
+  background: pink;
+  color: blue; /* xanh lá neon */
+  font-family: 'Courier New', monospace;
+  font-size: 20;
+  text-shadow: 0 0 25px #39ff14, 0 0 10px #39ff14;
+}
+
+    :root{
+      --bg-1:#f8faff;
+      --bg-2:#e7f0ff;
+      --brand:#6c63ff;
+      --brand-2:#40c4ff;
+      --text:#0f172a;
+      --muted:#6b7280;
+      --card:#ffffffaa;
+      --success:#22c55e;
+      --danger:#ef4444;
+      --shadow:0 20px 40px rgba(14, 21, 47, .12);
+      --radius:22px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:"Poppins",system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+      color:var(--text);
+      background: radial-gradient(1200px 800px at 10% -10%, var(--bg-2), transparent),
+                  radial-gradient(1000px 700px at 110% 0%, #e8fff7, transparent),
+                  linear-gradient(120deg, #f9fbff, #eef7ff 60%, #f9fffe);
+      display:flex; flex-direction:column; align-items:center; gap:18px;
+      padding:18px 16px 28px;
+    }
+
+    /* Header */
+    .appbar{
+      width:min(1300px, 100%);
+      position:sticky; top:12px;
+      backdrop-filter:saturate(140%) blur(8px);
+      background:linear-gradient(135deg, #ffffffcc, #f3f8ffbf);
+      border:1px solid #ffffff66;
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+       display:grid; grid-template-columns:1fr auto auto auto; align-items:center;
+      gap:12px; padding:14px 16px;
+
+    }
+    .brand{display:flex; align-items:center; gap:10px; font-weight:800}
+    .brand .dot{
+      width:14px; height:14px; border-radius:50%;
+      background:conic-gradient(from 0deg, var(--brand), var(--brand-2));
+      box-shadow:0 0 0 6px #6c63ff1c, 0 6px 14px #6c63ff33;
+    }
+    .stat{display:flex; gap:14px; flex-wrap:wrap; justify-content:flex-end}
+    .chip{
+      display:flex; align-items:center; gap:8px;
+      padding:8px 12px; border-radius:999px; font-weight:600; font-size:14px;
+      background:#ffffffaa; border:1px solid #fff; box-shadow:0 6px 14px #0000000a;
+    }
+    .chip .dot{width:8px; height:8px; border-radius:50%}
+    .chip.timer .dot{background:var(--brand)}
+    .chip.moves .dot{background:#f59e0b}
+    .chip.matches .dot{background:var(--success)}
+
+    /* === Volume chip (cùng hàng với clock) === */
+    .chip.volume{ gap:10px; }
+    .chip.volume .icon{ font-size:16px; }
+    .chip.volume input[type="range"]{
+      width:160px; -webkit-appearance:none; height:6px; background:#333; border-radius:4px; outline:none;
+    }
+    .chip.volume input[type="range"]::-webkit-slider-thumb{
+      -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+      background:#39ff14; border:2px solid #0c0; box-shadow:0 0 8px #39ff14; cursor:pointer;
+    }
+    .chip.volume input[type="range"]::-moz-range-thumb{
+      width:16px; height:16px; border-radius:50%; background:#39ff14; border:2px solid #0c0; cursor:pointer;
+    }
+    .chip.volume .label{ min-width:56px; text-align:right; font-weight:800; }
+
+    .toolbar{display:flex; gap:10px}
+    .btn{
+      padding:10px 14px; border-radius:12px; border:1px solid #ffffffb8;
+      background:linear-gradient(180deg, #ffffffc0, #f3f8ffb2);
+      font-weight:700; cursor:pointer; transition:.2s transform; box-shadow:0 10px 18px #0000000a;
+    }
+    .btn:hover{transform:translateY(-2px)}
+    .btn.primary{background:linear-gradient(135deg, var(--brand), var(--brand-2)); color:#fff; border:none}
+
+    /* Game Area */
+   
+.stage {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);  /* 6 cột cố định */
+  justify-content: center;                /* canh giữa toàn khối */
+  justify-items: center;                  /* canh giữa từng thẻ trong ô */
+  align-items: center;
+  gap: 24px;
+  padding: 16px;
+  margin: 0 auto;
+  max-width: 1300px;                      /* khống chế chiều rộng */
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, #ffffffb5, #f2f7ffb5);
+  border: 1px solid #ffffff80;
+  box-shadow: var(--shadow);
+}
+
+/* Thẻ có kích thước đồng nhất */
+.card {
+  width: 200px;           /* mỗi thẻ 150px */
+  aspect-ratio: 1 / 1;
+  perspective: 1300px;
+  border: 1px solid blue;
+  border-radius: 14px;
+}
+.card-inner, .face { border-radius: inherit; }
+
+/* Ảnh trong thẻ: không méo, canh giữa */
+.front img {
+  display: block;
+  max-width: 80%;
+  max-height: 60%;
+  object-fit: contain;
+  margin: auto;
+  transform: translateY(-4px);
+  filter: drop-shadow(0 6px 10px rgba(0,0,0,.15));
+}
+
+/* Kích thước thẻ đồng nhất, bo góc thống nhất */
+.card{
+  position: relative;
+  width: 220px;               /* khớp với kích thước cột */
+  aspect-ratio: 1 / 1;        /* luôn vuông */
+  perspective: 1300px;
+  border: 1px solid blue;
+  border-radius: 14px;
+}
+.card-inner, .face{ border-radius: inherit; }     /* tránh hở góc */
+
+/* Ảnh trong thẻ: không méo, đồng nhất chiều rộng/cao hiển thị */    .card-inner{
+      position:absolute; inset:0; border-radius:18px; transform-style:preserve-3d;
+      transition:transform .6s cubic-bezier(.2,.8,.2,1);
+    }
+    .card.is-flipped .card-inner{transform:rotateY(180deg)}
+    .face{
+      position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+      border-radius:18px; backface-visibility:hidden; overflow:hidden;
+      border:1px solid #ffffffcc; box-shadow:0 8px 18px rgba(0,0,0,.06);
+    }
+    .face.back{ background:linear-gradient(135deg, #e8f0ff, #fff); }
+    .face.front{
+      transform:rotateY(180deg);
+      background:radial-gradient(600px 300px at 50% 0%, #ffffff, #f2f7ff);
+    }
+    .badge{
+      position:absolute; top:10px; right:10px; padding:6px 10px; font-size:11px; font-weight:800; letter-spacing:.3px;
+      background:#00000012; color:#111827; border-radius:999px; backdrop-filter:blur(8px);
+    }
+    .back .pattern{
+      width:70%; height:70%; border-radius:18px;
+      background: repeating-conic-gradient(from 0deg, var(--brand) 0 10deg, var(--brand-2) 10deg 20deg);
+      -webkit-mask: radial-gradient(circle at 60% 40%, #000 35%, transparent 36%);
+              mask: radial-gradient(circle at 60% 40%, #000 35%, transparent 36%);
+      box-shadow: inset 0 0 0 6px #fff, 0 8px 24px #0000001a;
+    }
+ .front img{
+  display: block;
+  width: auto;                /* giữ tỉ lệ tự nhiên */
+  height: auto;               /* giữ tỉ lệ tự nhiên */
+  max-width: 78%;             /* giới hạn theo bề rộng khung */
+  max-height: 68%;            /* giới hạn theo bề cao khung */
+  object-fit: contain;        /* không cắt, không méo */
+  margin: auto;
+  transform: translateY(-4px);
+  filter: drop-shadow(0 6px 10px rgba(0,0,0,.15));
+}
+
+   .front .label{
+  position: absolute;
+  bottom: 6px; left: 50%; transform: translateX(-50%);
+  font-weight: 800;
+  font-size: clamp(14px, 2.5vw, 20px);
+  color: red;
+  white-space: nowrap; max-width: 90%;
+  text-align: center; overflow: hidden; text-overflow: ellipsis;
+}
+    .card.matched .card-inner{transform:rotateY(180deg);
+      animation: glowMatch 1s ease-out; box-shadow: 0 0 20px 8px #ffe066 inset, 0 0 30px 5px #ff6ec7;}
+    .card.matched .front{outline:3px solid var(--success); box-shadow:0 0 0 6px #22c55e2e inset}
+
+@keyframes glowMatch {
+  0% { transform: rotateY(180deg) scale(1); box-shadow: 0 0 0 0 #ffe066 inset, 0 0 0 0 #ff6ec7; }
+  50% { transform: rotateY(180deg) scale(1.1); box-shadow: 0 0 30px 10px #ffe066 inset, 0 0 40px 8px #ff6ec7; }
+  100% { transform: rotateY(180deg) scale(1); box-shadow: 0 0 20px 8px #ffe066 inset, 0 0 30px 5px #ff6ec7; }
+}
+
+    /* Win Modal */
+    .modal{position:fixed; inset:0; display:none; place-items:center; background:rgba(10, 13, 30, .45); backdrop-filter:blur(6px); z-index:10}
+    .modal.open{display:grid}
+    .dialog{
+      width:min(520px, 92%);
+      background:linear-gradient(135deg, #ffffff, #f3f8ff);
+      border:1px solid #ffffff; border-radius:24px; padding:5px; text-align:center; box-shadow:var(--shadow)
+    }
+    .dialog h2{margin:0 0 8px; font-size:28px}
+    .dialog p{margin:4px 0 12px; color:var(--muted)}
+    .stats{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:12px 0 18px}
+    .statbox{padding:1px 2px; border-radius:14px; background:#fff; border:1px solid #f0f4ff; font-weight:700; min-width:110px}
+
+    /* Footer tip */
+    .foot{opacity:.7; font-size:12px}
+
+  @media (max-width: 480px){
+  .stage{ grid-template-columns: repeat(auto-fit, 120px); gap: 12px; }
+  .card{ width: 120px; }
+}
+
+    /* Hiệu ứng bong bóng/sao */
+    .sparkle {
+      position: absolute; width: 12px; height: 12px; border-radius: 50%;
+      background: radial-gradient(circle, #fffacd, #ff6ec7);
+      pointer-events: none; animation: sparkleAnim 1s ease-out forwards;
+    }
+    @keyframes sparkleAnim {
+      0% { transform: translateY(0) scale(0.5); opacity: 1; }
+      50%{ transform: translateY(-50px) scale(1.2); opacity: 1; }
+      100%{ transform: translateY(-100px) scale(0.3); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="appbar" role="banner">
+    <div class="brand" aria-label="Trò chơi ghép cặp từ vựng">
+      <span class="dot" aria-hidden="true"></span>
+      <span>Memory Matching Game</span>
+    </div>
+
+    <div class="stat">
+      <div class="chip timer" id="chipTimer"><span class="dot"></span><span id="timer">0s</span></div>
+      <div class="chip moves"><span class="dot"></span><span id="moves">0 moves</span></div>
+      <div class="chip matches"><span class="dot"></span><span id="matches">0 / 4 pairs</span></div>
+      <div class="chip clock" id="clock"><span>00:00</span></div>
+
+      <!-- NEW: Volume cùng hàng với clock -->
+      <div class="chip volume" id="volChip" title="Điều chỉnh âm lượng">
+        <span class="icon">🔊</span>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="1" />
+        <span class="label" id="volLabel">50%</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn" id="soundBtn" aria-pressed="true" title="Bật / tắt âm thanh">🔊 Sound</button>
+      <button class="btn primary" id="restartBtn" title="Chơi lại">↻ Restart</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage" aria-live="polite"></main>
+
+  <footer class="foot">Tip: Nhấn vào mỗi thẻ để lật – ghép 2 thẻ giống nhau để ăn điểm!</footer>
+
+  <!-- Win Modal -->
+  <section class="modal" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="dialog">
+      <h2 id="winTitle">🎉 Bạn đã chiến thắng!</h2>
+      <p>Rất xuất sắc. Hãy chơi thêm một ván nữa nhé.</p>
+      <div class="stats">
+        <div class="statbox">⏱️ Thời gian: <span id="finalTime">0s</span></div>
+        <div class="statbox">🧩 Nước đi: <span id="finalMoves">0</span></div>
+      </div>
+      <button class="btn primary" id="playAgain">Play again</button>
+    </div>
+  </section>
+
+  <audio id="audioWin" src="sounds/win.mp3" preload="auto"></audio>
+  <audio id="audioFlip" src="sounds/flip.mp3" preload="auto"></audio>
+  <audio id="audioFirework" src="sounds/firework.mp3" preload="auto"></audio>
+  <audio id="bgMusic" src="sounds/funny kids.mp3" loop preload="auto"></audio>
+  <button id="musicBtn" class="btn primary" style="position:fixed; bottom:15px; right:15px; z-index:1000;">Play Music</button>
+
+  <script>
+    // --- Data ---------------------------------------------------------------
+  const IMAGES = [
+  { name: "My name is Noodle",  src: "images/noodle.png",           sound: "sounds/My name is Noodle.mp3" },
+  { name: "My name is Blossom", src: "images/blossom.png",          sound: "sounds/My name is blossom.mp3" },
+  { name: "Let's be friends.",  src: "images/friends.png",          sound: "sounds/Let's be friends.mp3" },
+  { name: "What's your name?",  src: "images/What's your name1.png", sound: "sounds/What's your name1.mp3" },
+  { name: "Nice to meet you.",  src: "images/nice to meet you1.png", sound: "sounds/nice to meet you1.mp3" }
+];
+
+
+
+
+
+    const bgMusic = document.getElementById('bgMusic');
+    let musicPlaying = false;
+
+    document.getElementById('musicBtn').addEventListener('click', () => {
+      if(musicPlaying){
+        bgMusic.pause();
+        document.getElementById('musicBtn').textContent = "Play Music";
+      } else {
+        bgMusic.play().catch(()=>{});
+        document.getElementById('musicBtn').textContent = "Pause Music";
+      }
+      musicPlaying = !musicPlaying;
+    });
+
+    // --- State --------------------------------------------------------------
+    let deck = [];
+    let first = null, second = null;
+    let locked = false;
+    let matches = 0; // count of pairs
+    let moves = 0;
+    let secs = 0; let timerId = null; let started = false;
+    let soundOn = true;
+
+    // --- DOM ----------------------------------------------------------------
+    const stage = document.getElementById('stage');
+    const timerEl = document.getElementById('timer');
+    const movesEl = document.getElementById('moves');
+    const matchesEl = document.getElementById('matches');
+    const restartBtn = document.getElementById('restartBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const winModal = document.getElementById('winModal');
+    const audioWin = document.getElementById('audioWin');
+    const audioFlip = document.getElementById('audioFlip');
+    const audioFirework = document.getElementById('audioFirework');
+
+    // === GLOBAL VOLUME (persist) ===========================================
+    const VOL_KEY = 'matching.volume';
+    const volumeSlider = document.getElementById('volume');
+    const volLabel = document.getElementById('volLabel');
+
+    let globalVolume = (() => {
+      try {
+        const v = localStorage.getItem(VOL_KEY);
+        return v !== null ? Math.min(1, Math.max(0, parseFloat(v))) : 1;
+      } catch(e){ return 1; }
+    })();
+
+    function applyVolumeToUI(){
+      volumeSlider.value = globalVolume;
+      volLabel.textContent = Math.round(globalVolume * 100) + '%';
+    }
+    function setVolume(v, {save=true} = {}){
+      globalVolume = Math.min(1, Math.max(0, parseFloat(v) || 0));
+      applyVolumeToUI();
+      if(save){ try{ localStorage.setItem(VOL_KEY, String(globalVolume)); }catch(e){} }
+      // áp ngay cho các audio đang/chuẩn bị phát
+      audioWin.volume = globalVolume;
+      audioFlip.volume = globalVolume;
+      audioFirework.volume = globalVolume;
+      bgMusic.volume = globalVolume;
+    }
+    volumeSlider.addEventListener('input', ()=> setVolume(volumeSlider.value));
+    setVolume(globalVolume, {save:false}); // init volumes + UI
+
+    // --- Helpers ------------------------------------------------------------
+    const shuffle = arr => arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+
+    function startTimer(){
+      if(started) return; started = true;
+      timerId = setInterval(()=>{ secs++; timerEl.textContent = secs + 's'; },1000);
+    }
+    function stopTimer(){ clearInterval(timerId); timerId=null; }
+
+    function makeCard(item){
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.name = item.name;
+
+      const inner = document.createElement('div');
+      inner.className = 'card-inner';
+
+      const back = document.createElement('div');
+      back.className = 'face back';
+      back.innerHTML = '<span class="badge">Flip</span><div class="pattern" aria-hidden="true"></div>';
+
+      const front = document.createElement('div');
+      front.className = 'face front';
+      const img = document.createElement('img'); img.src = item.src; img.alt = item.name;
+      const label = document.createElement('div'); label.className='label'; label.textContent = item.name;
+      front.append(img, label);
+
+      inner.append(back, front); card.append(inner);
+      card.addEventListener('click', ()=> onFlip(card, item));
+      return card;
+    }
+
+    function onFlip(card, item){
+      startTimer();
+      if(locked || card.classList.contains('matched') || card.classList.contains('is-flipped')) return;
+      card.classList.add('is-flipped');
+
+      if(soundOn){
+        audioFlip.currentTime = 0;
+        audioFlip.volume = globalVolume;
+        audioFlip.play().catch(()=>{});
+      }
+
+      // đọc/tên từ tương ứng
+      const voice = new Audio(item.sound);
+      voice.volume = globalVolume;
+      voice.play().catch(()=>{});
+
+      if(!first){ first = {card, item}; return; }
+      second = {card, item}; locked = true; moves++; movesEl.textContent = moves + ' moves';
+
+      if(first.item.name === second.item.name){
+        // pháo hoa
+        if(soundOn){
+          audioFirework.currentTime = 0;
+          audioFirework.volume = globalVolume;
+          audioFirework.play().catch(()=>{});
+        }
+
+        // hiệu ứng nền kẹo ngọt
+        stage.style.transition = 'background 0.8s ease';
+        stage.style.background = 'linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%)';
+        setTimeout(()=>{ stage.style.background = 'linear-gradient(135deg, #ffffffb5, #f2f7ffb5)'; }, 800);
+
+        // thêm lớp matched + sparkle
+        first.card.classList.add('matched');
+        second.card.classList.add('matched');
+        for(let i=0;i<20;i++){
+          const sparkle = document.createElement('div');
+          sparkle.className = 'sparkle';
+          sparkle.style.left = Math.random()*stage.offsetWidth + 'px';
+          sparkle.style.top = Math.random()*stage.offsetHeight + 'px';
+          stage.appendChild(sparkle);
+          setTimeout(()=> stage.removeChild(sparkle), 1000);
+        }
+
+        // cập nhật điểm
+        setTimeout(()=>{
+          first.card.classList.add('matched');
+          second.card.classList.add('matched');
+          matches++; matchesEl.textContent = matches + ' / ' + IMAGES.length + ' pairs';
+          first = second = null; locked = false;
+
+          if(matches === IMAGES.length){
+            stopTimer();
+            if(soundOn){
+              audioWin.currentTime = 0;
+              audioWin.volume = globalVolume;
+              audioWin.play().catch(()=>{});
+            }
+            document.getElementById('finalTime').textContent = secs + 's';
+            document.getElementById('finalMoves').textContent = moves;
+            winModal.classList.add('open');
+          }
+        }, 360);
+
+      } else {
+        // không trùng
+        setTimeout(()=>{
+          first.card.classList.remove('is-flipped');
+          second.card.classList.remove('is-flipped');
+          first = second = null; locked = false;
+        }, 700);
+      }
+    }
+
+    function buildDeck(){
+      const pairs = [...IMAGES, ...IMAGES];
+      deck = shuffle(pairs).map(item=> makeCard(item));
+      stage.innerHTML = ''; deck.forEach(el=> stage.appendChild(el));
+      // reset stats
+      matches = 0; moves = 0; secs = 0; started = false; stopTimer();
+      timerEl.textContent = '0s'; movesEl.textContent = '0 moves';
+      matchesEl.textContent = '0 / ' + IMAGES.length + ' pairs';
+    }
+
+    // --- Controls -----------------------------------------------------------
+    restartBtn.addEventListener('click', ()=>{ winModal.classList.remove('open'); buildDeck(); });
+    document.getElementById('playAgain').addEventListener('click', ()=>{ winModal.classList.remove('open'); buildDeck(); });
+    soundBtn.addEventListener('click', ()=>{
+      soundOn = !soundOn;
+      soundBtn.textContent = soundOn ? '🔊 Sound' : '🔇 Muted';
+      soundBtn.setAttribute('aria-pressed', String(soundOn));
+    });
+
+    // --- Init -------------------------------------------------mimi--------------
+    buildDeck();
+
+    // Clock
+    function updateClock() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, "0");
+      const m = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("clock").textContent = `${h}:${m}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+  </script>
+</body>
+</html>

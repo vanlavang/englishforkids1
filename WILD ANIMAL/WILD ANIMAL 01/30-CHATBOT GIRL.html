@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chatbot – Suzy Idle (Speed + Volume + Clock)</title>
+  <style>
+    :root{--bg:#fff;--ink:#111827;--muted:#6b7280;--stroke:#e5e7eb}
+    *{box-sizing:border-box}
+    body{
+      margin:0;background:var(--bg);color:var(--ink);
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,"Helvetica Neue",sans-serif;
+      min-height:100dvh;display:grid;place-items:center;
+    }
+    .wrap{width:min(1100px,96vw);padding:12px}
+    /* Header (Speed + Volume + Clock) */
+    .header{
+      background:#ffffff;border:1px solid var(--stroke);border-radius:12px;
+      padding:8px 12px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;user-select:none
+    }
+    .hgroup{display:flex;align-items:center;gap:10px}
+    .hlabel{font-weight:700;font-size:14px}
+    input[type="range"]{width:180px}
+    .clock{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:800}
+
+    .board{margin-top:12px;display:flex;gap:14px;align-items:flex-start}
+    .stage{
+      position:relative;aspect-ratio:16/9;flex:1;min-width:0;
+      border-radius:14px;overflow:hidden;background:#ffffff;
+      border:1px solid var(--stroke);
+    }
+    /* Ẩn controls; nền trắng */
+    video#player{
+      width:100%;height:100%;object-fit:contain;background:#ffffff;
+      -webkit-media-controls:none !important;
+    }
+    video#player::-webkit-media-controls-enclosure,
+    video#player::-webkit-media-controls{display:none !important}
+
+    /* Dock bên phải: video preview (fallback ảnh) */
+    .animalDock{
+      width:220px;flex:0 0 220px;background:#ffffff;border:1px solid var(--stroke);
+      border-radius:14px;padding:10px;box-shadow:0 8px 20px rgba(0,0,0,.04);
+      display:flex;flex-direction:column;align-items:center;gap:10px;user-select:none
+    }
+    .dockTitle{font-weight:800;font-size:14px}
+    .dockCard{
+      width:100%;display:grid;place-items:center;gap:8px;border:1px solid var(--stroke);
+      border-radius:12px;padding:8px;background:#ffffff;cursor:pointer;transition:transform .05s ease,border-color .15s
+    }
+    .dockCard:active{transform:scale(.98)}
+    .dockVideo,.dockImg{
+      width:144px;height:144px;object-fit:contain;border-radius:8px;background:#ffffff;
+      border:1px solid var(--stroke);
+    }
+    .dockVideo{pointer-events:none}
+    .dockLabel{font-weight:800;font-size:14px;text-transform:lowercase}
+    .hint{margin-top:10px;text-align:center;color:var(--muted);font-size:13px}
+    @media (max-width:860px){.board{flex-direction:column}.animalDock{width:100%;flex:unset}}
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app">
+
+    <!-- HEADER: tốc độ + âm lượng + đồng hồ -->
+    <div class="header" id="header">
+      <div class="hgroup">
+        <span class="hlabel">Speed</span>
+        <input id="speed" type="range" min="0.5" max="2" value="1" step="0.1" />
+        <span id="speedVal">1.0×</span>
+      </div>
+      <div class="hgroup">
+        <span class="hlabel">Volume</span>
+        <input id="volume" type="range" min="0" max="1" value="1" step="0.01" />
+        <span id="volVal">100%</span>
+      </div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+
+    <div class="board">
+      <!-- VIDEO CHÍNH (Idle = Suzy idle.mp4) -->
+      <div class="stage" id="stage">
+        <video id="player" playsinline preload="auto" loop>
+          <!-- ĐÃ SỬA: dùng Suzy idle.mp4 ngay từ đầu -->
+          <source id="source" src="videos/Suzy%20idle.mp4" type="video/mp4">
+          Trình duyệt không hỗ trợ video.
+        </video>
+      </div>
+
+      <!-- DOCK BÊN PHẢI: VIDEO PREVIEW (fallback ảnh) -->
+      <aside class="animalDock" id="animalDock" title="Bấm vào đây cũng xem như tương tác ngoài video">
+        <div class="dockTitle">Next animal</div>
+        <button class="dockCard" id="dockCard">
+          <video id="dockVideo" class="dockVideo" muted playsinline loop></video>
+          <img id="dockImg" class="dockImg" alt="" style="display:none" />
+          <div class="dockLabel" id="dockLabel">tiger</div>
+        </button>
+      </aside>
+    </div>
+
+    <div class="hint" style="font-size: 50px; color: red; font-weight: 800;">
+  WHAT DO YOU SEE?
+</div>
+
+  </div>
+
+  <script>
+    // ===== Danh sách con vật =====
+    const animals = [
+      { key:"tiger",     phrase:"I see a tiger",     video:"videos/I%20see%20a%20tiger%20Suzy.mp4",     previewVideo:"videos/tiger.mp4",     previewImage:"images/tiger.png" },
+      { key:"bear",      phrase:"I see a bear",      video:"videos/I%20see%20a%20bear%20Suzy.mp4",      previewVideo:"videos/bear.mp4",      previewImage:"images/bear.png" },
+      { key:"elephant",  phrase:"I see an elephant", video:"videos/I%20see%20an%20elephant%20Suzy.mp4", previewVideo:"videos/elephant.mp4",  previewImage:"images/elephant.png" },
+      { key:"lion",      phrase:"I see a lion",      video:"videos/I%20see%20a%20lion%20Suzy.mp4",      previewVideo:"videos/lion.mp4",      previewImage:"images/lion.png" },
+      { key:"snake",     phrase:"I see a snake",     video:"videos/I%20see%20a%20snake%20Suzy.mp4",     previewVideo:"videos/snake.mp4",     previewImage:"images/snake.png" },
+      { key:"horse",     phrase:"I see a horse",     video:"videos/I%20see%20a%20horse%20Suzy.mp4",     previewVideo:"videos/horse.mp4",     previewImage:"images/horse.png" },
+    ];
+
+    // ===== DOM =====
+    const header   = document.getElementById('header');
+    const player   = document.getElementById('player');
+    const sourceEl = document.getElementById('source');
+    const dockCard = document.getElementById('dockCard');
+    const dockVideo= document.getElementById('dockVideo');
+    const dockImg  = document.getElementById('dockImg');
+    const dockLbl  = document.getElementById('dockLabel');
+    const speed    = document.getElementById('speed');
+    const speedVal = document.getElementById('speedVal');
+    const volume   = document.getElementById('volume');
+    const volVal   = document.getElementById('volVal');
+    const clockEl  = document.getElementById('clock');
+
+    // ===== Trạng thái =====
+    let mode = 'idle';        // 'idle' | 'clip'
+    let overlayIndex = 0;     // con vật đang hiển thị ở dock
+    let currentClipIdx = -1;
+
+    // ===== Khởi động =====
+    setIdle(true);            // dùng Suzy idle loop
+    setDock(overlayIndex);
+    player.removeAttribute('controls');
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // ===== Header: tốc độ & âm lượng =====
+    // speed
+    speed.addEventListener('input', () => {
+      const rate = parseFloat(speed.value);
+      player.playbackRate = rate;
+      speedVal.textContent = rate.toFixed(1) + '×';
+      dockVideo.playbackRate = rate; // đồng bộ preview (tuỳ thích)
+    });
+    // volume
+    volume.addEventListener('input', () => {
+      const vol = parseFloat(volume.value);
+      player.volume = vol;
+      volVal.textContent = Math.round(vol * 100) + '%';
+    });
+
+    // ===== Interaction =====
+    // 1) Phím bất kỳ -> phát clip theo dock
+    window.addEventListener('keydown', () => triggerPlayFromDock());
+
+    // 2) Click/touch ngoài VIDEO nhưng KHÔNG tính header/slider
+    document.addEventListener('pointerdown', (e) => {
+      const path = e.composedPath();
+      if (path.includes(player)) return;   // bấm lên video => bỏ qua
+      if (path.includes(header)) return;   // bấm header/slider => bỏ qua
+      triggerPlayFromDock();               // còn lại (kể cả bấm vào dock) => phát
+    });
+
+    // 3) Click vào dockCard (coi như ngoài video)
+    dockCard.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (mode !== 'clip') triggerPlayFromDock();
+    });
+
+    // 4) Clip kết thúc -> về idle & đổi con vật
+    player.addEventListener('ended', () => {
+      if (mode === 'clip') {
+        overlayIndex = nextIndex(overlayIndex);
+        setDock(overlayIndex);
+        setIdle(false);
+      }
+    });
+
+    // ===== Core =====
+    function triggerPlayFromDock(){
+      if (mode === 'clip') return;
+      playClip(animals[overlayIndex]);
+    }
+
+    function setIdle(initial=false){
+      mode = 'idle';
+      currentClipIdx = -1;
+      // LUÔN về Suzy idle loop
+      loadMain("videos/Suzy%20idle.mp4", /*autoplay*/ true, /*loop*/ true);
+    }
+
+    function playClip(animal){
+      mode = 'clip';
+      currentClipIdx = animals.indexOf(animal);
+      loadMain(animal.video, /*autoplay*/ true, /*loop*/ false);
+      // áp tốc độ & âm lượng hiện tại
+      player.playbackRate = parseFloat(speed.value);
+      player.volume = parseFloat(volume.value);
+    }
+
+    function loadMain(src, autoplay=true, loop=false){
+      try{
+        player.loop = loop;
+        const keepMuted = player.muted;
+        sourceEl.src = src;
+        player.load();
+        player.muted = keepMuted;
+        if (autoplay) player.play().catch(()=>{/* cần 1 tương tác người dùng là chạy */});
+      }catch(e){ console.error(e); }
+    }
+
+    // ===== Dock (preview video có fallback ảnh) =====
+    function setDock(i){
+      const a = animals[i];
+      dockLbl.textContent = a.key;
+
+      // Thử preview video
+      dockVideo.style.display = 'block';
+      dockImg.style.display = 'none';
+      dockVideo.src = a.previewVideo || '';
+      dockVideo.load();
+      dockVideo.muted = true;
+      dockVideo.playsInline = true;
+      dockVideo.loop = true;
+
+      let failed = false;
+      const onError = () => {
+        if (failed) return;
+        failed = true;
+        dockVideo.pause();
+        dockVideo.style.display = 'none';
+        dockImg.src = a.previewImage || '';
+        dockImg.alt = a.key;
+        dockImg.style.display = 'block';
+      };
+      dockVideo.onerror = onError;
+
+      dockVideo.play().catch(()=>{/* preview có thể bị chặn autoplay, không sao */});
+    }
+
+    function nextIndex(i){ return (i + 1) % animals.length; }
+
+    // ===== Đồng hồ =====
+    function updateClock(){
+      const now = new Date();
+      const pad = n => String(n).padStart(2,'0');
+      const s = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      clockEl.textContent = s;
+    }
+
+    // Tuỳ chọn: bật mute mặc định (chạm 1 lần để unmute)
+    // player.muted = true;
+  </script>
+</body>
+</html>

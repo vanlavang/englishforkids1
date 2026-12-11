@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PRONUNCIATION CHALLENGE</title>
+  <style>
+    /* ========= THEME ========= */
+    :root {
+      --bg: radial-gradient(1200px 800px at 10% 10%, #e8f3ff 0%, #f9fcff 35%, #ffffff 100%);
+      --card: #ffffff;
+      --primary: #0a6dd8;
+      --primary-2: #90caf9;
+      --text: #0e3a69;
+      --muted: #5a7aa2;
+      --ok: #1aa36b;
+      --bad: #d94b45;
+      --shadow: 0 10px 25px rgba(12, 46, 94, 0.08);
+      --radius: 18px;
+    }
+
+    /* Font: thêm font-display: swap để tránh FOIT */
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('fonts/utm-avo.ttf');
+      font-display: swap;
+    }
+
+    /* ========= BASE ========= */
+    html, body { height: 100%; }
+    body {
+      font-family: 'UTM Avo', system-ui, -apple-system, Segoe UI, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ========= HEADER ========= */
+    header {
+      width: min(1200px, 96vw);
+      margin: 0px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff, #f7fbff);
+      box-shadow: var(--shadow);
+    }
+    header h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 30px);
+      letter-spacing: 0.5px;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 .badge {
+      font-size: 14px;
+      background: #e7f2ff;
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    /* ========= LAYOUT ========= */
+    .shell {
+      width: min(1400px, 96vw);
+      display: grid;
+      grid-template-columns: 0.5fr 1.4fr 0.5fr; /* left / center / right */
+      gap: 16px;
+      margin: 8px auto 0px;
+    }
+
+    .panel {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    /* Giữ nguyên ID để tương thích */
+    #leftPanel.panel,
+    #centerPanel.panel,
+    #rightPanel.panel { padding: 18px; }
+
+    /* ========= IMAGE & WORD ========= */
+    #imageContainer {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    #imageContainer img {
+      max-width: min(300px, 25%);
+      width: 100%;
+      height: auto;
+      cursor: pointer;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.08);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    #imageContainer img:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0,0,0,.1); }
+
+    #wordDisplay {
+      font-size: clamp(42px, 6vw, 64px);
+      font-weight: 800;
+      color: var(--primary);
+      cursor: pointer;
+      line-height: 1.05;
+      text-shadow: 0 1px 0 #fff;
+    }
+
+    /* ========= RECOGNIZED TEXT (an toàn, aria-live) ========= */
+    #recognizedText {
+      margin-top: 14px;
+      font-size: clamp(22px, 3.6vw, 36px);
+      color: #d62828;
+      text-align: center;
+      min-height: 2.6em;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, #fff, #f4f8ff);
+      border-radius: 14px;
+      box-shadow: inset 0 0 0 1px #e7eef9;
+      animation: blink 1s linear infinite;
+    }
+    #recognizedText .label { color: var(--muted); margin: 0 6px; font-weight: 700; }
+    #recognizedText .hint { color: #0a56c2; display: block; margin-top: 4px; }
+    @keyframes blink { 0% {opacity: 1} 50% {opacity: .22} 100% {opacity: 1} }
+
+    /* ========= SCORE ========= */
+    #scoreBoard {
+      margin-top: 8px;
+      font-size: clamp(20px, 2.6vw, 28px);
+      color: var(--text);
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #fff, #f6fbff);
+      border-radius: 14px;
+      box-shadow: inset 0 0 0 1px #e9f2ff;
+      font-weight: 700;
+    }
+
+    /* ========= BUTTONS ========= */
+    .stack { display:flex; flex-direction:column; align-items:center; gap:12px; }
+    #startBtn, #skipBtn, #stopBtn {
+      width: 100%;
+      padding: 14px 18px;
+      font-size: clamp(18px, 2.4vw, 26px);
+      background: linear-gradient(180deg, var(--primary-2), #7fc1f7);
+      color: #06335d;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      margin: 0;
+      font-weight: 800;
+      box-shadow: 0 6px 18px rgba(16, 94, 170, .18);
+      transition: transform .08s ease, box-shadow .15s ease, filter .15s ease;
+    }
+    #startBtn:hover, #skipBtn:hover, #stopBtn:hover { transform: translateY(-1px); filter: brightness(1.02); }
+    #startBtn:active, #skipBtn:active, #stopBtn:active { transform: translateY(0); filter: brightness(.98); }
+    #stopBtn { background: linear-gradient(180deg, #ffd4d2, #ffb7b3); color: #5c1111; box-shadow: 0 6px 18px rgba(217, 75, 69, .18); }
+    #skipBtn { background: linear-gradient(180deg, #d7f7de, #bff1c8); color: #0e5a2f; box-shadow: 0 6px 18px rgba(26,163,107,.16); }
+    #stopBtn[disabled], #startBtn[disabled] { opacity:.6; cursor:not-allowed; }
+
+    /* ========= POPUPS (centered) ========= */
+    .popup {
+       display: none;
+      position: fixed;
+      top: 70%;
+      left: 10%;
+      transform: translate(-50%, -50%);
+      z-index: 1000;
+      padding: 10px;
+      background: transparent;
+    }
+    .popup img { width: clamp(160px, 22vw, 260px); }
+
+    .popup.show { display: grid; }
+
+    /* ========= MIC POPUP (fixed, toggle bằng .show) ========= */
+    #micPopup {
+      display: none;                 /* Ẩn mặc định */
+      position: fixed;
+      top: 20px; right: 20px;
+      z-index: 1001;
+      background: rgba(255,255,255,.92);
+      padding: 20px 30px;
+      border-radius: 30px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.15);
+      font-size: 50px;
+      font-weight: 800;
+      color: var(--primary);
+      border: 1px solid #e6f1ff;
+      align-items: center;
+      gap: 18px;
+    }
+    #micPopup.show { display: flex; }
+    #micPopup img { width: 100px; height: auto; }
+
+    /* ========= RESPONSIVE ========= */
+    @media (max-width: 960px) {
+      .shell { grid-template-columns: 1fr; }
+      #leftPanel, #centerPanel, #rightPanel { width: 100%; }
+      header { margin: 12px auto 4px; }
+      #micPopup { font-size: 36px; }
+      #micPopup img { width: 70px; }
+    }
+
+    /* Giảm chuyển động cho người nhạy cảm */
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <h1 title="English Pronunciation Game">🎤 Pronunciation Challenge <span class="badge">clean UI</span></h1>
+  </header>
+
+  <!-- Main Shell -->
+  <div class="shell">
+    <!-- Left -->
+    <div id="leftPanel" class="panel">
+      <div class="stack">
+        <button type="button" id="startBtn" title="Bắt đầu nghe" onclick="startRecognition()">🎙 Start Speaking</button>
+        <button type="button" id="stopBtn" title="Dừng nghe" onclick="stopRecognition()" disabled>🛑 Stop</button>
+        <button type="button" id="skipBtn" title="Bỏ qua từ này" onclick="skipWord()">⏭ Skip</button>
+      </div>
+    </div>
+
+    <!-- Center -->
+    <div id="centerPanel" class="panel">
+      <div id="imageContainer">
+        <img id="wordImage" src="" alt="word image" onclick="playSound()">
+        <div id="wordDisplay" onclick="playSound()"></div>
+      </div>
+
+      <!-- aria-live: polite để screen reader đọc khi thay đổi -->
+      <div id="recognizedText" role="status" aria-live="polite">
+        <img src="images/mic%20on.gif" style="height:40px; vertical-align:middle;" alt="Mic on">
+        <span class="label">You said:</span>
+        <span id="recognizedTextMsg">...</span>
+        <span id="correctHint" class="hint" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <!-- Right -->
+    <div id="rightPanel" class="panel">
+      <div id="scoreBoard">✅ Correct: 0 | ❌ Wrong: 0 | ⏭ Skipped: 0</div>
+    </div>
+  </div>
+
+  <!-- Popups -->
+  <div class="popup" id="winPopup"><img src="images/win.gif" alt="win"></div>
+  <div class="popup" id="failPopup"><img src="images/wrong.gif" alt="fail"></div>
+  <div id="micPopup"><img src="images/mic%20on.gif" alt="Listening…">Listening...</div>
+
+  <!-- Sounds -->
+  <audio id="micSound" src="sounds/mic-on.mp3" preload="auto"></audio>
+  <audio id="winSound" src="sounds/win.mp3" preload="auto"></audio>
+  <audio id="wrongSound" src="sounds/wrong.mp3" preload="auto"></audio>
+
+  <!-- ========== JS (giữ tính năng, tăng an toàn/UX) ========== -->
+  <script>
+    /* ========= DATA ========= */
+    const words = [
+  { word: 'Smith',   image: 'Smith.png',   sound: new Audio('sounds/Smith.mp3') },
+  { word: 'Mun mun', image: 'Mun mun.png', sound: new Audio('sounds/Mun mun.mp3') },
+  { word: 'Mi mi',   image: 'Mi mi.png',   sound: new Audio('sounds/Mi mi.mp3') },
+  { word: 'Suzy',    image: 'Suzy.png',    sound: new Audio('sounds/Suzy.mp3') },
+  { word: 'Alice',   image: 'Alice.png',   sound: new Audio('sounds/Alice.mp3') },
+  { word: 'Felix',   image: 'Felix.png',   sound: new Audio('sounds/Felix.mp3') }
+];
+
+
+    /* ========= HELPERS ========= */
+    function normalize(str){
+      return (str||'')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s']/gu,' ')
+        .replace(/\s+/g,' ')
+        .trim();
+    }
+
+    function lev(a,b){
+      if(a===b) return 0; if(!a.length) return b.length; if(!b.length) return a.length;
+      const v0=new Array(b.length+1), v1=new Array(b.length+1);
+      for(let i=0;i<=b.length;i++) v0[i]=i;
+      for(let i=0;i<a.length;i++){
+        v1[0]=i+1;
+        for(let j=0;j<b.length;j++){
+          const cost = a[i]===b[j]?0:1;
+          v1[j+1] = Math.min(v1[j]+1, v0[j+1]+1, v0[j]+cost);
+        }
+        for(let j=0;j<=b.length;j++) v0[j]=v1[j];
+      }
+      return v1[b.length];
+    }
+
+    function similarity(a,b){
+      a=normalize(a); b=normalize(b);
+      if(!a && !b) return 1;
+      const d=lev(a,b);
+      const m=Math.max(a.length,b.length)||1;
+      return 1 - d/m;
+    }
+
+    function passSimilarity(spoken, target){
+      const s = similarity(spoken, target);
+      const len = normalize(target).length;
+      const base = len > 12 ? 0.65 : (len > 6 ? 0.60 : 0.55);
+      return s >= base;
+    }
+
+    function showPopup(id){ const el = document.getElementById(id); if(el) el.classList.add('show'); }
+    function hidePopup(id){ const el = document.getElementById(id); if(el) el.classList.remove('show'); }
+
+    /* ========= STATE ========= */
+    let currentIndex = 0, correctCount = 0, wrongCount = 0, skipCount = 0;
+    let recognition = null;
+    let listening = false;
+    let backupTimer = null;
+
+    /* ========= ELEMENTS ========= */
+    const micPopup      = document.getElementById('micPopup');
+    const micSound      = document.getElementById('micSound');
+    const winSound      = document.getElementById('winSound');
+    const wrongSound    = document.getElementById('wrongSound');
+
+    const wordImg       = document.getElementById('wordImage');
+    const wordDisplay   = document.getElementById('wordDisplay');
+    const recognizedMsg = document.getElementById('recognizedTextMsg');
+    const correctHint   = document.getElementById('correctHint');
+
+    function playSound(){
+      const a = words[currentIndex].sound;
+      if(a){ try{ a.currentTime = 0; a.play().catch(()=>{}); }catch(_){ } }
+    }
+
+    function preloadAssets(){
+      // Preload audio ở words[]
+      for(const w of words){
+        try { w.sound.preload = 'auto'; w.sound.load(); } catch(_){}
+      }
+      // Preload ảnh hiện tại & ảnh kế
+      const cur = words[currentIndex];
+      const next = words[(currentIndex+1) % words.length];
+      [cur, next].forEach(w => { const i = new Image(); i.src = 'images/' + w.image; });
+    }
+
+    function loadWord(index){
+      const current = words[index];
+      wordImg.src = 'images/' + current.image;
+      wordImg.alt = current.word;
+      wordDisplay.textContent = current.word;
+
+      // Reset vùng hiển thị
+      recognizedMsg.textContent = '...';
+      correctHint.textContent = '';
+      playSound();
+
+      // Preload ảnh kế tiếp
+      const next = words[(index+1) % words.length];
+      const i = new Image(); i.src = 'images/' + next.image;
+    }
+
+    function updateScore(){
+      document.getElementById('scoreBoard').textContent =
+        `✅ Correct: ${correctCount} | ❌ Wrong: ${wrongCount} | ⏭ Skipped: ${skipCount}`;
+    }
+
+    function cleanupListeningUI(){
+      clearTimeout(backupTimer);
+      micPopup.classList.remove('show');
+      document.getElementById('stopBtn').disabled = true;
+      document.getElementById('startBtn').disabled = false;
+      listening = false;
+    }
+
+    function stopRecognition(){
+      try{
+        listening = false;
+        clearTimeout(backupTimer);
+        recognition && recognition.stop();
+      }catch(_){}
+    }
+
+    async function startRecognition(){
+      if(listening) return;
+      try{
+        micPopup.classList.add('show');
+        micSound.play().catch(()=>{});
+        document.getElementById('startBtn').disabled = true;
+        document.getElementById('stopBtn').disabled = false;
+
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if(!SR){
+          cleanupListeningUI();
+          alert('Browser không hỗ trợ SpeechRecognition.');
+          return;
+        }
+
+        recognition = new SR();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 5;
+        recognition.continuous = false;
+
+        listening = true;
+        recognition.start();
+
+        clearTimeout(backupTimer);
+        backupTimer = setTimeout(()=>{ try{ recognition.stop(); }catch(_){} }, 7000);
+
+        recognition.onspeechend = ()=>{ try{ recognition.stop(); }catch(_){} };
+
+        recognition.onresult = (event)=>{
+          cleanupListeningUI();
+
+          const alts=[];
+          for(const res of event.results){ for(const a of res){ alts.push(a.transcript); } }
+          const shown = alts[0] || '';
+          recognizedMsg.textContent = shown;
+
+          const correct = words[currentIndex].word;
+          const ok = alts.some(t => passSimilarity(t, correct));
+
+          if(ok){
+            showPopup('winPopup');
+            try{ winSound.currentTime = 0; winSound.play().catch(()=>{}); }catch(_){}
+            correctCount++; updateScore();
+            setTimeout(()=>{
+              hidePopup('winPopup');
+              currentIndex = (currentIndex + 1) % words.length;
+              loadWord(currentIndex);
+            }, 1200);
+          } else {
+            showPopup('failPopup');
+            wrongCount++; updateScore();
+            try{ wrongSound.currentTime = 0; wrongSound.play().catch(()=>{}); }catch(_){}
+            correctHint.textContent = `✅ Correct: ${correct}`;
+            setTimeout(()=>{ hidePopup('failPopup'); }, 1600);
+          }
+        };
+
+        recognition.onerror = (e)=>{
+          cleanupListeningUI();
+          let msg = 'Lỗi microphone. Vui lòng thử lại.';
+          if (e && e.error === 'no-speech') msg = 'Không nghe thấy giọng nói. Hãy thử nói gần micro hơn.';
+          else if (e && e.error === 'audio-capture') msg = 'Không tìm thấy micro. Kiểm tra kết nối/cho phép quyền.';
+          else if (e && e.error === 'not-allowed') msg = 'Quyền micro bị chặn. Hãy cấp quyền trong trình duyệt.';
+          alert(msg);
+        };
+
+        recognition.onend = ()=>{ cleanupListeningUI(); };
+
+      }catch(err){
+        console.error(err);
+        cleanupListeningUI();
+        alert('Không thể truy cập microphone.');
+      }
+    }
+
+    function skipWord(){
+      skipCount++; updateScore();
+      currentIndex = (currentIndex + 1) % words.length;
+      loadWord(currentIndex);
+    }
+
+    // Nếu chuyển tab, tự dừng để tránh kẹt trạng thái
+    document.addEventListener('visibilitychange', ()=>{ if (document.hidden) stopRecognition(); });
+
+    window.onload = ()=>{
+      preloadAssets();
+      loadWord(currentIndex);
+      updateScore();
+    };
+  </script>
+</body>
+</html>

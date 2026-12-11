@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hidden Picture Game</title>
+  <style>
+/* ===== Footer Volume (luôn hiển thị) ===== */
+.footer-volume{
+  position:fixed; left:0; right:0; bottom:0;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  background:#fff; border-top:1px solid #ddd;
+  padding:10px 14px; z-index:9999;
+  box-shadow:0 -4px 12px rgba(0,0,0,.06);
+  font-weight:800;
+}
+.footer-volume input[type="range"]{ width:320px; }
+/* Chống footer che nội dung */
+.footer-spacer{ height:56px; }
+
+.chip.clock {
+  background: pink;
+  color: blue; /* xanh lá neon */
+  font-family: 'Courier New', monospace;
+font-size:30px;
+font-weight:1000;
+  text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14;
+}
+
+
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('fonts/utm-avo.ttf') format('truetype');
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      height: 85vh;
+      font-family: 'UTM Avo', sans-serif;
+      background: #e0f7fa;
+    }
+
+    #canvasContainer {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #fff;
+      position: relative;
+    }
+
+    canvas {
+      border: 5px solid #444;
+      height: 80vh;
+      aspect-ratio: 1;
+      cursor: pointer;
+    }
+
+    #rightPanel {
+      width: 500px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+    }
+
+    #stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 22px;
+      margin-bottom: 20px;
+    }
+
+    #wordList {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      justify-items: center;
+    }
+
+    .word-button {
+      font-size: 40px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 5px 10px;
+      cursor: pointer;
+      text-transform: none;
+      transition: 0.2s;
+      width: 250px;
+      height: 100px;
+      font-weight: bold;
+    }
+
+    .word-button:hover {
+      background-color: #388e3c;
+    }
+
+    .hidden {
+      visibility: hidden;
+    }
+
+    #replayBtn {
+      font-size: 24px;
+      padding: 10px 20px;
+      margin-top: 20px;
+      align-self: center;
+      background-color: #1976d2;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      display: none;
+    }
+
+    #fireworks {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 10;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+<!-- Footer Volume -->
+<div class="footer-volume" role="group" aria-label="Điều chỉnh âm lượng">
+  <span>🔊 Volume</span>
+  <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4" aria-label="Volume slider">
+  <span id="volumeValue">40%</span>
+</div>
+<div class="footer-spacer" aria-hidden="true"></div>
+
+<div id="canvasContainer">
+  <canvas id="gameCanvas" width="600" height="600"></canvas>
+  <img id="fireworks" src="images/win.gif" width="400" />
+</div>
+
+<div id="rightPanel">
+  <div id="stats">
+    <div>⏳ Time: <span id="timer">0</span>s</div>
+<div class="chip clock" id="clock"><span>00:00</span></div>
+
+    <div>✅ <span id="correctCount">0</span></div>
+    <div>❌ <span id="wrongCount">0</span></div>
+  </div>
+
+  <div id="wordList"></div>
+  <button id="replayBtn">🔁 Chơi lại</button>
+</div>
+
+<script>
+  const originalWords = [
+ "What", "Hello", "My name", "Your name", "nice", "meet", "bye bye"
+
+];
+
+  let words = [];
+  let remainingWords = [];
+  let currentWord = "";
+  let currentImage = new Image();
+  let currentAudio = new Audio();
+
+  let startTime = null;
+  let timerInterval = null;
+  let hasStarted = false;
+  let correct = 0;
+  let wrong = 0;
+  let gameRunning = true;
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const tileCount = 4;
+  const tileSize = canvas.width / tileCount;
+  let tiles = [];
+
+  const timerEl = document.getElementById("timer");
+  const correctEl = document.getElementById("correctCount");
+  const wrongEl = document.getElementById("wrongCount");
+  const wordListEl = document.getElementById("wordList");
+  const replayBtn = document.getElementById("replayBtn");
+  const fireworks = document.getElementById("fireworks");
+
+  // Nhạc nền
+  const backgroundMusic = new Audio("sounds/funny kids.mp3");
+  backgroundMusic.loop = true;
+  backgroundMusic.volume = 0.6;
+
+  function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+
+  function init() {
+    // Reset state
+    words = [...originalWords];
+    shuffle(words);
+    remainingWords = [...words];
+    correct = 0;
+    wrong = 0;
+    hasStarted = false;
+    gameRunning = true;
+    timerEl.textContent = 0;
+    correctEl.textContent = 0;
+    wrongEl.textContent = 0;
+    fireworks.style.display = "none";
+    replayBtn.style.display = "none";
+    wordListEl.innerHTML = "";
+
+    words.forEach(word => {
+      const btn = document.createElement("button");
+      btn.className = "word-button";
+      btn.textContent = word;
+      btn.onclick = () => handleChoice(word, btn);
+      wordListEl.appendChild(btn);
+    });
+
+    nextWord();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    backgroundMusic.currentTime = 0;
+    backgroundMusic.play().catch(() => {
+      // tránh lỗi autoplay khi chưa có tương tác
+    });
+  }
+
+  function resetTiles() {
+    tiles = [];
+    for (let row = 0; row < tileCount; row++) {
+      for (let col = 0; col < tileCount; col++) {
+        tiles.push({ row, col, revealed: false });
+      }
+    }
+  }
+
+  function drawGame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
+    for (const tile of tiles) {
+      if (!tile.revealed) {
+        ctx.fillStyle = "#b0bec5";
+        ctx.fillRect(tile.col * tileSize, tile.row * tileSize, tileSize, tileSize);
+        ctx.strokeStyle = "#fff";
+        ctx.strokeRect(tile.col * tileSize, tile.row * tileSize, tileSize, tileSize);
+      }
+    }
+  }
+
+  function nextWord() {
+    if (remainingWords.length === 0 || !gameRunning) {
+      endGame();
+      return;
+    }
+    const idx = Math.floor(Math.random() * remainingWords.length);
+    currentWord = remainingWords[idx];
+    currentImage.src = `images/${currentWord}.png`;
+    currentAudio = new Audio(`sounds/${currentWord}.mp3`);
+    resetTiles();
+    currentImage.onload = drawGame;
+  }
+
+  function startTimer() {
+    startTime = Date.now();
+    timerInterval = setInterval(() => {
+      if (!gameRunning) return clearInterval(timerInterval);
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      timerEl.textContent = elapsed;
+    }, 1000);
+  }
+
+  canvas.addEventListener("click", e => {
+    if (!gameRunning) return;
+
+    if (!hasStarted) {
+      hasStarted = true;
+      startTimer();
+      backgroundMusic.play().catch(() => {});
+    }
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const col = Math.floor(x / tileSize);
+    const row = Math.floor(y / tileSize);
+
+    const tile = tiles.find(t => t.row === row && t.col === col);
+    if (tile && !tile.revealed) {
+      tile.revealed = true;
+      drawGame();
+    }
+  });
+
+  function handleChoice(word, btn) {
+    if (!gameRunning) return;
+
+    if (!hasStarted) {
+      hasStarted = true;
+      startTimer();
+      backgroundMusic.play().catch(() => {});
+    }
+
+    if (word === currentWord) {
+      correct++;
+      correctEl.textContent = correct;
+      tiles.forEach(t => t.revealed = true);
+      drawGame();
+      btn.classList.add("hidden");
+      remainingWords = remainingWords.filter(w => w !== word);
+      setTimeout(() => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        nextWord();
+      }, 1500);
+    } else {
+      wrong++;
+      wrongEl.textContent = wrong;
+    }
+
+    new Audio(`sounds/${word}.mp3`).play();
+  }
+
+  function endGame() {
+    gameRunning = false;
+    clearInterval(timerInterval);
+    fireworks.style.display = "block";
+    backgroundMusic.pause();
+
+    const winSound = new Audio("sounds/win.mp3");
+    winSound.play();
+    replayBtn.style.display = "block";
+  }
+
+  replayBtn.onclick = init;
+
+  init();
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, "0");
+  const m = String(now.getMinutes()).padStart(2, "0");
+  document.getElementById("clock").textContent = `${h}:${m}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ===== Footer Volume: mặc định 40%, áp dụng cho CÁC ÂM THANH =====
+const volumeSlider = document.getElementById('volumeControl');
+const volumeValue  = document.getElementById('volumeValue');
+
+// audio: dùng cho phát âm từng màu/chữ/click; music: nhạc nền (select #bgMusic)
+const VOLUME_DEFAULT = 0.4;
+
+// áp dụng mặc định 40% + đồng bộ UI
+function applyVolume(v){
+  try { audio.volume = v; } catch(e){}
+  try { music.volume = v; } catch(e){}
+  volumeValue.textContent = Math.round(v*100) + "%";
+}
+volumeSlider.value = String(VOLUME_DEFAULT);
+applyVolume(VOLUME_DEFAULT);
+
+// khi kéo thanh -> cập nhật tất cả âm thanh
+volumeSlider.addEventListener('input', ()=>{
+  const v = parseFloat(volumeSlider.value);
+  applyVolume(v);
+});
+
+// (Gợi ý) Nếu bạn tạo Audio tạm bằng new Audio(...) ở nơi khác, nhớ set volume:
+//   const s = new Audio('sounds/x.mp3'); s.volume = parseFloat(volumeSlider.value); s.play();
+
+
+</script>
+
+</body>
+</html>

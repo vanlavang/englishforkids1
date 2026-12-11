@@ -1,0 +1,328 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PRONUNCIATION CHALLENGE - WILD ANIMALS</title>
+  <style>
+    /* ========= THEME ========= */
+    :root {
+      --bg: radial-gradient(1200px 800px at 10% 10%, #e8f3ff 0%, #f9fcff 35%, #ffffff 100%);
+      --card: #ffffff;
+      --primary: #0a6dd8;
+      --primary-2: #90caf9;
+      --text: #0e3a69;
+      --shadow: 0 10px 25px rgba(12, 46, 94, 0.08);
+      --radius: 18px;
+    }
+
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('fonts/utm-avo.ttf');
+      font-display: swap;
+    }
+
+    html, body { height: 100%; overflow-x: hidden; }
+    body {
+      font-family: 'UTM Avo', system-ui, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: min(1200px, 96vw);
+      margin: 10px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff, #f7fbff);
+      box-shadow: var(--shadow);
+    }
+    header h1 { margin: 0; font-size: clamp(28px, 4vw, 30px); color: var(--primary); }
+
+    .shell {
+      width: min(1400px, 96vw);
+      display: grid;
+      grid-template-columns: 0.5fr 1.4fr 0.5fr;
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .panel { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+
+    #mediaContainer {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    #wordVideo {
+      max-width: 400px;
+      width: 100%;
+      height: auto;
+      border-radius: 20px;
+      border: 4px solid var(--primary-2);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+      background: #000;
+      cursor: pointer;
+    }
+
+    #wordDisplay {
+      font-size: clamp(42px, 6vw, 64px);
+      font-weight: 800;
+      color: var(--primary);
+      cursor: pointer;
+    }
+
+    #recognizedText {
+      margin-top: 14px;
+      font-size: clamp(22px, 3.6vw, 36px);
+      color: #d62828;
+      text-align: center;
+      min-height: 2.6em;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, #fff, #f4f8ff);
+      border-radius: 14px;
+      box-shadow: inset 0 0 0 1px #e7eef9;
+    }
+
+    #scoreBoard {
+      margin-top: 8px;
+      font-size: clamp(20px, 2.6vw, 28px);
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #fff, #f6fbff);
+      border-radius: 14px;
+      font-weight: 700;
+    }
+
+    .stack { display:flex; flex-direction:column; align-items:center; gap:12px; }
+    #startBtn, #skipBtn, #stopBtn {
+      width: 100%;
+      padding: 14px 18px;
+      font-size: clamp(18px, 2.4vw, 26px);
+      background: linear-gradient(180deg, var(--primary-2), #7fc1f7);
+      color: #06335d;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    #stopBtn { background: linear-gradient(180deg, #ffd4d2, #ffb7b3); color: #5c1111; }
+    #skipBtn { background: linear-gradient(180deg, #d7f7de, #bff1c8); color: #0e5a2f; }
+
+    .popup { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1000; }
+    .popup img { width: 260px; }
+    .popup.show { display: grid; }
+
+    #micPopup {
+      display: none;
+      position: fixed;
+      top: 20px; right: 20px;
+      z-index: 1001;
+      background: rgba(255,255,255,.92);
+      padding: 20px 30px;
+      border-radius: 30px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.15);
+      font-size: 40px;
+      font-weight: 800;
+      color: var(--primary);
+      align-items: center;
+      gap: 15px;
+    }
+    #micPopup.show { display: flex; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎤 Farm Animals Pronunciation Challenge <span style="font-size: 14px; background: #e7f2ff; padding: 4px 10px; border-radius: 999px;">Single Play Mode</span></h1>
+  </header>
+
+  <div class="shell">
+    <div id="leftPanel" class="panel">
+      <div class="stack">
+        <button type="button" id="startBtn" onclick="startRecognition()">🎙 Start Speaking</button>
+        <button type="button" id="stopBtn" onclick="stopRecognition()" disabled>🛑 Stop</button>
+        <button type="button" id="skipBtn" onclick="skipWord()">⏭ Skip</button>
+      </div>
+    </div>
+
+    <div id="centerPanel" class="panel">
+      <div id="mediaContainer">
+        <video id="wordVideo" autoplay muted playsinline onclick="playMedia()"></video>
+        <div id="wordDisplay" onclick="playMedia()"></div>
+      </div>
+
+      <div id="recognizedText" role="status" aria-live="polite">
+        <img src="images/mic%20on.gif" style="height:40px; vertical-align:middle;" alt="Mic">
+        <span class="label">You said:</span>
+        <span id="recognizedTextMsg">...</span>
+        <span id="correctHint" style="color: #0a56c2; display: block; margin-top: 4px;"></span>
+      </div>
+    </div>
+
+    <div id="rightPanel" class="panel">
+      <div id="scoreBoard">✅ Correct: 0 | ❌ Wrong: 0 | ⏭ Skipped: 0</div>
+    </div>
+  </div>
+
+  <div class="popup" id="winPopup"><img src="images/win.gif" alt="win"></div>
+  <div class="popup" id="failPopup"><img src="images/wrong.gif" alt="fail"></div>
+  <div id="micPopup"><img src="images/mic%20on.gif" style="width:60px" alt="Listening">Listening...</div>
+
+  <audio id="micSound" src="sounds/beep.mp3" preload="auto"></audio>
+  <audio id="winSound" src="sounds/win.mp3" preload="auto"></audio>
+  <audio id="wrongSound" src="sounds/wrong.mp3" preload="auto"></audio>
+
+  <script>
+const words = [
+  { word: 'hippo',     video: 'videos/hippo.mp4',     sound: new Audio('sounds/hippo.mp3') },
+  { word: 'panda',     video: 'videos/panda.mp4',     sound: new Audio('sounds/panda.mp3') },
+  { word: 'crocodile', video: 'videos/crocodile.mp4', sound: new Audio('sounds/crocodile.mp3') },
+  { word: 'zebra',     video: 'videos/zebra.mp4',     sound: new Audio('sounds/zebra.mp3') },
+  { word: 'giraffe',   video: 'videos/giraffe.mp4',   sound: new Audio('sounds/giraffe.mp3') },
+  { word: 'monkey',    video: 'videos/monkey.mp4',    sound: new Audio('sounds/monkey.mp3') }
+];
+
+    let currentIndex = 0, correctCount = 0, wrongCount = 0, skipCount = 0;
+    let recognition = null, listening = false, backupTimer = null;
+
+    const wordVideo     = document.getElementById('wordVideo');
+    const wordDisplay   = document.getElementById('wordDisplay');
+    const recognizedMsg = document.getElementById('recognizedTextMsg');
+    const correctHint   = document.getElementById('correctHint');
+
+    function normalize(str){ return (str||'').toLowerCase().replace(/[^\p{L}\p{N}\s']/gu,' ').replace(/\s+/g,' ').trim(); }
+    function similarity(a,b){
+      a=normalize(a); b=normalize(b);
+      if(!a && !b) return 1;
+      const d=lev(a,b); const m=Math.max(a.length,b.length)||1;
+      return 1 - d/m;
+    }
+    function lev(a,b){
+      if(a===b) return 0; if(!a.length) return b.length; if(!b.length) return a.length;
+      const v0=new Array(b.length+1), v1=new Array(b.length+1);
+      for(let i=0;i<=b.length;i++) v0[i]=i;
+      for(let i=0;i<a.length;i++){
+        v1[0]=i+1;
+        for(let j=0;j<b.length;j++){
+          const cost = a[i]===b[j]?0:1;
+          v1[j+1] = Math.min(v1[j]+1, v0[j+1]+1, v0[j]+cost);
+        }
+        for(let j=0;j<=b.length;j++) v0[j]=v1[j];
+      }
+      return v1[b.length];
+    }
+
+    function loadWord(index){
+      const current = words[index];
+      wordVideo.src = current.video;
+      wordVideo.load();
+      wordVideo.play().catch(()=>{}); 
+      wordDisplay.textContent = current.word;
+      recognizedMsg.textContent = '...';
+      correctHint.textContent = '';
+      playSound();
+    }
+
+    function playSound(){
+      const a = words[currentIndex].sound;
+      if(a){ a.currentTime = 0; a.play().catch(()=>{}); }
+    }
+
+    function playMedia() {
+      wordVideo.currentTime = 0;
+      wordVideo.play().catch(()=>{});
+      playSound();
+    }
+
+    function updateScore(){
+      document.getElementById('scoreBoard').textContent =
+        `✅ Correct: ${correctCount} | ❌ Wrong: ${wrongCount} | ⏭ Skipped: ${skipCount}`;
+    }
+
+    async function startRecognition(){
+      if(listening) return;
+      try{
+        document.getElementById('micPopup').classList.add('show');
+        document.getElementById('micSound').play().catch(()=>{});
+        document.getElementById('startBtn').disabled = true;
+        document.getElementById('stopBtn').disabled = false;
+
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SR();
+        recognition.lang = 'en-US';
+        recognition.maxAlternatives = 5;
+        listening = true;
+        recognition.start();
+
+        backupTimer = setTimeout(()=>{ recognition.stop(); }, 7000);
+
+        recognition.onresult = (event)=>{
+          clearTimeout(backupTimer);
+          document.getElementById('micPopup').classList.remove('show');
+          const alts=[];
+          for(const res of event.results){ for(const a of res){ alts.push(a.transcript); } }
+          const shown = alts[0] || '';
+          recognizedMsg.textContent = shown;
+          
+          const correct = words[currentIndex].word;
+          const ok = alts.some(t => similarity(t, correct) >= 0.50);
+
+          if(ok){
+            document.getElementById('winPopup').classList.add('show');
+            document.getElementById('winSound').play().catch(()=>{});
+            correctCount++; updateScore();
+            setTimeout(()=>{
+              document.getElementById('winPopup').classList.remove('show');
+              currentIndex = (currentIndex + 1) % words.length;
+              loadWord(currentIndex);
+              cleanupListeningUI();
+            }, 1200);
+          } else {
+            document.getElementById('failPopup').classList.add('show');
+            document.getElementById('wrongSound').play().catch(()=>{});
+            wrongCount++; updateScore();
+            correctHint.textContent = `✅ Correct: ${correct}`;
+            setTimeout(()=>{ 
+              document.getElementById('failPopup').classList.remove('show'); 
+              cleanupListeningUI();
+            }, 1600);
+          }
+        };
+
+        recognition.onerror = cleanupListeningUI;
+        recognition.onend = cleanupListeningUI;
+
+      }catch(err){ cleanupListeningUI(); }
+    }
+
+    function cleanupListeningUI(){
+      clearTimeout(backupTimer);
+      document.getElementById('micPopup').classList.remove('show');
+      document.getElementById('stopBtn').disabled = true;
+      document.getElementById('startBtn').disabled = false;
+      listening = false;
+    }
+
+    function stopRecognition(){
+      listening = false; clearTimeout(backupTimer);
+      recognition && recognition.stop();
+    }
+
+    function skipWord(){
+      skipCount++; updateScore();
+      currentIndex = (currentIndex + 1) % words.length;
+      loadWord(currentIndex);
+    }
+
+    window.onload = ()=>{ loadWord(currentIndex); updateScore(); };
+  </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flash Cards Game - Remote Control</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      display: flex; flex-direction: row; align-items: center;
+      height: 100vh; background-color: #f8ecc2;
+      font-family: 'UTM Avo', sans-serif;
+      overflow: hidden;
+    }
+    .sidebar { display: flex; flex-direction: column; gap: 30px; padding: 50px; width: 250px; height: 100vh; overflow-y: auto; background: rgba(255,255,255,0.3); }
+    .sidebar-item { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 14px; font-weight: bold; color: #333; transition: 0.3s; cursor: pointer; }
+    .sidebar-item img { width: 80px; height: 80px; padding: 5px; border-radius: 10px; background: pink; transition: 0.3s; }
+    .sidebar-item:hover img { transform: scale(1.1); }
+    .sidebar-item.selected img { border: 3px solid red; transform: scale(1.05); }
+    .sidebar-item.selected span { color: red; }
+    
+    .main { flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
+    .image-container { width: 95%; height: 90%; display: flex; justify-content: center; align-items: center; background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+    video, img { max-width: 95%; max-height: 85vh; border-radius: 15px; outline: none; }
+  </style>
+</head>
+<body>
+  <div class="sidebar" id="sidebar"></div>
+
+  <div class="main">
+    <div class="image-container" id="imageContainer"></div>
+  </div>
+
+  <script>
+    const words = [
+      { name: "WHAT'S YOUR NAME SONG 01", image: "images/name.png", video: "videos/WHAT%27S%20YOUR%20NAME%20SONG.mp4" },
+      { name: "WHAT'S YOUR NAME SONG 2", image: "images/WHAT'S YOUR NAME SONG 2.png", video: "videos/What s your name song full.mp4" },
+      { name: "SONG 2 KARAOKE", image: "images/WHAT'S YOUR NAME SONG 2.png", video: "videos/What s your name karaoke.mp4" },
+      { name: "CONVERSATION", image: "images/01 bai hoc Pre1_01.png", video: "videos/01 bai hoc Pre1_01.mp4" }
+    ];
+
+    let currentVideo = null;
+
+    // --- LOGIC ĐIỀU KHIỂN BẰNG BÚT TRÌNH CHIẾU ---
+    window.addEventListener("keydown", (e) => {
+      if (!currentVideo) return;
+
+      // Nút Next (PageDown / Mũi tên phải / Space): Phát lại từ đầu
+      if (e.key === "PageDown" || e.key === "ArrowRight" || e.code === "Space") {
+        e.preventDefault();
+        currentVideo.currentTime = 0; // Quay về giây thứ 0
+        currentVideo.play().catch(() => {});
+      }
+
+      // Nút Back (PageUp / Mũi tên trái): Tạm dừng hoặc Tiếp tục
+      if (e.key === "PageUp" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        if (currentVideo.paused) {
+          currentVideo.play().catch(() => {});
+        } else {
+          currentVideo.pause();
+        }
+      }
+    });
+
+    function showWord(word, itemElement) {
+      const container = document.getElementById("imageContainer");
+      container.innerHTML = "";
+      currentVideo = null;
+
+      if (word.video) {
+        const video = document.createElement("video");
+        video.src = word.video;
+        video.controls = true;
+        video.playsInline = true;
+        currentVideo = video;
+
+        // Click trực tiếp vào video cũng có thể play/pause
+        video.onclick = () => {
+          video.paused ? video.play() : video.pause();
+        };
+
+        container.appendChild(video);
+        // Tự động phát khi chọn (nếu trình duyệt cho phép)
+        video.play().catch(() => {}); 
+      } else {
+        const img = document.createElement("img");
+        img.src = word.image;
+        container.appendChild(img);
+      }
+
+      document.querySelectorAll(".sidebar-item").forEach(item => item.classList.remove("selected"));
+      itemElement.classList.add("selected");
+    }
+
+    function populateSidebar() {
+      const sidebar = document.getElementById("sidebar");
+      words.forEach(word => {
+        const wrapper = document.createElement("div");
+        wrapper.classList.add("sidebar-item");
+        wrapper.innerHTML = `<img src="${word.image}"><span>${word.name}</span>`;
+        wrapper.onclick = () => showWord(word, wrapper);
+        sidebar.appendChild(wrapper);
+      });
+
+      if (words.length) showWord(words[0], sidebar.firstChild);
+    }
+
+    populateSidebar();
+  </script>
+</body>
+</html>

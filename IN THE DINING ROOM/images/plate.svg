@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <!-- Outer Rim -->
+  <circle id="plate-outer" cx="250" cy="250" r="195" fill="white" stroke="#2c3e50" stroke-width="6" />
+  
+  <!-- Decorative Rim Band -->
+  <circle id="plate-band" cx="250" cy="250" r="165" fill="white" stroke="#2c3e50" stroke-width="5" stroke-dasharray="14 7" />
+  
+  <!-- Verge / Inner Rim -->
+  <circle id="plate-inner" cx="250" cy="250" r="135" fill="white" stroke="#2c3e50" stroke-width="5" />
+  
+  <!-- Base / Bottom Well -->
+  <circle id="plate-well" cx="250" cy="250" r="90" fill="white" stroke="#2c3e50" stroke-width="5" />
+  
+  <!-- Center Star/Floral Motif -->
+  <circle id="plate-center" cx="250" cy="250" r="40" fill="white" stroke="#2c3e50" stroke-width="4" />
+</svg>

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kids English Talkbot – Focus Mode (Auto Mic + Voice Picker)</title>
+  <style>
+    :root{
+      --bg1:#eef2ff; --bg2:#f0fdf4; --panel:#ffffff; --ink:#0f172a;
+      --primary:#6d28d9; --accent:#22c55e; --warn:#f59e0b; --muted:#6b7280;
+      --shadow:0 20px 50px rgba(0,0,0,.10); --r:20px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family: system-ui,-apple-system,Segoe UI,Roboto; color:var(--ink);
+      background: radial-gradient(800px 400px at 15% -10%, #dcfce7, transparent 60%),
+                  radial-gradient(700px 380px at 120% 120%, #e0e7ff, transparent 60%),
+                  linear-gradient(120deg,var(--bg1),var(--bg2));
+      min-height:100vh; display:grid; grid-template-columns:1fr; gap:12px; padding:12px;
+    }
+    header{display:flex; align-items:center; justify-content:space-between}
+    .brand{display:flex; align-items:center; gap:12px; font-weight:800; font-size:clamp(18px,2.5vw,26px)}
+    .logo{width:44px; height:44px; border-radius:14px; display:grid; place-items:center; color:#fff;
+      background: linear-gradient(135deg,#a78bfa,#06b6d4); box-shadow:var(--shadow)}
+    .panel{background:var(--panel); border-radius:var(--r); box-shadow:var(--shadow); overflow:clip}
+
+    /* Tabs */
+    .tabs{display:flex; gap:6px; background:#f8fafc; padding:6px; border-radius:12px; box-shadow:var(--shadow)}
+    .tab{appearance:none; border:0; padding:10px 14px; border-radius:10px; font-weight:700; cursor:pointer; background:#e5e7eb}
+    .tab.active{background:var(--primary); color:#fff}
+
+    /* Stage */
+    .stage{display:grid; grid-template-rows:auto auto 1fr; height:calc(100vh - 130px)}
+    .toolbar{display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid #e5e7eb; background:#fff; flex-wrap:wrap}
+    .btn{appearance:none; border:0; background:#fff; padding:10px 14px; border-radius:12px; font-weight:700; cursor:pointer; box-shadow:var(--shadow)}
+    .btn.primary{background:var(--primary); color:#fff}
+    .pill{background:#eef2ff; color:#334155; padding:6px 10px; border-radius:999px; font-size:12px}
+    .select{padding:10px 12px; border-radius:10px; border:1px solid #e5e7eb; background:#fff; font-weight:600}
+
+    .focusWrap{display:grid; place-items:center; padding:14px}
+    .avatarWrap{position:relative; width:min(520px, 90vw); aspect-ratio:1/1; display:grid; place-items:center; background:linear-gradient(180deg,#f8fafc,#ffffff); border-radius:16px; border:1px solid #e5e7eb}
+    .avatar{width:85%; aspect-ratio:1/1; position:relative;}
+    .listen-ring{position:absolute; inset:6%; border-radius:50%; border:3px solid #bae6fd; opacity:0;}
+    .listening .listen-ring{animation:pulse 1.4s infinite; opacity:1}
+    @keyframes pulse{0%{transform:scale(.9); opacity:.2} 50%{transform:scale(1.05); opacity:1} 100%{transform:scale(1.2); opacity:0}}
+    svg{width:100%; height:100%}
+    .float{animation:float 5s ease-in-out infinite}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+    .blink>ellipse{transform-origin:50% 45%; animation:blink 6s infinite}
+    @keyframes blink{0%,47%,49%,100%{transform:scaleY(1)}48%{transform:scaleY(.02)}}
+    .speaking .mouth-closed{opacity:0}
+    .speaking .mouth-open{opacity:1}
+    .mouth-open{opacity:0; transition:opacity .1s}
+    .ear-glow{filter: drop-shadow(0 0 6px #60a5fa)}
+    .imgRobot{display:none; width:100%; height:100%; object-fit:contain; border-radius:14px}
+
+    /* Chat (Nhật ký) */
+    .chat{display:none; grid-template-rows:1fr auto; height:calc(100vh - 170px)}
+    .chat.show{display:grid}
+    .chat-log{padding:12px; overflow:auto; display:flex; flex-direction:column; gap:10px; background:
+      radial-gradient(300px 120px at -10% -10%, #e0f2fe30, transparent 70%),
+      radial-gradient(260px 100px at 110% 110%, #dcfce740, transparent 70%);
+    }
+    .msg{max-width:84%; padding:12px 14px; border-radius:14px; box-shadow:0 6px 16px rgba(0,0,0,.06)}
+    .bot{align-self:flex-start; background:#ffffff; border:1px solid #e5e7eb}
+    .kid{align-self:flex-end; background:#eef2ff}
+    .meta{font-size:12px; color:#64748b; margin-bottom:6px}
+    .chat-input{display:flex; gap:10px; padding:10px; border-top:1px solid #e5e7eb; background:#f8fafc}
+    .chat-input input{flex:1; padding:12px; border-radius:12px; border:1px solid #e5e7eb}
+
+    .info{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-top:1px solid #e5e7eb; background:#fff}
+    .expected{font-size: clamp(18px, 2.6vw, 28px); font-weight:800; color:#0f172a;}
+    .expected small{display:block; color:#64748b; font-weight:600}
+    .stars{display:flex; gap:6px}
+    .stars i{width:22px; height:22px; background:#fde68a; border-radius:6px; display:inline-grid; place-items:center}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div class="logo">🤖</div> Kids English Talkbot — Focus Mode</div>
+    <div style="display:flex; align-items:center; gap:8px">
+      <div class="pill" id="cap">STT: <b>đang tắt</b></div>
+      <div class="pill" id="progress">Lượt bé: 0/0</div>
+    </div>
+  </header>
+
+  <section class="panel stage">
+    <div class="toolbar">
+      <div class="tabs">
+        <button id="tabLesson" class="tab active">📘 Bài học</button>
+        <button id="tabLog" class="tab">📝 Nhật ký</button>
+      </div>
+
+      <!-- Voice picker -->
+      <div style="display:flex; align-items:center; gap:6px; margin-left:8px;">
+        <label for="voiceSel" style="font-weight:700;">Giọng:</label>
+        <select id="voiceSel" class="select" title="Chọn giọng đọc">
+          <option value="auto">Tự động</option>
+          <option value="en-US|female">English US – Female</option>
+          <option value="en-US|male">English US – Male</option>
+          <option value="en-GB|female">English UK – Female</option>
+          <option value="en-GB|male">English UK – Male</option>
+        </select>
+      </div>
+
+      <div style="flex:1"></div>
+      <button id="micBtn" class="btn primary">🎤 Bật micro</button>
+      <button id="stopMicBtn" class="btn">⏹️ Dừng nghe</button>
+      <button id="startBtn" class="btn">▶️ Bắt đầu</button>
+    </div>
+
+    <!-- Focused robot -->
+    <div class="focusWrap" id="focusPane">
+      <div class="avatarWrap">
+        <div id="avatar" class="avatar float">
+          <div class="listen-ring"></div>
+          <svg class="svgRobot" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg" aria-label="Girl Robot">
+            <defs>
+              <linearGradient id="skin" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef2ff"/>
+              </linearGradient>
+              <linearGradient id="mint" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0" stop-color="#a7f3d0"/><stop offset="1" stop-color="#99f6e4"/>
+              </linearGradient>
+            </defs>
+            <g transform="translate(100,60)">
+              <rect x="0" y="0" rx="60" ry="60" width="300" height="220" fill="url(#skin)" stroke="#dbeafe" stroke-width="6"/>
+              <circle class="ear-glow" cx="-6" cy="110" r="36" fill="url(#mint)" stroke="#38bdf8" stroke-width="6"/>
+              <circle class="ear-glow" cx="306" cy="110" r="36" fill="url(#mint)" stroke="#38bdf8" stroke-width="6"/>
+              <g class="blink">
+                <ellipse cx="95" cy="95" rx="22" ry="26" fill="#111827"/>
+                <ellipse cx="205" cy="95" rx="22" ry="26" fill="#111827"/>
+              </g>
+              <path d="M250,150 q30,10 35,30" stroke="#94a3b8" stroke-width="8" fill="none"/>
+              <circle cx="289" cy="184" r="12" fill="#94a3b8"/>
+              <g>
+                <path class="mouth-closed" d="M115 158 q40 28 80 0" stroke="#ef4444" stroke-width="8" fill="none" stroke-linecap="round"/>
+                <ellipse class="mouth-open" cx="155" cy="162" rx="14" ry="10" fill="#ef4444"/>
+              </g>
+            </g>
+            <g transform="translate(150,280)">
+              <rect x="0" y="0" rx="40" ry="40" width="200" height="140" fill="url(#skin)" stroke="#dbeafe" stroke-width="6"/>
+              <circle cx="100" cy="70" r="30" fill="#fecaca" stroke="#fca5a5"/>
+            </g>
+            <g transform="translate(76,300)">
+              <rect x="0" y="0" rx="18" ry="18" width="56" height="110" fill="url(#mint)" stroke="#22d3ee" stroke-width="6"/>
+            </g>
+            <g transform="translate(368,300)">
+              <rect x="0" y="0" rx="18" ry="18" width="56" height="110" fill="url(#mint)" stroke="#22d3ee" stroke-width="6"/>
+            </g>
+            <ellipse cx="250" cy="450" rx="140" ry="24" fill="#e2e8f0"/>
+          </svg>
+          <img id="imgSwap" class="imgRobot" alt="your robot"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Journal / Chat -->
+    <div class="panel chat" id="chatPane">
+      <div id="log" class="chat-log"></div>
+      <div class="chat-input">
+        <input id="typeBox" placeholder="Gõ nếu micro không dùng được…"/>
+        <button id="sendBtn" class="btn">Gửi</button>
+      </div>
+    </div>
+
+    <div class="info">
+      <div class="expected">Say: <span id="sayText">—</span><small id="hintVN"></small></div>
+      <div class="stars" id="stars"></div>
+    </div>
+  </section>
+
+  <script>
+  const $=s=>document.querySelector(s);
+  const logEl=$('#log'), sayText=$('#sayText'), hintVN=$('#hintVN');
+  const micBtn=$('#micBtn'), stopMicBtn=$('#stopMicBtn'), startBtn=$('#startBtn');
+  const sendBtn=$('#sendBtn'), typeBox=$('#typeBox');
+  const voiceSel=$('#voiceSel');
+  const avatar=$('#avatar'), stars=$('#stars'), progress=$('#progress'), cap=$('#cap');
+  const imgSwap=$('#imgSwap');
+  const tabLesson=$('#tabLesson'), tabLog=$('#tabLog');
+  const chatPane=$('#chatPane'), focusPane=$('#focusPane');
+
+  // memory & helpers
+  let memory = JSON.parse(localStorage.getItem('talkbot_memory')||'{}');
+  const fmt = (text='') => text.replace(/\$\{([^}]+)\}/g, (_,k)=>{
+    if(k.includes('||')){
+      const [left,right]=k.split('||');
+      const key=left.trim();
+      const fallback=right.trim().replace(/^'|'$/g,'').replace(/^\"|\"$/g,'');
+      return (memory[key]||'').trim() || fallback || '';
+    }
+    return (memory[k]||'');
+  });
+  function addMsg(role, text){
+    const d=document.createElement('div'); d.className='msg '+(role==='kid'?'kid':'bot');
+    const m=document.createElement('div'); m.className='meta'; m.textContent = role==='kid'? 'Kid':'Robot';
+    const b=document.createElement('div'); b.textContent=text; d.append(m,b); logEl.append(d); logEl.scrollTop=logEl.scrollHeight;
+  }
+
+  // ---------- Voice handling ----------
+  let allVoices = [];
+  function genderGuess(name){
+    const n = (name||'').toLowerCase();
+    if(n.includes('female') || n.includes('zira') || n.includes('susan') || n.includes('amy')) return 'female';
+    if(n.includes('male') || n.includes('david') || n.includes('george') || n.includes('brian')) return 'male';
+    // Google voices often omit gender; fallback by common pairs:
+    if(n.includes('google uk english female')) return 'female';
+    if(n.includes('google uk english male')) return 'male';
+    return 'unknown';
+  }
+  function refreshVoices(){
+    allVoices = speechSynthesis.getVoices();
+    // auto-restore selection
+    const saved = localStorage.getItem('voice_pref') || 'auto';
+    voiceSel.value = saved;
+  }
+  if('speechSynthesis' in window){
+    speechSynthesis.onvoiceschanged = refreshVoices;
+    refreshVoices();
+  }
+
+  function pickVoiceByPref(pref){
+    // pref format: "en-US|female" / "en-GB|male" / "auto"
+    if(!allVoices || allVoices.length===0) return null;
+    if(!pref || pref==='auto') return allVoices.find(v=>v.default) || allVoices[0];
+
+    const [langPref, genderPref] = pref.split('|');
+    // 1) strict match lang + gender
+    let cands = allVoices.filter(v => v.lang && v.lang.startsWith(langPref));
+    if(genderPref){
+      const g = genderPref.toLowerCase();
+      const exact = cands.find(v => genderGuess(v.name)===g);
+      if(exact) return exact;
+    }
+    // 2) fallback: any voice in language
+    if(cands[0]) return cands[0];
+    // 3) fallback: default or first
+    return allVoices.find(v=>v.default) || allVoices[0];
+  }
+
+  // ----------- TTS with mouth -------------
+  let talkTimer=null, mouthOpen=false;
+  function startMouth(){ stopMouth(); talkTimer=setInterval(()=>{ mouthOpen=!mouthOpen; avatar.classList.toggle('speaking', mouthOpen); },140); }
+  function stopMouth(){ if(talkTimer){ clearInterval(talkTimer); talkTimer=null } avatar.classList.remove('speaking'); }
+  function speakOnce(text, lang='en-US', rate=1){
+    return new Promise(resolve=>{
+      if(!('speechSynthesis' in window)){ resolve(); return; }
+      const u=new SpeechSynthesisUtterance(text); 
+      u.lang=lang; 
+      u.rate=rate;
+
+      // apply selected voice
+      const pref = voiceSel.value || 'auto';
+      const v = pickVoiceByPref(pref);
+      if(v){ u.voice = v; u.lang = v.lang || u.lang; }
+
+      u.onstart=()=> startMouth();
+      u.onend=()=>{ stopMouth(); resolve(); };
+      try{ speechSynthesis.cancel(); }catch(_){}
+      speechSynthesis.speak(u);
+    });
+  }
+
+  // ----------- SR -----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec=null; let listening=false;
+  function initRec(){
+    if(!SR){ cap.innerHTML='STT: <b>không hỗ trợ</b>'; micBtn.disabled=true; stopMicBtn.disabled=true; return; }
+    rec=new SR(); rec.interimResults=false; rec.maxAlternatives=1; rec.lang='en-US';
+    rec.onstart=()=>{ listening=true; avatar.classList.add('listening'); cap.innerHTML='STT: <b>đang nghe…</b>'; };
+    rec.onend=()=>{ listening=false; avatar.classList.remove('listening'); cap.innerHTML='STT: <b>đã dừng</b>'; };
+    rec.onerror=(e)=>{ cap.innerHTML='STT lỗi: <b>'+ (e.error||'') +'</b>'; };
+    rec.onresult=(e)=>{ const txt=Array.from(e.results).map(r=>r[0].transcript).join(' '); if(txt.trim()) handleKidInput(txt.trim()); };
+  }
+  initRec();
+
+  // ----------- Script -----------
+  const SCRIPT = {
+    title: "Greetings – Roleplay", lang: "en-US",
+    dialog: [
+      { who:"bot", say:"Hello!" },
+      { who:"kid", model:"Hello!" },
+      { who:"bot", say:"What's your name?" },
+      { who:"kid", model:"My name is Ben.", set:{name:"Ben"} },
+      { who:"bot", say:"Nice to meet you, ${name||'friend'}!" },
+      { who:"bot", say:"How are you?" },
+      { who:"kid", model:"I'm fine, thank you." },
+      { who:"bot", say:"Let's count to five." },
+      { who:"kid", model:"one, two, three, four, five" },
+      { who:"bot", say:"Goodbye!" },
+      { who:"kid", model:"Goodbye!" },
+      { who:"bot", say:"Bye ${name||'friend'}! See you next time!" }
+    ]
+  };
+
+  let dialog = SCRIPT.dialog.slice();
+  let lessonLang = SCRIPT.lang || 'en-US';
+  let turnIndex=0, totalKidTurns=dialog.filter(t=>t.who==='kid').length, doneKidTurns=0;
+  function updateStars(){ 
+    stars.innerHTML=''; 
+    for(let i=0;i<totalKidTurns;i++){ const el=document.createElement('i'); el.textContent= i<doneKidTurns? '⭐':'☆'; stars.appendChild(el) }
+    progress.textContent = `Lượt bé: ${doneKidTurns}/${totalKidTurns}`;
+  }
+
+  async function runDialogUntilKidAndAutoListen(){
+    while(true){
+      const t = dialog[turnIndex];
+      if(!t){ addMsg('bot','Hết bài rồi!'); return; }
+      if(t.who==='bot'){
+        const line = fmt(t.say||'');
+        addMsg('bot', line);
+        await speakOnce(line, lessonLang, 1);
+        turnIndex++;
+      } else {
+        sayText.textContent = t.model || '—';
+        hintVN.textContent = t.vn || '';
+        updateStars();
+        try{ rec.start(); }catch(_){}
+        return;
+      }
+    }
+  }
+
+  function handleKidInput(text){
+    addMsg('kid', text);
+    const t = dialog[turnIndex];
+    if(!t || t.who!=='kid'){ addMsg('bot','(Chưa tới lượt bé)'); return; }
+    if(t.set){ Object.assign(memory, t.set); localStorage.setItem('talkbot_memory', JSON.stringify(memory)); }
+    doneKidTurns++; updateStars();
+    turnIndex++;
+    runDialogUntilKidAndAutoListen();
+  }
+
+  // ----------- Tabs -----------
+  function showLesson(){
+    tabLesson.classList.add('active'); tabLog.classList.remove('active');
+    focusPane.style.display='grid'; chatPane.classList.remove('show');
+  }
+  function showLog(){
+    tabLesson.classList.remove('active'); tabLog.classList.add('active');
+    focusPane.style.display='none'; chatPane.classList.add('show');
+  }
+  tabLesson.onclick=showLesson; tabLog.onclick=showLog;
+
+  // ----------- Controls -----------
+  micBtn.onclick=()=>{ if(!rec) return; try{ rec.start(); }catch(_){} };
+  stopMicBtn.onclick=()=>{ if(rec) try{ rec.stop(); }catch(_){} };
+  startBtn.onclick=()=>{ runDialogUntilKidAndAutoListen(); };
+  sendBtn.onclick=()=>{ const t=typeBox.value.trim(); if(!t) return; typeBox.value=''; handleKidInput(t) };
+  typeBox.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); sendBtn.click() } });
+
+  // Persist voice preference
+  voiceSel.addEventListener('change', ()=>{
+    localStorage.setItem('voice_pref', voiceSel.value || 'auto');
+  });
+  // Restore voice preference
+  const savedPref = localStorage.getItem('voice_pref');
+  if(savedPref){ voiceSel.value = savedPref; }
+
+  // Boot
+  addMsg('bot','Bấm ▶️ Bắt đầu. Robot sẽ nói xong tự chuyển micro cho bé; bé nói xong (đúng/không đúng đều được), robot tiếp tục. Dùng menu “Giọng” để chọn: US/UK, Nam/Nữ.');
+  sayText.textContent='—';
+  updateStars();
+  </script>
+</body>
+</html>

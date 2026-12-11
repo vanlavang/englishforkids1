@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eaf5ff">
+  <title>What Can You See? | Transport Talk</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #173451;
+      --muted: #69809a;
+      --blue: #2478e5;
+      --blue-dark: #155db9;
+      --sky: #eaf5ff;
+      --gold: #ffc84e;
+      --green: #20a66b;
+      --line: #dce9f7;
+      --shadow: 0 16px 44px #17345118;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      color: var(--ink);
+      font-family: "UTM Avo", "Trebuchet MS", system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: radial-gradient(ellipse at 8% 0%, #fff6d9 0, transparent 28rem),
+                  radial-gradient(ellipse at 96% 10%, #d9f1ff 0, transparent 30rem), #f4f8fe;
+    }
+    button { font: inherit; }
+    .app { width: min(1320px, calc(100% - 36px)); margin: 0 auto; padding: 20px 0 24px; flex: 1; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:20px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-mark { display:grid; place-items:center; width:48px; height:48px; border-radius:16px; background:#fff; box-shadow:0 6px 18px #27487518; font-size:26px; }
+    .brand-name { font-size:12px; font-weight:1000; letter-spacing:.12em; text-transform:uppercase; color:var(--blue); }
+    h1 { margin:3px 0 0; font-size:clamp(25px,3vw,36px); line-height:1.05; letter-spacing:-.04em; }
+    .top-actions { display:flex; align-items:center; gap:9px; }
+    .sound-button { display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); font-weight:900; cursor:pointer; }
+    .sound-button:hover { border-color:#b6d2f5; }
+    .sound-button[aria-pressed="false"] { color:#718198; background:#f6f8fb; }
+    .lesson-note { padding:10px 13px; border-radius:999px; background:#fff2cc; color:#765318; font-size:12px; font-weight:900; white-space:nowrap; }
+    .teacher-tip { display:flex; align-items:center; gap:10px; margin:0 0 16px; padding:12px 15px; border:1px solid #f2dfa8; border-radius:14px; background:#fff9e9; color:#72521a; font-size:13px; line-height:1.45; }
+    .teacher-tip strong { white-space:nowrap; }
+    .layout { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(300px,.8fr); gap:18px; align-items:stretch; }
+    .panel { min-width:0; border:1px solid #e5edf7; border-radius:22px; background:#fff; box-shadow:var(--shadow); }
+    .video-panel { padding:16px; }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:1px 2px 13px; }
+    .panel-title { display:flex; align-items:center; gap:9px; font-size:14px; font-weight:1000; }
+    .live-dot { width:9px; height:9px; flex:0 0 auto; border-radius:50%; background:#27b777; box-shadow:0 0 0 4px #27b77720; }
+    .phase-label { padding:7px 11px; border-radius:999px; background:#eaf4ff; color:#2764ad; font-size:11px; font-weight:900; }
+    .video-wrap { position:relative; overflow:hidden; aspect-ratio:16 / 9; border-radius:16px; background:#132b43; }
+    video { display:block; width:100%; height:100%; object-fit:contain; background:#132b43; }
+    .video-overlay { position:absolute; inset:0; display:grid; place-items:center; padding:18px; pointer-events:none; }
+    .video-message { max-width:80%; padding:10px 16px; border:2px solid #ffffffd9; border-radius:15px; background:#ffffffed; color:#173451; text-align:center; font-weight:1000; font-size:clamp(16px,2vw,24px); box-shadow:0 8px 24px #112b4650; }
+    .video-message[hidden] { display:none; }
+    .video-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:42px; padding:10px 2px 0; color:var(--muted); font-size:12px; font-weight:800; }
+    .video-foot .keyboard-hint { text-align:right; }
+    .prompt-panel { display:flex; flex-direction:column; padding:19px; }
+    .prompt-top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:5px; }
+    .prompt-kicker { color:var(--blue); font-size:11px; font-weight:1000; letter-spacing:.09em; text-transform:uppercase; }
+    .counter { color:var(--muted); font-size:12px; font-weight:900; white-space:nowrap; }
+    .progress-track { height:7px; margin:9px 0 13px; overflow:hidden; border-radius:9px; background:#edf2f8; }
+    .progress-fill { width:10%; height:100%; border-radius:inherit; background:linear-gradient(90deg,#39b77d,#9bd968); transition:width .25s ease; }
+    .question { margin:0 0 5px; font-size:clamp(23px,2.7vw,34px); line-height:1.1; letter-spacing:-.04em; }
+    .prompt-copy { min-height:38px; margin:0 0 12px; color:var(--muted); font-size:13px; line-height:1.45; }
+    .hint-card { display:flex; flex:1; min-height:200px; align-items:center; justify-content:center; overflow:hidden; padding:8px; border:2px dashed #dce9f7; border-radius:17px; background:linear-gradient(145deg,#f7fbff,#fffdf7); }
+    .hint-image { display:block; width:100%; height:100%; max-height:310px; object-fit:contain; }
+    .answer-text { padding:22px 12px; color:#245b8d; text-align:center; font-size:clamp(19px,2.1vw,26px); font-weight:1000; line-height:1.35; }
+    .answer-text[hidden] { display:none; }
+    .button-row { display:grid; grid-template-columns:auto 1fr; gap:9px; margin-top:14px; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:50px; padding:12px 16px; border:0; border-radius:14px; font-weight:1000; cursor:pointer; transition:transform .14s,background .14s,box-shadow .14s; }
+    .btn:hover { transform:translateY(-1px); }
+    .btn:active { transform:translateY(0); }
+    .btn:focus-visible, .sound-button:focus-visible, .home-link:focus-visible { outline:3px solid #f3b931; outline-offset:3px; }
+    .btn.primary { color:#fff; background:var(--blue); box-shadow:0 7px 17px #2478e538; }
+    .btn.primary:hover { background:var(--blue-dark); }
+    .btn.secondary { color:#355775; background:#eef4fa; }
+    .btn.secondary:hover { background:#e3edf7; }
+    .btn:disabled { opacity:.55; cursor:default; transform:none; }
+    .tiny-instructions { margin:11px 0 0; color:#8493a6; text-align:center; font-size:11px; line-height:1.4; }
+    .error-message { display:none; margin:10px 0 0; padding:9px 11px; border-radius:10px; background:#fff0ed; color:#a64436; font-size:12px; line-height:1.4; }
+    .error-message.show { display:block; }
+    .footer { display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; min-height:60px; padding:9px max(18px,calc((100% - 1320px)/2)); border-top:1px solid #dfe9f4; background:#ffffffeb; }
+    .footer-note { color:#8796a8; font-size:11px; }
+    .home-link { display:inline-flex; align-items:center; justify-content:center; padding:10px 16px; border:1px solid #b42320; border-radius:10px; background:#e53935; color:#fff; font-weight:1000; text-decoration:none; box-shadow:0 3px 9px #b4232030; }
+    .home-link:hover { background:#c92d29; }
+    @media(max-width:850px) {
+      .layout { grid-template-columns:1fr; }
+      .prompt-panel { min-height:0; }
+      .hint-card { min-height:250px; }
+      .hint-image { max-height:340px; }
+    }
+    @media(max-width:560px) {
+      .app { width:calc(100% - 20px); padding:13px 0 18px; }
+      .topbar { align-items:flex-start; }
+      .brand-mark { width:41px; height:41px; border-radius:13px; font-size:22px; }
+      .top-actions { align-items:flex-end; flex-direction:column; gap:6px; }
+      .lesson-note { display:none; }
+      .sound-button { padding:8px 10px; font-size:12px; }
+      .teacher-tip { align-items:flex-start; font-size:12px; }
+      .teacher-tip strong { white-space:normal; }
+      .video-panel { padding:10px; border-radius:17px; }
+      .panel-title { font-size:12px; }
+      .video-foot { align-items:flex-start; flex-direction:column; font-size:11px; }
+      .video-foot .keyboard-hint { text-align:left; }
+      .prompt-panel { padding:15px; }
+      .hint-card { min-height:215px; }
+      .button-row { grid-template-columns:1fr; }
+      .btn { min-height:48px; }
+      .footer { padding:8px 12px; }
+      .footer-note { max-width:65%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">🗣️</div>
+        <div><div class="brand-name">transport talk</div><h1>What can you see?</h1></div>
+      </div>
+      <div class="top-actions">
+        <span class="lesson-note">👀 look · 💬 say · ▶ watch</span>
+        <button class="sound-button" id="soundButton" type="button" aria-pressed="true" title="Toggle sound in the answer videos">🔊 Clip sound: ON</button>
+      </div>
+    </header>
+
+    <div class="teacher-tip"><strong>Teacher:</strong><span>Show the picture and ask “What can you see?” Press <b>NEXT</b> on the presenter remote to play the matching video.</span></div>
+
+    <section class="layout" aria-label="What can you see transport activity">
+      <section class="panel video-panel" aria-label="Video">
+        <div class="panel-head">
+          <div class="panel-title"><span class="live-dot" aria-hidden="true"></span><span id="videoTitle">Idle video</span></div>
+          <span class="phase-label" id="phaseLabel">LOOK AT THE PICTURE</span>
+        </div>
+        <div class="video-wrap">
+          <video id="lessonVideo" autoplay muted loop playsinline preload="auto" aria-label="Transport video"></video>
+          <div class="video-overlay"><div class="video-message" id="videoMessage" hidden></div></div>
+        </div>
+        <div class="video-foot"><span id="videoStatus" aria-live="polite">A picture clue is ready.</span><span class="keyboard-hint">Presenter remote: NEXT / Page Down / → / Space</span></div>
+        <div class="error-message" id="videoError" role="status"></div>
+      </section>
+
+      <section class="panel prompt-panel" aria-label="Picture clue">
+        <div class="prompt-top"><span class="prompt-kicker">Picture clue</span><span class="counter" id="counter">01 / 10</span></div>
+        <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+        <h2 class="question" id="question">What can you see?</h2>
+        <p class="prompt-copy" id="promptCopy">Look carefully. Think of the transport. Keep the word a secret!</p>
+        <div class="hint-card">
+          <img class="hint-image" id="hintImage" src="" alt="Picture clue for the transport word">
+          <div class="answer-text" id="answerText" hidden></div>
+        </div>
+        <div class="button-row">
+          <button class="btn secondary" id="previousButton" type="button" title="Go to the previous picture">◀ Previous</button>
+          <button class="btn primary" id="nextButton" type="button">▶ NEXT · SHOW VIDEO</button>
+        </div>
+        <button class="btn secondary" id="replayButton" type="button" hidden style="width:100%;margin-top:9px">↻ Replay video</button>
+        <p class="tiny-instructions" id="keyHint">Press NEXT when the children are ready to check their answer.</p>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span class="footer-note">Use the presenter’s NEXT button or the keyboard arrow to move through the activity.</span>
+    <a class="home-link" href="../INDEX.html" title="Return to INDEX.html" aria-label="HOME - return to INDEX.html">HOME</a>
+  </footer>
+
+  <script>
+    (() => {
+      const transports = [
+        { word: "bicycle", image: "bicycle.png", video: "I can see a bicycle.mp4" },
+        { word: "boat", image: "boat.png", video: "I can see a boat.mp4" },
+        { word: "bus", image: "bus.png", video: "I can see a bus.mp4" },
+        { word: "car", image: "car.png", video: "I can see a car.mp4" },
+        { word: "motorbike", image: "motorbike.png", video: "I can see a motorbike.mp4" },
+        { word: "plane", image: "plane.png", video: "I can see a plane.mp4" },
+        { word: "police car", image: "police car.png", video: "I can see a police car.mp4" },
+        { word: "ship", image: "ship.png", video: "I can see a ship.mp4" },
+        { word: "train", image: "train.png", video: "I can see a train.mp4" },
+        { word: "truck", image: "truck.png", video: "I can see a truck.mp4" }
+      ];
+      const video = document.getElementById("lessonVideo");
+      const hintImage = document.getElementById("hintImage");
+      const answerText = document.getElementById("answerText");
+      const counter = document.getElementById("counter");
+      const progressFill = document.getElementById("progressFill");
+      const question = document.getElementById("question");
+      const promptCopy = document.getElementById("promptCopy");
+      const videoTitle = document.getElementById("videoTitle");
+      const phaseLabel = document.getElementById("phaseLabel");
+      const videoStatus = document.getElementById("videoStatus");
+      const videoMessage = document.getElementById("videoMessage");
+      const videoError = document.getElementById("videoError");
+      const nextButton = document.getElementById("nextButton");
+      const previousButton = document.getElementById("previousButton");
+      const replayButton = document.getElementById("replayButton");
+      const soundButton = document.getElementById("soundButton");
+      let current = 0;
+      let phase = "prompt";
+      let soundEnabled = true;
+      const assetUrl = (folder, file) => `../${folder}/${file.split("/").map(encodeURIComponent).join("/")}`;
+      const idleUrl = assetUrl("videos/chatpot", "idle.mp4");
+
+      function setError(message = "") {
+        videoError.textContent = message;
+        videoError.classList.toggle("show", Boolean(message));
+      }
+
+      function updateCounter() {
+        counter.textContent = `${String(current + 1).padStart(2, "0")} / ${String(transports.length).padStart(2, "0")}`;
+        progressFill.style.width = `${((current + 1) / transports.length) * 100}%`;
+        previousButton.disabled = current === 0 && phase === "prompt";
+      }
+
+      function setVideoSource(src, { loop = false, muted = false, restart = true } = {}) {
+        video.loop = loop;
+        video.muted = muted;
+        if (video.getAttribute("src") !== src) {
+          video.pause();
+          video.src = src;
+          video.load();
+        } else if (restart) {
+          video.currentTime = 0;
+        }
+        setError("");
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {
+            if (phase === "prompt" || phase === "review") {
+              videoStatus.textContent = "Press NEXT to begin the activity.";
+            } else {
+              setError("The video did not start. Press NEXT to try again.");
+            }
+          });
+        }
+      }
+
+      function showPrompt() {
+        phase = "prompt";
+        const item = transports[current];
+        hintImage.hidden = false;
+        answerText.hidden = true;
+        hintImage.src = assetUrl("images", item.image);
+        hintImage.alt = `Picture clue ${current + 1} of ${transports.length}`;
+        question.textContent = "What can you see?";
+        promptCopy.textContent = "Look carefully. Think of the transport. Keep the word a secret!";
+        videoTitle.textContent = "Idle video";
+        phaseLabel.textContent = "LOOK AT THE PICTURE";
+        videoStatus.textContent = "A picture clue is ready.";
+        videoMessage.hidden = true;
+        nextButton.innerHTML = "▶ NEXT · SHOW VIDEO";
+        replayButton.hidden = true;
+        document.getElementById("keyHint").textContent = "Press NEXT when the children are ready to check their answer.";
+        updateCounter();
+        setVideoSource(idleUrl, { loop: true, muted: true, restart: false });
+      }
+
+      function showAnswer() {
+        phase = "answer";
+        const item = transports[current];
+        videoTitle.textContent = "Watch and listen";
+        phaseLabel.textContent = "ANSWER VIDEO";
+        videoStatus.textContent = "Listen to the sentence and watch the transport.";
+        videoMessage.hidden = true;
+        nextButton.innerHTML = "▶ NEXT PICTURE";
+        replayButton.hidden = true;
+        document.getElementById("keyHint").textContent = "After the clip, press NEXT for the next picture. Press REPLAY to hear it again.";
+        setVideoSource(assetUrl("videos/chatpot", item.video), { loop: false, muted: !soundEnabled, restart: true });
+      }
+
+      function showReview() {
+        phase = "review";
+        const item = transports[current];
+        videoTitle.textContent = "Your turn to say it";
+        phaseLabel.textContent = "SAY THE SENTENCE";
+        videoStatus.textContent = "Say the sentence together, then go to the next picture.";
+        promptCopy.textContent = "Now say the whole sentence aloud:";
+        answerText.textContent = `I can see a ${item.word}.`;
+        answerText.hidden = false;
+        hintImage.hidden = true;
+        question.textContent = "I can see…";
+        nextButton.innerHTML = "▶ NEXT PICTURE";
+        replayButton.hidden = false;
+        document.getElementById("keyHint").textContent = "Say it together, then press NEXT for another picture.";
+        updateCounter();
+        setVideoSource(idleUrl, { loop: true, muted: true, restart: false });
+      }
+
+      function next() {
+        if (phase === "prompt") {
+          showAnswer();
+          return;
+        }
+        current = (current + 1) % transports.length;
+        showPrompt();
+      }
+
+      function previous() {
+        current = (current - 1 + transports.length) % transports.length;
+        showPrompt();
+      }
+
+      function replay() {
+        showAnswer();
+      }
+
+      nextButton.addEventListener("click", next);
+      previousButton.addEventListener("click", previous);
+      replayButton.addEventListener("click", replay);
+      soundButton.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        soundButton.setAttribute("aria-pressed", String(soundEnabled));
+        soundButton.textContent = soundEnabled ? "🔊 Clip sound: ON" : "🔇 Clip sound: OFF";
+        if (phase === "answer") video.muted = !soundEnabled;
+      });
+      video.addEventListener("ended", () => {
+        if (phase === "answer") showReview();
+      });
+      video.addEventListener("error", () => {
+        const path = phase === "prompt" || phase === "review" ? "videos/chatpot/idle.mp4" : `videos/chatpot/${transports[current].video}`;
+        setError(`Could not load ${path}. Check that the video file is in the videos/chatpot folder.`);
+      });
+      document.addEventListener("keydown", (event) => {
+        const target = event.target;
+        if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+        const key = event.key;
+        const nativeButtonKey = [" ", "Spacebar", "Enter"].includes(key) || event.code === "Space";
+        if (nativeButtonKey && target && target.closest && target.closest("button, a")) return;
+        if (["PageDown", "ArrowRight", " ", "Spacebar", "Enter", "MediaTrackNext"].includes(key) || event.code === "Space") {
+          event.preventDefault();
+          next();
+        } else if (["PageUp", "ArrowLeft", "MediaTrackPrevious"].includes(key)) {
+          event.preventDefault();
+          previous();
+        }
+      });
+
+      showPrompt();
+    })();
+  </script>
+</body>
+</html>

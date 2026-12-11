@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CHATBOT</title>
+  <style>
+    :root{--bg:#fff;--ink:#111827;--muted:#6b7280;--stroke:#e5e7eb}
+    *{box-sizing:border-box}
+    body{
+      margin:0;background:var(--bg);color:var(--ink);
+      font-family: 'UTM Avo', system-ui,-apple-system,Segoe UI,Roboto,Arial,"Helvetica Neue",sans-serif;
+      min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+    }
+    .wrap{width:min(1100px,96vw);padding:12px;flex:1;display:flex;flex-direction:column;justify-content:center}
+
+    .header{
+      background:#ffffff;border:1px solid var(--stroke);border-radius:12px;
+      padding:8px 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;user-select:none;width:100%;
+    }
+    .hgroup{display:flex;align-items:center;gap:8px}
+    .hlabel{font-weight:700;font-size:13px}
+    input[type="range"]{width:80px}
+    .clock{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:800;font-size: 14px;}
+
+    .file-link, .btn-music {
+      text-decoration: none;
+      color: #3b82f6;
+      border: 1px solid #3b82f6;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: none;
+      transition: all 0.2s;
+    }
+    /* Thêm màu cho nút đang active */
+    .file-link.active, .file-link:hover, .btn-music.active {
+      background: #3b82f6; color: #fff;
+    }
+
+    .board{margin-top:12px;display:flex;flex-direction:column;gap:14px;align-items:center}
+    .stage{
+      position:relative;aspect-ratio:16/9;width:min(800px, 100%);
+      border-radius:14px;overflow:hidden;background:#ffffff;
+      border:1px solid var(--stroke);
+      display:flex;align-items:center;justify-content:center;
+    }
+    video#player{ width:100%;height:100%;object-fit:contain;background:#ffffff; }
+
+    .caption{
+      font-size:42px;font-weight:800;color:#d40000;text-align:center;
+      min-height:60px;padding:10px 0;user-select:none;
+    }
+
+    .footer {
+      width: 100%; padding: 10px; display: flex; justify-content: center; gap: 20px;
+      background: #f9fafb; border-top: 1px solid var(--stroke); position: sticky; bottom: 0;
+    }
+    .btn-nav {
+      padding: 10px 20px; font-size: 15px; font-weight: 700; border: none;
+      border-radius: 8px; cursor: pointer; color: white; min-width: 120px;
+    }
+    .btn-back { background-color: #6b7280; }
+    .btn-next { background-color: #d40000; }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <div class="header" id="header">
+      <div class="hgroup">
+        <a href="31-CHATBOT BOY.html" class="file-link active">BOY 1</a>
+        <a href="31-CHATBOT BOY 2.html" class="file-link">BOY 2</a>
+      </div>
+      <div class="hgroup">
+        <button id="btnMusic" class="btn-music">Music: OFF</button>
+      </div>
+      <div class="hgroup">
+        <span class="hlabel">Speed</span>
+        <input id="speed" type="range" min="0.5" max="2" value="1" step="0.1" />
+        <span id="speedVal">1.0×</span>
+      </div>
+      <div class="hgroup">
+        <span class="hlabel">Vol</span>
+        <input id="volume" type="range" min="0" max="1" value="1" step="0.01" />
+        <span id="volVal">100%</span>
+      </div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+
+    <div class="board">
+      <div class="stage" id="stage">
+        <video id="player" playsinline preload="auto">
+          <source id="source" src="videos/idle.mp4" type="video/mp4">
+        </video>
+      </div>
+      <div id="caption" class="caption"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn-nav btn-back" id="btnBack">BACK</button>
+    <button class="btn-nav btn-next" id="btnNext">NEXT</button>
+  </div>
+
+  <script>
+    const idleVideo = "videos/idle.mp4";
+    const bgMusicPath = "videos/background-music.mp3"; 
+    
+    const clips = [
+      { file: "videos/Do you like bananas 1.mp4", text: "Do you like bananas?" },
+      { file: "videos/Do you like ice cream 1.mp4", text: "Do you like ice cream?" },
+      { file: "videos/Do you like donuts 1.mp4", text: "Do you like donuts?" },
+      { file: "videos/Do you like juice 1.mp4", text: "Do you like juice?" },
+      { file: "videos/Do you like popcorn 1.mp4", text: "Do you like popcorn?" },
+      { file: "videos/Do you like pizza 1.mp4", text: "Do you like pizza?" },
+      { file: "videos/Do you like soup 1.mp4", text: "Do you like soup?" }
+    ];
+
+    let clipIndex = 0;
+    let mode = "idle";
+    let musicEnabled = false;
+
+    const player = document.getElementById("player");
+    const sourceEl = document.getElementById("source");
+    const caption = document.getElementById("caption");
+    const speed = document.getElementById("speed");
+    const speedVal = document.getElementById("speedVal");
+    const volume = document.getElementById("volume");
+    const volVal = document.getElementById("volVal");
+    const clockEl = document.getElementById("clock");
+    const btnMusic = document.getElementById("btnMusic");
+    const btnBack = document.getElementById("btnBack");
+    const btnNext = document.getElementById("btnNext");
+    const header = document.getElementById("header");
+
+    const bgMusic = new Audio(bgMusicPath);
+    bgMusic.loop = true;
+
+    function applyAV(){
+      player.playbackRate = parseFloat(speed.value);
+      speedVal.textContent = parseFloat(speed.value).toFixed(1) + "×";
+      player.volume = parseFloat(volume.value);
+      bgMusic.volume = parseFloat(volume.value) * 0.4;
+      volVal.textContent = Math.round(parseFloat(volume.value) * 100) + "%";
+    }
+
+    function playIdle(){
+      mode = "idle";
+      caption.innerHTML = "";
+      sourceEl.src = idleVideo;
+      player.loop = true;
+      player.load();
+      applyAV();
+      player.play().catch(()=>{});
+    }
+
+    function playClip(){
+      if (mode !== "idle") return; 
+      mode = "playing";
+      const item = clips[clipIndex];
+      sourceEl.src = item.file;
+      caption.innerHTML = item.text;
+      player.loop = false;
+      player.load();
+      applyAV();
+      player.play().catch(()=>{});
+      if (musicEnabled && bgMusic.paused) bgMusic.play().catch(()=>{});
+    }
+
+    player.addEventListener("ended", () => {
+      if (mode === "playing") {
+        playIdle();
+        clipIndex = (clipIndex + 1) % clips.length;
+      }
+    });
+
+    // CHẶN MENU CHUỘT PHẢI
+    document.addEventListener("contextmenu", (e) => {
+      if (!e.composedPath().includes(header) && !e.composedPath().includes(document.querySelector('.footer'))) {
+        e.preventDefault();
+      }
+    });
+
+    // CHUỘT TRÁI (NEXT) - CHUỘT PHẢI (BACK)
+    document.addEventListener("mousedown", (e) => {
+      if (e.composedPath().includes(header) || e.composedPath().includes(document.querySelector('.footer'))) return;
+      if (e.button === 0) playClip();
+      else if (e.button === 2) {
+        if (mode === "idle") {
+          clipIndex = (clipIndex - 1 + clips.length) % clips.length;
+          playClip();
+        }
+      }
+    });
+
+    // BÚT TRÌNH CHIẾU
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === "Enter") {
+        playClip();
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        if (mode === "idle") {
+          clipIndex = (clipIndex - 1 + clips.length) % clips.length;
+          playClip();
+        }
+      }
+    });
+
+    btnNext.addEventListener("click", playClip);
+    btnBack.addEventListener("click", () => {
+      if (mode === "idle") {
+        clipIndex = (clipIndex - 1 + clips.length) % clips.length;
+        playClip();
+      }
+    });
+
+    btnMusic.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!musicEnabled) {
+        musicEnabled = true;
+        bgMusic.play().then(() => {
+          btnMusic.textContent = "Music: ON";
+          btnMusic.classList.add("active");
+        }).catch(()=>{});
+      } else {
+        musicEnabled = false;
+        bgMusic.pause();
+        btnMusic.textContent = "Music: OFF";
+        btnMusic.classList.remove("active");
+      }
+    });
+
+    speed.addEventListener("input", applyAV);
+    volume.addEventListener("input", applyAV);
+
+    function updateClock(){
+      const now = new Date();
+      const pad = n => String(n).padStart(2,"0");
+      clockEl.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+    updateClock();
+    setInterval(updateClock,1000);
+    playIdle();
+  </script>
+</body>
+</html>

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bé Học Tiếng Anh: Do you like...?</title>
+    <style>
+        :root {
+            --primary: #00bcd4;
+            --yes-color: #4caf50;
+            --no-color: #f44336;
+            --bg-color: #e0f7fa;
+            --panel-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+            /* Đảm bảo giao diện không bị lỗi trên các màn hình cảm ứng */
+            touch-action: manipulation; 
+        }
+
+        /* --- PHẦN HEADER & CONTROL --- */
+        .header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 95%;
+            max-width: 1400px;
+            margin: 15px 0;
+            padding: 10px 20px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+
+        .title {
+            color: #ff5722;
+            margin: 0;
+            font-size: clamp(20px, 4vh, 32px);
+            font-weight: 900;
+            text-transform: uppercase;
+            text-align: center;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: clamp(14px, 2.5vh, 20px);
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            color: white;
+        }
+
+        .btn:active { transform: translateY(2px); box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+        .btn-restart { background: #ff9800; }
+        .btn-music { background: var(--primary); }
+        .btn-replay { background: #2196f3; padding: 15px 30px; font-size: 24px; }
+        .btn-yes { background: var(--yes-color); padding: 15px 40px; font-size: 26px; }
+        .btn-no { background: var(--no-color); padding: 15px 40px; font-size: 26px; }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #f1f1f1;
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+
+        .counter-badge {
+            background: #9c27b0;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: clamp(16px, 2.5vh, 22px);
+            font-weight: bold;
+        }
+
+        /* --- PHẦN LƯỚI TRÒ CHƠI --- */
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(2, minmax(0, 1fr));
+            gap: 3vh 3vw;
+            width: 95%;
+            max-width: 1200px;
+            flex: 1;
+            min-height: 0;
+            margin-bottom: 30vh; /* Chừa thêm chỗ để panel không che hàng thẻ dưới */
+            padding: 10px;
+        }
+
+        .card {
+            min-height: 0;
+            background: white;
+            border: 6px solid #b2ebf2;
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+            border-color: #4dd0e1;
+        }
+
+        /* Hiệu ứng khi thẻ được chọn */
+        .card.active {
+            transform: scale(1.1);
+            border-color: #ffc107;
+            box-shadow: 0 10px 30px rgba(255, 193, 7, 0.5);
+            z-index: 10;
+        }
+
+        .card img {
+            width: 75%;
+            height: 75%;
+            object-fit: contain;
+            pointer-events: none; /* Tránh cản trở sự kiện click */
+        }
+
+        /* Giao diện dự phòng (Emoji) khi không có ảnh */
+        .emoji-fallback {
+            font-size: clamp(60px, 12vh, 120px);
+            display: none; /* Ẩn mặc định, chỉ hiện khi ảnh lỗi */
+            pointer-events: none;
+        }
+
+        /* Huy hiệu đánh dấu đã trả lời */
+        .answered-mark {
+            position: absolute;
+            top: -15px;
+            right: -15px;
+            background: #4caf50;
+            color: white;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            font-weight: bold;
+            border: 4px solid white;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+        }
+
+        .card.answered .answered-mark {
+            display: flex;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .card.answered-no .answered-mark {
+            background: #f44336;
+            color: white;
+            border-color: white;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- BẢNG ĐIỀU KHIỂN TRẢ LỜI (BOTTOM PANEL) --- */
+        .action-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: var(--panel-bg);
+            padding: 20px 0 30px 0;
+            box-shadow: 0 -10px 25px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            z-index: 100;
+        }
+
+        .action-panel.show {
+            transform: translateY(0);
+        }
+
+        .action-question {
+            font-size: clamp(24px, 4vh, 36px);
+            font-weight: 900;
+            color: #333;
+            margin: 0;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        /* --- Responsive cho độ phân giải nhỏ hơn (ví dụ 1366x768) --- */
+        @media (max-width: 1400px) {
+            .game-board { gap: 2vh 2vw; }
+            .card { border-width: 4px; }
+            .btn { padding: 8px 15px; }
+            .action-panel { padding: 15px 0 20px 0; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- THANH CÔNG CỤ TRÊN CÙNG -->
+    <div class="header-bar">
+        <div class="controls">
+            <button class="btn btn-restart" onclick="initGame()">🔄 Chơi lại</button>
+            <button class="btn btn-music" id="musicBtn" onclick="toggleMusic()">🔇 Nhạc: Tắt</button>
+            <div class="volume-control">
+                <span style="font-size: 20px;">🔊</span>
+                <input type="range" id="volSlider" min="0" max="1" step="0.1" value="0.5" onchange="changeVolume()">
+            </div>
+        </div>
+        <h1 class="title">WHAT DO YOU LIKE?</h1>
+        <div class="counter-badge" id="counterDisplay">Đã trả lời: 0/8</div>
+    </div>
+
+    <!-- KHU VỰC TRÒ CHƠI CHÍNH -->
+    <div class="game-board" id="gameBoard">
+        <!-- Các thẻ món ăn sẽ được tạo tự động bằng JavaScript -->
+    </div>
+
+    <!-- BẢNG TƯƠNG TÁC (Ẩn khi chưa chọn món) -->
+    <div class="action-panel" id="actionPanel">
+        <h2 class="action-question" id="questionText">Do you like...?</h2>
+        <div class="action-buttons">
+            <button class="btn btn-yes" onclick="answer('yes')">👍 YES, I do</button>
+            <button class="btn btn-replay" onclick="replayQuestion()">🔊 Nghe lại</button>
+            <button class="btn btn-no" onclick="answer('no')">👎 NO, I don't</button>
+        </div>
+    </div>
+
+    <!-- NHẠC NỀN -->
+    <!-- Không tự động phát nhạc, có pre-load để sẵn sàng -->
+    <audio id="bgMusic" loop preload="auto">
+        <source src="sounds/funny kids.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // Dữ liệu món ăn (Dùng đường dẫn ảnh thật, fallback sang emoji nếu không tải được ảnh)
+        const foodItems = [
+            { id: 'ice_cream', name: 'ice cream', img: 'images/ice cream.png', emoji: '🍦', questionAudio: 'Do you like ice cream.mp3' },
+            { id: 'soup', name: 'soup', img: 'images/soup.png', emoji: '🥣', questionAudio: 'Do you like soup.mp3' },
+            { id: 'pizza', name: 'pizza', img: 'images/pizza.png', emoji: '🍕', questionAudio: 'Do you like pizza.mp3' },
+            { id: 'bananas', name: 'bananas', img: 'images/bananas.png', emoji: '🍌', questionAudio: 'Do you like bananas.mp3' },
+            { id: 'popcorn', name: 'popcorn', img: 'images/popcorn.png', emoji: '🍿', questionAudio: 'Do you like popcorn.mp3' },
+            { id: 'donut', name: 'donut', img: 'images/donut.png', emoji: '🍩', questionAudio: 'do_you_like_donut.mp3' },
+            { id: 'apples', name: 'apples', img: 'images/apple.png', emoji: '🍎', questionAudio: 'Do you like apples.mp3' },
+            { id: 'guavas', name: 'guavas', img: 'images/guava.png', emoji: '🍈', questionAudio: 'Do you like guavas.mp3' }
+        ];
+
+        // Biến toàn cục quản lý trạng thái trò chơi
+        let answeredCount = 0;
+        let hasWon = false;
+        let activeItem = null;
+        const bgMusic = document.getElementById('bgMusic');
+        const actionPanel = document.getElementById('actionPanel');
+        const questionText = document.getElementById('questionText');
+        const gameBoard = document.getElementById('gameBoard');
+        let isMusicPlaying = false;
+
+        // ================= HÀM XỬ LÝ ÂM THANH & GIỌNG ĐỌC =================
+
+        // 1. Phát câu hỏi và câu trả lời từ các file MP3 có sẵn
+        let currentClip = null;
+        function playClip(fileName, onEnded) {
+            if (currentClip) {
+                currentClip.pause();
+                currentClip.currentTime = 0;
+            }
+
+            const clip = new Audio(`sounds/${encodeURIComponent(fileName)}`);
+            clip.volume = Number(document.getElementById('volSlider').value);
+            currentClip = clip;
+
+            let finished = false;
+            const finish = () => {
+                if (finished) return;
+                finished = true;
+                if (onEnded) onEnded();
+            };
+            clip.addEventListener('ended', finish, { once: true });
+            clip.play().catch(error => {
+                console.warn(`Không phát được audio: ${fileName}`, error);
+                finish();
+            });
+        }
+        // 2. Tạo âm thanh phản hồi thân thiện (Ping/Ding) dùng Web Audio API 
+        // -> Không cần file audio bên ngoài, đảm bảo chạy offline hoàn hảo!
+        function playFeedbackSound() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioContext();
+                const osc = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+                
+                osc.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                
+                osc.type = 'sine';
+                // Tạo một nốt chuông nhỏ nghe vui tai
+                osc.frequency.setValueAtTime(659.25, ctx.currentTime); // E5
+                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.1); // A5
+                
+                gainNode.gain.setValueAtTime(0, ctx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+                
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.5);
+            } catch (e) {
+                console.log("Trình duyệt không hỗ trợ Web Audio API tự động");
+            }
+        }
+
+        // 3. Quản lý nhạc nền
+        function toggleMusic() {
+            const btn = document.getElementById('musicBtn');
+            if (isMusicPlaying) {
+                bgMusic.pause();
+                btn.innerText = "🔇 Nhạc: Tắt";
+                btn.style.background = "var(--primary)";
+            } else {
+                // Xử lý Promise để tránh lỗi khi trình duyệt chặn autoplay
+                bgMusic.play().then(() => {
+                    btn.innerText = "🔊 Nhạc: Bật";
+                    btn.style.background = "#ff9800";
+                }).catch(error => {
+                    console.warn("Không tìm thấy file nhạc hoặc trình duyệt chặn tự phát.", error);
+                    alert("Không tìm thấy file nhạc nền. Trò chơi vẫn tiếp tục bình thường!");
+                });
+            }
+            isMusicPlaying = !isMusicPlaying;
+        }
+
+        function changeVolume() {
+            const vol = document.getElementById('volSlider').value;
+            bgMusic.volume = vol;
+            if (currentClip) currentClip.volume = vol;
+        }
+
+
+        // ================= HÀM LOGIC TRÒ CHƠI =================
+
+        // Khởi tạo trò chơi (Xóa bàn cũ, tạo lại bàn mới, reset biến)
+        function initGame() {
+            if (currentClip) {
+                currentClip.pause();
+                currentClip = null;
+            }
+            hasWon = false;
+            // Đóng bảng điều khiển nếu đang mở
+            actionPanel.classList.remove('show');
+            
+            // Reset biến
+            answeredCount = 0;
+            activeItem = null;
+            updateCounter();
+            
+            // Dọn dẹp DOM hiện tại
+            gameBoard.innerHTML = '';
+
+            // Xáo trộn mảng để mỗi lần chơi thứ tự xuất hiện khác nhau
+            const shuffledItems = [...foodItems].sort(() => Math.random() - 0.5);
+
+            // Tạo thẻ UI cho từng món ăn
+            shuffledItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.id = `card-${item.id}`;
+                card.dataset.name = item.name;
+                card.dataset.questionAudio = item.questionAudio;
+                
+                // Cấu trúc bên trong thẻ
+                card.innerHTML = `
+                    <div class="emoji-fallback">${item.emoji}</div>
+                    <img src="${item.img}" alt="${item.name}" 
+                         onerror="this.style.display='none'; this.previousElementSibling.style.display='block';">
+                    <div class="answered-mark">👍</div>
+                `;
+
+                // Sự kiện khi bé click vào món ăn
+                card.addEventListener('click', () => handleCardClick(card, item));
+                
+                gameBoard.appendChild(card);
+            });
+        }
+
+        // Khi người dùng bấm vào một thẻ
+        function handleCardClick(cardElement, itemData) {
+            // Xóa trạng thái active của các thẻ khác
+            document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+            
+            // Highlight thẻ hiện tại
+            cardElement.classList.add('active');
+            activeItem = cardElement; // Lưu lại thẻ đang tương tác
+
+            // Hiện bảng điều khiển lên
+            actionPanel.classList.add('show');
+            
+            // Cập nhật câu hỏi
+            const questionTextStr = `Do you like ${itemData.name}?`;
+            questionText.innerText = questionTextStr;
+
+            // Đọc câu hỏi
+            playClip(itemData.questionAudio);
+        }
+
+        // Khi người dùng bấm nút Nghe Lại
+        function replayQuestion() {
+            if (activeItem) {
+                playClip(activeItem.dataset.questionAudio);
+            }
+        }
+
+        // Khi người dùng bấm nút trả lời (YES hoặc NO)
+        function answer(type) {
+            if (!activeItem) return;
+
+            // 1. Phát audio phản hồi tương ứng
+            if (type === 'yes') {
+                playClip("yes I do.mp3", finishAnswer);
+            } else {
+                playClip("no I dont.mp3", finishAnswer);
+            }
+
+            activeItem.classList.toggle('answered-no', type === 'no');
+            activeItem.querySelector('.answered-mark').textContent = type === 'yes' ? '👍' : '👎';
+
+            // 2. Phát âm thanh phản hồi ting ting
+            setTimeout(playFeedbackSound, 200); 
+
+            // 3. Đánh dấu thẻ đã trả lời (nếu chưa đánh dấu)
+            if (!activeItem.classList.contains('answered')) {
+                activeItem.classList.add('answered');
+                answeredCount++;
+                updateCounter();
+            }
+
+            // 4. Ẩn bảng điều khiển để người chơi chọn món tiếp theo, 
+            // bỏ highlight thẻ
+            function finishAnswer() {
+                setTimeout(() => {
+                    actionPanel.classList.remove('show');
+                    if (activeItem) activeItem.classList.remove('active');
+                    activeItem = null;
+                    if (answeredCount === foodItems.length && !hasWon) {
+                        hasWon = true;
+                        playClip("win.mp3");
+                    }
+                }, 250);
+            }
+        }
+
+        // Cập nhật text số lượng đã trả lời
+        function updateCounter() {
+            document.getElementById('counterDisplay').innerText = `Đã trả lời: ${answeredCount}/${foodItems.length}`;
+            
+
+        }
+
+        // Khởi động game ngay khi load xong mã
+        initGame();
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>SPIN WHEEL 2 - FARM ANIMALS</title>
+  <style>
+    .header-nav { display: flex; gap: 10px; background: #f0f0f0; padding: 8px; border-radius: 12px; margin-bottom: 10px; }
+    .nav-link { text-decoration: none; padding: 8px 20px; border-radius: 8px; font-weight: 800; font-size: 14px; color: #666; transition: 0.3s; background: transparent; }
+    .nav-link.active { background: #fff; color: #1e88e5; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    #questionText { color: green; font-size: 35px; font-weight: 700; margin-bottom: 0px; }
+    .vocab-highlight { display: block; font-size: 70px; font-weight: 900; margin-top: 0px; animation: colorLoop 1.2s linear infinite; }
+    @keyframes colorLoop { 0% { color: red; } 25% { color: darkorange; } 50% { color: green; } 75% { color: blue; } 100% { color: pink; } }
+    .chip.clock { background: #fff; color: blue; font-size: 30px; font-weight: 900; font-family: 'Courier New', monospace; text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14; }
+    body{font-family:'UTM Avo',sans-serif;margin:0;background:#f0f0f0; overflow: hidden;}
+    .container{display:flex;flex-direction:row;justify-content:center;align-items:center;height:calc(100vh - 85px);gap:24px;padding:16px;box-sizing:border-box}
+    .left-column,.right-column{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+    canvas#wheel{background:#fff;border-radius:50%;box-shadow:0 10px 30px rgba(0,0,0,.12),inset 0 0 0 6px #2b2b2b; z-index: 10;}
+    #spinBtn{margin-top:20px;padding:12px 30px;font-size:18px;font-weight:700;border-radius:999px;border:none;color:#fff;background:linear-gradient(180deg,#1e88e5,#1565c0);cursor:pointer;box-shadow:0 8px 20px rgba(30,136,229,.35);transition:0.15s; z-index: 10;}
+    .right-column{background:#ffffffcc;border:1px solid #e0e0e0;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.08);padding:20px}
+    #choices{margin-top:15px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+    .choice{width:160px;min-height:160px;padding:8px;border-radius:14px;cursor:pointer;border:3px solid #90caf9;background:#fff;transition:0.18s; z-index: 10;}
+    .choice img{width:130px;height:130px;object-fit:contain;margin:0 auto;display:block}
+    .choice.correct{background:#c8e6c9;border-color:#2e7d32}
+    .choice.wrong{background:#ffcdd2;border-color:#c62828}
+    footer { position: fixed; bottom: 0; left: 0; right: 0; height: 55px; background: #fff; border-top: 2px solid #ddd; display: flex; align-items: center; justify-content: center; gap: 15px; padding: 0 20px; z-index: 1000; }
+    .btn-footer { border: none; padding: 8px 15px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 12px; }
+    #drawCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 500; pointer-events: none; }
+    #drawCanvas.active { pointer-events: auto; cursor: crosshair; }
+    #winPopup,#wrongPopup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;display:none}
+    #winPopup img,#wrongPopup img{width:300px}
+    .fade-out{opacity:0; pointer-events: none; transition: 0.5s;} .fade-in{opacity:1; transition: 0.5s;}
+  </style>
+</head>
+<body>
+
+<canvas id="drawCanvas"></canvas>
+
+<div class="container">
+  <div class="left-column">
+    <canvas id="wheel" width="500" height="500"></canvas>
+    <button id="spinBtn">🎯 Spin Wheel</button>
+  </div>
+
+  <div class="right-column fade-in" id="qaArea">
+    <nav class="header-nav">
+      <a href="06-SPIN WHEEL 1.html" class="nav-link">Level 01 (Text)</a>
+      <a href="06-SPIN WHEEL 2.html" class="nav-link active">Level 02 (Image)</a>
+    </nav>
+    <div id="question">🔍 What do you see?</div>
+    <div class="chip clock" id="clock">00:00</div>
+    <div id="choices"></div>
+  </div>
+</div>
+
+<div id="winPopup"><img src="images/win.gif"></div>
+<div id="wrongPopup"><img src="images/wrong.gif"></div>
+
+<footer>
+  <button id="musicBtn" class="btn-footer" style="background: #ff4757; color: #fff;">🎵 Music: OFF</button>
+  
+  <div class="ctrl-group">
+    <label style="font-size:12px; font-weight:bold; margin-left:10px;">VOL</label>
+    <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4" style="width:70px;">
+    <label style="font-size:12px; font-weight:bold; margin-left:10px;">SPD</label>
+    <input id="speedControl" type="range" min="0.5" max="2" step="0.1" value="1" style="width:70px;">
+  </div>
+
+  <div class="pen-tools" style="display:flex; gap:5px; margin-left:10px;">
+    <button id="penToggle" class="btn-footer" style="background:#eee;">PEN: OFF</button>
+    <button id="penClear" class="btn-footer" style="background:#2f3542; color:#fff;">CLEAR</button>
+  </div>
+
+  <button id="finishBtn" class="btn-footer" style="background:#6c63ff; color:#fff; margin-left:10px;">🏁 FINISH</button>
+</footer>
+
+<audio id="spinSound" src="sounds/spin.mp3"></audio>
+<audio id="correctSound" src="sounds/win.mp3"></audio>
+<audio id="incorrectSound" src="sounds/wrong.wav"></audio>
+<audio id="wordAudio"></audio>
+<audio id="bgMusic" src="sounds/funny kids.mp3" loop></audio>
+
+<script>
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const spinBtn = document.getElementById("spinBtn");
+const qaArea = document.getElementById("qaArea");
+const bgMusic = document.getElementById("bgMusic");
+const wordAudio = document.getElementById("wordAudio");
+const speedInp = document.getElementById("speedControl");
+
+let angle = 0, spinning = false, highlightIndex = -1;
+let correctCount = 0, incorrectCount = 0, startTime = Date.now();
+
+const animals = [
+  { name: "bird",    img: "images/bird.png",    color: "#c8e6c9" },
+  { name: "cat",     img: "images/cat.png",     color: "#ffe0b2" },
+  { name: "chicken", img: "images/chicken.png", color: "#e1f5fe" },
+  { name: "cow",     img: "images/cow.png",     color: "#fff9c4" },
+  { name: "dog",     img: "images/dog.png",     color: "#ffccbc" },
+  { name: "duck",    img: "images/duck.png",    color: "#f0f4c3" },
+    { name: "goat",    img: "images/goat.png",    color: "#f8bbd0" },
+  { name: "horse",   img: "images/horse.png",   color: "#d1c4e9" },
+  { name: "pig",     img: "images/pig.png",     color: "#cfd8dc" }
+];
+let usedAnswers = [];
+const centerX = 250, centerY = 250, radius = 230;
+
+const pCanvas = document.getElementById('drawCanvas');
+const pCtx = pCanvas.getContext('2d');
+let drawing = false, penActive = false;
+
+function resizePen() { 
+  pCanvas.width = window.innerWidth; 
+  pCanvas.height = window.innerHeight; 
+  pCtx.strokeStyle = "red"; 
+  pCtx.lineWidth = 4; 
+  pCtx.lineCap = "round"; 
+}
+window.addEventListener('resize', resizePen); 
+resizePen();
+
+document.getElementById('penToggle').onclick = function() {
+  penActive = !penActive;
+  this.classList.toggle('active', penActive);
+  this.textContent = penActive ? "PEN: ON" : "PEN: OFF";
+  this.style.background = penActive ? "#2ed573" : "#eee";
+  this.style.color = penActive ? "#fff" : "#333";
+  pCanvas.style.pointerEvents = penActive ? "auto" : "none";
+};
+
+document.getElementById('penClear').onclick = () => pCtx.clearRect(0,0,pCanvas.width,pCanvas.height);
+
+const getXY = (e) => {
+  const r = pCanvas.getBoundingClientRect();
+  const cX = e.touches ? e.touches[0].clientX : e.clientX;
+  const cY = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: cX - r.left, y: cY - r.top };
+};
+
+pCanvas.addEventListener('mousedown', (e) => { if(!penActive) return; drawing=true; const p=getXY(e); pCtx.beginPath(); pCtx.moveTo(p.x, p.y); });
+pCanvas.addEventListener('mousemove', (e) => { if(!drawing || !penActive) return; e.preventDefault(); const p=getXY(e); pCtx.lineTo(p.x, p.y); pCtx.stroke(); });
+pCanvas.addEventListener('mouseup', () => drawing=false);
+pCanvas.addEventListener('touchstart', (e) => { if(!penActive) return; drawing=true; const p=getXY(e); pCtx.beginPath(); pCtx.moveTo(p.x, p.y); }, {passive: false});
+pCanvas.addEventListener('touchmove', (e) => { if(!drawing || !penActive) return; e.preventDefault(); const p=getXY(e); pCtx.lineTo(p.x, p.y); pCtx.stroke(); }, {passive: false});
+pCanvas.addEventListener('touchend', () => drawing=false);
+
+function drawWheel() {
+  const slice = 2 * Math.PI / animals.length;
+  ctx.clearRect(0, 0, 500, 500);
+  for (let i = 0; i < animals.length; i++) {
+    const s = angle + i * slice, e = s + slice;
+    ctx.beginPath(); ctx.moveTo(centerX, centerY);
+    ctx.arc(centerX, centerY, radius, s, e);
+    ctx.fillStyle = animals[i].color; ctx.fill(); ctx.stroke();
+    const mid = s + slice/2;
+    ctx.save();
+    ctx.translate(centerX + Math.cos(mid)*150, centerY + Math.sin(mid)*150);
+    ctx.rotate(mid + Math.PI/2);
+    ctx.textAlign = "center"; ctx.fillStyle = "green"; ctx.font = "bold 20px 'UTM Avo', sans-serif";
+    ctx.fillText(animals[i].name, 0, 0);
+    ctx.restore();
+  }
+  ctx.fillStyle = "#e91e63"; ctx.beginPath();
+  ctx.moveTo(centerX, 20); ctx.lineTo(centerX-30, -10); ctx.lineTo(centerX+30, -10); ctx.fill();
+}
+
+function spinWheel() {
+  if(spinning) return; spinning = true; spinBtn.disabled = true;
+  document.getElementById("spinSound").play().catch(()=>{});
+  qaArea.classList.add("fade-out");
+  const available = animals.filter(a => !usedAnswers.includes(a.name));
+  const pool = available.length ? available : animals;
+  if(!available.length) usedAnswers = [];
+  const selected = pool[Math.floor(Math.random() * pool.length)];
+  const index = animals.findIndex(a => a.name === selected.name);
+  const sliceAngle = 2 * Math.PI / animals.length;
+  const targetSliceAngle = (3 * Math.PI / 2) - (sliceAngle * index + sliceAngle / 2);
+  const extraSpins = (6 + Math.floor(Math.random() * 4)) * Math.PI * 2;
+  const targetAngle = extraSpins + (targetSliceAngle - (angle % (Math.PI * 2)));
+  const start = performance.now();
+  const duration = 4000;
+  const startAngle = angle;
+  function animate(t) {
+    const elapsed = t - start;
+    const progress = Math.min(elapsed / duration, 1);
+    angle = startAngle + targetAngle * (1 - Math.pow(1 - progress, 3));
+    drawWheel();
+    if(progress < 1) requestAnimationFrame(animate);
+    else {
+      spinning = false; spinBtn.disabled = false;
+      usedAnswers.push(selected.name);
+      showQuestion(selected.name);
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+function speak(t, callback) {
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = "en-US";
+  u.rate = parseFloat(speedInp.value);
+  if (callback) u.onend = callback;
+  speechSynthesis.speak(u);
+}
+
+function playWord(w) {
+  wordAudio.src = `sounds/${encodeURIComponent(w)}.mp3`;
+  wordAudio.playbackRate = parseFloat(speedInp.value);
+  wordAudio.play().catch(() => {});
+}
+
+function showQuestion(correct) {
+  const qaAreaText = document.getElementById("question");
+  qaAreaText.innerHTML = `<div id="questionText">🌀 What do you see?</div><span class="vocab-highlight">${correct}</span>`;
+  speak("What do you see?", () => { playWord(correct); });
+
+  const options = [...animals].sort(() => 0.5 - Math.random()).slice(0, 4);
+  if(!options.find(a => a.name === correct)) options[0] = animals.find(a => a.name === correct);
+  options.sort(() => 0.5 - Math.random());
+
+  const choicesEl = document.getElementById("choices");
+  choicesEl.innerHTML = "";
+  options.forEach(a => {
+    const btn = document.createElement("button"); btn.className = "choice";
+    btn.innerHTML = `<img src="${a.img}">`;
+    btn.onclick = () => {
+        playWord(a.name);
+        if(a.name === correct) {
+            btn.classList.add("correct"); correctCount++;
+            document.getElementById("winPopup").style.display="block";
+            document.getElementById("correctSound").play().catch(()=>{});
+            setTimeout(() => document.getElementById("winPopup").style.display="none", 2000);
+        } else {
+            btn.classList.add("wrong"); incorrectCount++;
+            document.getElementById("wrongPopup").style.display="block";
+            document.getElementById("incorrectSound").play().catch(()=>{});
+            setTimeout(() => document.getElementById("wrongPopup").style.display="none", 1500);
+        }
+    };
+    choicesEl.appendChild(btn);
+  });
+  qaArea.classList.replace("fade-out", "fade-in");
+}
+
+document.getElementById('musicBtn').onclick = function() {
+  if (bgMusic.paused) { 
+    bgMusic.play().catch(()=>{}); 
+    this.textContent = "🎶 Music: ON"; 
+    this.style.background = "#2ed573"; 
+  } else { 
+    bgMusic.pause(); 
+    this.textContent = "🎵 Music: OFF"; 
+    this.style.background = "#ff4757"; 
+  }
+};
+
+document.getElementById('finishBtn').onclick = () => {
+  const endTime = Date.now();
+  const totalSeconds = Math.floor((endTime - startTime) / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  const timeString = `${minutes}m ${seconds}s`;
+  
+  alert(`📊 KẾT QUẢ CỦA BẠN:\n\n✅ Đúng: ${correctCount}\n❌ Sai: ${incorrectCount}\n⏱️ Thời gian chơi: ${timeString}`);
+};
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === "PageDown" || e.key === "ArrowRight" || e.key === "Enter") {
+    spinWheel();
+  }
+});
+
+document.getElementById('volumeControl').oninput = (e) => {
+  const v = e.target.value; bgMusic.volume = v * 0.4;
+  [wordAudio, document.getElementById("spinSound"), document.getElementById("correctSound"), document.getElementById("incorrectSound")].forEach(a => a.volume = v);
+};
+
+function updateClock() {
+  const n = new Date(); document.getElementById("clock").textContent = n.getHours().toString().padStart(2, "0") + ":" + n.getMinutes().toString().padStart(2, "0");
+}
+setInterval(updateClock, 1000); updateClock();
+drawWheel(); spinBtn.onclick = spinWheel;
+</script></body>
+</html>

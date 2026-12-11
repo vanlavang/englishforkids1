@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Typing Game Pro - Keyboard Hint Edition (No Scroll)</title>
+  <style>
+    .chip.clock { background: pink; color: blue; font-family: 'Courier New', monospace; font-size: 20px; font-weight: 1000; text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14; padding: 2px 10px; border-radius: 10px;}
+    @font-face { font-family: 'UTM Avo'; src: url('fonts/utm-avo.ttf'); font-weight: bold; }
+    
+    /* RESET VÀ KHÓA SCROLL HOÀN TOÀN */
+    body { 
+      font-family: 'UTM Avo', sans-serif; 
+      background-color: #ffffff; 
+      margin: 0; 
+      padding: 0;
+      overflow: hidden; /* Tuyệt đối không scroll */
+      display: flex;
+      flex-direction: column;
+      height: 100vh; /* Cao đúng 1 màn hình */
+      touch-action: none; /* Khóa các thao tác vuốt cuộn trên mobile */
+    }
+
+    /* THANH TRẠNG THÁI (HUD) */
+    #hud-bar { 
+      flex-shrink: 0; /* Không bị bóp méo */
+      display: flex; justify-content: space-between; align-items: center; 
+      background: #d1e7ff; padding: 1vh 15px; font-weight: bold; 
+      border-bottom: 2px solid #000; flex-wrap: wrap; gap: 10px; 
+    }
+    #musicToggleHeader { background: #88ff88; border: 1px solid #000; border-radius: 5px; padding: 4px 10px; font-weight: bold; cursor: pointer; font-size: 14px; }
+
+    /* KHU VỰC CHÍNH (Chứa Video, Ô chữ, Bàn phím) - Tự chia đều khoảng trống */
+    #main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly; /* Tự động giãn cách đều nhau */
+      width: 100%;
+      min-height: 0; /* Bắt buộc để không bị tràn */
+      padding: 1vh 0;
+      box-sizing: border-box;
+    }
+
+    /* VÙNG CHỨA VIDEO VÀ Ô CHỮ */
+    #game-container { 
+      display: flex; 
+      flex-direction: row; 
+      flex-wrap: wrap; 
+      justify-content: center; 
+      align-items: center; 
+      gap: 3vw;
+      width: 100%;
+      max-width: 1200px;
+    }
+    
+    /* ÉP CHIỀU CAO VIDEO ĐỂ KHÔNG CHIẾM DIỆN TÍCH */
+    #video-wrapper { height: 35vh; display: flex; justify-content: center; align-items: center; }
+    #example-video { 
+      height: 100%; 
+      width: auto; 
+      max-width: 90vw;
+      background-color: #d1e7ff; border-radius: 15px; padding: 5px; box-sizing: border-box;
+      opacity: 0; transition: opacity 0.5s; cursor: pointer; 
+      object-fit: contain;
+    }
+    #example-video.show { opacity: 1; }
+
+    #word-area { display: flex; flex-direction: column; align-items: center; justify-content: center;}
+    #word-box { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+
+    /* Ô CHỮ: Thu phóng theo chiều cao/rộng màn hình */
+    .letter-box {
+      position: relative; 
+      width: clamp(60px, 12vh, 100px); 
+      height: clamp(60px, 12vh, 100px);
+      background-color: #d1e7ff; border: 2px solid #000; border-radius: 10px;
+      display: flex; justify-content: center; align-items: center; 
+      font-size: clamp(48px, 10vh, 75px); font-weight: bold;
+    }
+    .letter-box.is-space { background-color: transparent; border: none; box-shadow: none; width: 15px; }
+    .letter-placeholder { position: absolute; color: rgba(0, 0, 0, 0.2); z-index: 1; transition: opacity 0.3s; }
+    .letter-text { position: relative; color: red; z-index: 2; }
+
+    /* BÀN PHÍM ẢO */
+    #keyboard { 
+      flex-shrink: 0; /* Ưu tiên giữ hình dáng bàn phím */
+      width: 100%; max-width: 1000px;
+      padding: 1vh; background-color: #d1e7ff; border-radius: 15px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px; 
+      box-sizing: border-box;
+    }
+    .key-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; width: 100%; }
+    
+    /* PHÍM BẤM: Tự co giãn theo vh (chiều cao) */
+    .key { 
+      display: flex; justify-content: center; align-items: center;
+      font-weight: bold; 
+      background-color: #d1e7dd; border: 1px solid #000; border-radius: 5px; 
+      cursor: pointer; user-select: none; transition: transform 0.1s; 
+      height: clamp(32px, 5.5vh, 50px);
+      min-width: clamp(26px, 4.5vw, 45px);
+      font-size: clamp(18px, 3.5vh, 28px);
+    }
+    .key-start { background-color: #39ff14; color: black; min-width: 80px; box-shadow: 0 0 10px #39ff14; padding: 0 10px; }
+    .key:active { transform: scale(0.9); background-color: #a2d2ff; }
+
+    /* HIỆU ỨNG NHẤP NHÁY BÀN PHÍM */
+    @keyframes keyHintBlink {
+      0%, 100% { background-color: #ffff00; color: red; box-shadow: 0 0 15px #ff007f; border-color: #ff007f; transform: scale(1.15); z-index: 10; }
+      50% { background-color: #d1e7dd; color: black; box-shadow: none; border-color: #000; transform: scale(1); z-index: 1; }
+    }
+    body.level-1 .key.hint-blink { animation: keyHintBlink 1s infinite; }
+
+    /* PEN CANVAS */
+    #pen-canvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9998; pointer-events: none; }
+    #pen-canvas.active { pointer-events: auto; cursor: crosshair; }
+
+    #celebration-popup { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10005; width: 250px; pointer-events: none; }
+
+    /* FOOTER BAR: Là một thành phần của Flex (Nằm tự nhiên ở dưới cùng, ko đè lên nội dung) */
+    .footer-bar { 
+      flex-shrink: 0; 
+      position: relative; /* Sửa lỗi che nội dung */
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; 
+      background: #ffffff; border-top: 1px solid #ddd; padding: 1vh 10px; 
+      z-index: 9999;
+    }
+    
+    .level-tabs { display: flex; gap: 8px; }
+    .level-btn {
+        padding: 6px 12px; font-weight: bold; border: 2px solid #007BFF;
+        background: transparent; color: #007BFF; border-radius: 20px;
+        cursor: pointer; transition: 0.3s; font-size: 13px;
+    }
+    .level-btn.active { background: #007BFF; color: white; box-shadow: 0 0 10px rgba(0, 123, 255, 0.5); }
+    
+    .btn { padding: 6px 12px; font-weight: bold; cursor: pointer; border-radius: 5px; border: 1px solid #000; font-size: 13px;}
+    
+    .footer-control-group { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: bold;}
+    .footer-control-group input[type="range"] { width: 80px; }
+
+    #stats-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border: 4px solid #000; padding: 30px; z-index: 10000; text-align: center; border-radius: 15px; }
+  </style>
+</head>
+<body class="level-1">
+
+  <!-- THANH TRẠNG THÁI TRÊN CÙNG -->
+  <div id="hud-bar">
+    <div id="timer">Time: 0s</div>
+    <div id="score">Correct: 0 | Wrong: 0</div>
+    <button id="musicToggleHeader">🔊 Music On</button>
+    <div class="chip clock" id="clock">00:00</div>
+  </div>
+
+  <!-- VÙNG MAIN TỰ ĐỘNG CÂN CHỈNH CAO THẤP (KHÔNG SCROLL) -->
+  <div id="main-area">
+    
+    <!-- KHU VỰC VIDEO VÀ Ô CHỮ -->
+    <div id="game-container">
+      <div id="video-wrapper">
+        <video id="example-video" muted playsinline></video>
+      </div>
+      <div id="word-area">
+        <div id="word-box"></div>
+      </div>
+    </div>
+
+    <!-- BÀN PHÍM ẢO -->
+    <div id="keyboard"></div>
+    
+  </div>
+
+  <canvas id="pen-canvas"></canvas>
+  <img id="celebration-popup" src="images/win.gif" alt="Win">
+
+  <!-- THANH CÔNG CỤ DƯỚI CÙNG (Ko fixed để tránh đè nội dung) -->
+  <div class="footer-bar">
+    <div class="level-tabs">
+        <button class="level-btn active" id="btn-level-1">Lv 1 (Gợi ý phím)</button>
+        <button class="level-btn" id="btn-level-2">Lv 2 (Không gợi ý)</button>
+    </div>
+    
+    <button class="btn" id="penToggle" style="background: #ffcc00;">✏️ Pen: OFF</button>
+    <button class="btn" id="clearCanvas">🗑️ Clear</button>
+    
+    <div class="footer-control-group">
+      <label>⏩ Spd:</label>
+      <input type="range" id="speedControl" min="0.5" max="2" step="0.1" value="1"> 
+      <span id="speedVal">1x</span>
+    </div>
+
+    <div class="footer-control-group">
+      <label>🔊 Vol:</label>
+      <input type="range" id="volumeControl" min="0" max="1" step="0.1" value="0.4">
+    </div>
+
+    <button class="btn" id="finishBtn" style="background: red; color: white;">🏁 Finish</button>
+  </div>
+
+  <div id="stats-modal">
+    <h1>THỐNG KÊ</h1>
+    <div id="final-stats" style="font-size: 20px; margin: 15px 0;"></div>
+    <button class="btn" onclick="location.reload()">Chơi lại</button>
+  </div>
+
+  <audio id="wordSound"></audio>
+  <audio id="bgMusic" src="sounds/funny kids.mp3" loop></audio>
+
+<script>
+  const videoNames = ['apple', 'lemon', 'banana', 'durian', 'guava', 'jackfruit', 'mango', 'orange'];
+  let shuffledWords = [], currentAssetName = "", currentTypedWord = "", currentIndex = 0;
+  let correctCount = 0, wrongCount = 0, startTime, timerInterval, musicPlaying = false;
+
+  const exampleVid = document.getElementById("example-video");
+  const canvas = document.getElementById("pen-canvas");
+  const ctx = canvas.getContext("2d");
+  const wordSound = document.getElementById("wordSound");
+  const bgMusic = document.getElementById("bgMusic");
+  const musicBtn = document.getElementById("musicToggleHeader");
+  const celebrationPopup = document.getElementById("celebration-popup");
+  let isPainting = false, penActive = false, currentVolume = 0.4;
+
+  // Xử lý chuyển đổi Level
+  document.getElementById("btn-level-1").onclick = function() {
+      document.body.className = "level-1";
+      this.classList.add("active");
+      document.getElementById("btn-level-2").classList.remove("active");
+  };
+  document.getElementById("btn-level-2").onclick = function() {
+      document.body.className = "level-2";
+      this.classList.add("active");
+      document.getElementById("btn-level-1").classList.remove("active");
+  };
+
+  function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Pen logic
+  function startDraw(e) { if (!penActive) return; isPainting = true; ctx.beginPath(); const pos = getPos(e); ctx.moveTo(pos.x, pos.y); }
+  function draw(e) { if (!isPainting || !penActive) return; const pos = getPos(e); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = 'red'; ctx.lineTo(pos.x, pos.y); ctx.stroke(); }
+  function getPos(e) { const clientX = e.touches ? e.touches[0].clientX : e.clientX; const clientY = e.touches ? e.touches[0].clientY : e.clientY; return { x: clientX, y: clientY }; }
+
+  canvas.addEventListener('mousedown', startDraw);
+  canvas.addEventListener('mousemove', draw);
+  canvas.addEventListener('mouseup', () => isPainting = false);
+  canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDraw(e); }, {passive: false});
+  canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); }, {passive: false});
+  canvas.addEventListener('touchend', () => isPainting = false);
+
+  musicBtn.onclick = () => {
+    if (musicPlaying) { bgMusic.pause(); musicBtn.textContent = "🔇 Music Off"; musicBtn.style.background = "#ff8888"; }
+    else { bgMusic.play().catch(()=>{}); musicBtn.textContent = "🔊 Music On"; musicBtn.style.background = "#88ff88"; }
+    musicPlaying = !musicPlaying;
+  };
+
+  document.getElementById("penToggle").onclick = function() { penActive = !penActive; this.textContent = penActive ? "✏️ Pen: ON" : "✏️ Pen: OFF"; canvas.classList.toggle('active', penActive); };
+  document.getElementById("clearCanvas").onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+  document.getElementById("speedControl").oninput = function() { exampleVid.playbackRate = this.value; document.getElementById("speedVal").textContent = this.value + "x"; };
+  document.getElementById("volumeControl").oninput = function() { currentVolume = this.value; wordSound.volume = currentVolume; bgMusic.volume = currentVolume; };
+
+  function playAsset() {
+    exampleVid.currentTime = 0;
+    exampleVid.play().catch(()=>{});
+    wordSound.currentTime = 0;
+    wordSound.play().catch(()=>{});
+  }
+
+  function playLetterSound(key) {
+    if (!key || key.length !== 1) return;
+    const audio = new Audio(`sounds/${key.toLowerCase()}.mp3`);
+    audio.volume = currentVolume;
+    audio.play().catch(()=>{});
+  }
+
+  // TÌM PHÍM CẦN BẤM VÀ THÊM HIỆU ỨNG NHẤP NHÁY
+  function updateKeyboardHint() {
+    document.querySelectorAll('.key.hint-blink').forEach(el => el.classList.remove('hint-blink'));
+    if (currentIndex >= currentTypedWord.length || !currentTypedWord) return;
+
+    let nextChar = currentTypedWord[currentIndex];
+    if (nextChar === " ") return; 
+
+    const targetKey = document.querySelector(`.key[data-key="${nextChar}"]`);
+    if (targetKey) {
+        targetKey.classList.add('hint-blink');
+    }
+  }
+
+  // BỎ QUA SPACE TỰ ĐỘNG
+  function skipSpaces() {
+    while (currentIndex < currentTypedWord.length && currentTypedWord[currentIndex] === " ") {
+      currentIndex++;
+    }
+    updateKeyboardHint(); 
+  }
+
+  function handleCorrect(key) {
+    const boxes = document.getElementsByClassName('letter-box');
+    boxes[currentIndex].querySelector('.letter-text').textContent = key;
+    
+    const placeholder = boxes[currentIndex].querySelector('.letter-placeholder');
+    if(placeholder) placeholder.style.display = 'none';
+    
+    currentIndex++;
+    skipSpaces(); 
+
+    if (currentIndex === currentTypedWord.length) {
+      document.querySelectorAll('.key.hint-blink').forEach(el => el.classList.remove('hint-blink')); 
+      celebrationPopup.style.display = 'block';
+      const winS = new Audio('sounds/win.mp3'); winS.volume = currentVolume; winS.play().catch(()=>{});
+      setTimeout(() => { celebrationPopup.style.display = 'none'; nextWord(); }, 1500);
+    }
+    updateScore();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    // Không nhận keyboard nếu đang focus vào Input
+    if (e.target.tagName.toLowerCase() === 'input') return;
+    if (e.key === "PageDown" || e.key === "ArrowRight") { e.preventDefault(); playAsset(); return; }
+    if (e.key === "PageUp" || e.key === "ArrowLeft") { e.preventDefault(); nextWord(); return; }
+    if (e.key.length === 1 && /[a-zA-Z]/.test(e.key)) {
+        playLetterSound(e.key);
+        if (e.key === currentTypedWord[currentIndex]) handleCorrect(e.key);
+        else { wrongCount++; updateScore(); }
+    }
+  });
+
+  function nextWord() {
+    currentIndex = 0;
+    if (shuffledWords.length === 0) { shuffledWords = [...videoNames]; shuffleArray(shuffledWords); }
+    currentAssetName = shuffledWords.pop();
+    currentTypedWord = currentAssetName;
+    exampleVid.src = `videos/${currentAssetName}.mp4`;
+    wordSound.src = `sounds/${currentAssetName}.mp3`;
+    exampleVid.onloadeddata = () => { exampleVid.classList.add('show'); playAsset(); };
+    showWordBoxes();
+    skipSpaces(); 
+  }
+
+  function showWordBoxes() {
+    const box = document.getElementById("word-box");
+    box.innerHTML = '';
+    for (let char of currentTypedWord) {
+      const div = document.createElement('div');
+      div.className = char === " " ? 'letter-box is-space' : 'letter-box';
+      div.innerHTML = char === " " ? "" : `<span class="letter-placeholder">${char}</span><span class="letter-text"></span>`;
+      box.appendChild(div);
+    }
+  }
+
+  function updateScore() { document.getElementById("score").textContent = `Correct: ${correctCount} | Wrong: ${wrongCount}`; }
+  function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+
+  document.getElementById("finishBtn").onclick = () => {
+    clearInterval(timerInterval);
+    const acc = Math.round((correctCount / (correctCount + wrongCount || 1)) * 100);
+    document.getElementById("final-stats").innerHTML = `Đúng: ${correctCount}<br>Sai: ${wrongCount}<br>Chính xác: ${acc}%`;
+    document.getElementById("stats-modal").style.display = 'block';
+  };
+
+  function createKeyboard() {
+    const kb = document.getElementById("keyboard");
+    const rows = ["ABCDEFGHIJKLMN", "OPQRSTUVWXYZ", "abcdefghijklmn", "opqrstuvwxyz"];
+    rows.forEach((row, index) => {
+      const rowDiv = document.createElement('div');
+      rowDiv.className = 'key-row';
+      if (index === 0) {
+        const sBtn = document.createElement('div');
+        sBtn.className = 'key key-start'; sBtn.textContent = 'START';
+        sBtn.onclick = () => { if(!startTime) { startTime = Date.now(); nextWord(); timerInterval = setInterval(() => {
+          document.getElementById("timer").textContent = `Time: ${Math.floor((Date.now()-startTime)/1000)}s`;
+        }, 1000); } };
+        rowDiv.appendChild(sBtn);
+      }
+      row.split('').forEach(l => {
+        const k = document.createElement('div');
+        k.className = 'key'; 
+        k.textContent = l;
+        k.setAttribute('data-key', l); 
+        k.onclick = () => { playLetterSound(l); if(l === currentTypedWord[currentIndex]) handleCorrect(l); else { wrongCount++; updateScore(); } };
+        rowDiv.appendChild(k);
+      });
+      kb.appendChild(rowDiv);
+    });
+  }
+
+  createKeyboard();
+  setInterval(() => {
+    const now = new Date();
+    document.getElementById("clock").textContent = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  }, 1000);
+</script>
+</body>
+</html>

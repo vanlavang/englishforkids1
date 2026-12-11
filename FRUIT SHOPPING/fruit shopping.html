@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GO SHOPPING FOR FRUITS</title>
+    <style>
+        /* Base Reset & Styling */
+        body {
+            margin: 0; padding: 0;
+            background-color: #222;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            overflow: hidden; user-select: none;
+        }
+
+        /* 16:9 Responsive Game Container */
+        #game-container {
+            position: relative;
+            width: 100%; max-width: 1280px;
+            aspect-ratio: 16 / 9;
+            background-color: #f4f4f4;
+            overflow: hidden;
+            box-shadow: 0 0 2vw rgba(0,0,0,0.8);
+        }
+
+        /* Screens */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; flex-direction: column; justify-content: center; align-items: center;
+        }
+
+        /* Start Screen */
+        #start-screen {
+            display: flex;
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            z-index: 50;
+        }
+        h1 {
+            font-size: 5vw; color: #fff; text-align: center; margin-bottom: 2vw;
+            text-shadow: 0.3vw 0.3vw 0 #FF4500, -0.1vw -0.1vw 0 #FF4500, 0.1vw -0.1vw 0 #FF4500, -0.1vw 0.1vw 0 #FF4500;
+        }
+        .btn {
+            padding: 1.5vw 4vw; font-size: 3vw; font-weight: bold; color: white;
+            background-color: #32CD32; border: 0.4vw solid #006400; border-radius: 2vw;
+            cursor: pointer; box-shadow: 0 0.5vw 0 #006400; transition: all 0.1s;
+        }
+        .btn:active { transform: translateY(0.5vw); box-shadow: 0 0 0 #006400; }
+
+        /* Video Screen (For Freezer Transition) */
+        #video-screen { background-color: #000; z-index: 40; }
+        #scene-video { width: 100%; height: 100%; object-fit: cover; }
+
+        /* Play Screen - Supermarket */
+        #play-screen { z-index: 30; }
+        
+        /* BACKGROUND VIDEO */
+        #background-video {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover; z-index: 1; pointer-events: none;
+        }
+
+        /* Shopping List UI */
+        #shopping-list-ui {
+            position: absolute; top: 6%; left: 1%;
+            width: 32vw; height: 11vw;
+            background: #fff;
+            box-shadow: 0 0.8vw 1.5vw rgba(0,0,0,0.3);
+            display: none; 
+            z-index: 10;
+            padding-left: 3vw; 
+            box-sizing: border-box;
+            align-items: center; justify-content: center;
+            border-radius: 0.3vw;
+        }
+        #shopping-list-ui::before {
+            content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 2vw;
+            background-image: radial-gradient(circle at 1vw 1.5vw, #555 0.35vw, transparent 0.4vw);
+            background-size: 100% 2.8vw; border-right: 0.1vw solid #eee;
+        }
+        #shopping-list-ui::after {
+            content: ''; position: absolute; top: 0; left: 2vw; right: 0; bottom: 0;
+            background-image: linear-gradient(transparent 90%, #dcdcdc 90%);
+            background-size: 100% 2.8vw; z-index: -1; opacity: 0.5;
+        }
+        .pin {
+            position: absolute; top: -1vw; left: 50%; transform: translateX(-50%);
+            width: 1.8vw; height: 1.8vw; border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ff4d4d, #cc0000);
+            box-shadow: 0.2vw 0.2vw 0.4vw rgba(0,0,0,0.4); z-index: 12;
+        }
+        .pin::after {
+            content: ''; position: absolute; bottom: -0.8vw; left: 50%; 
+            transform: translateX(-50%) rotate(15deg);
+            width: 0.18vw; height: 1vw; background: #999; z-index: -1;
+        }
+        #list-text {
+            font-size: 4.5vw; font-weight: bold; color: #cc0000;
+            text-transform: lowercase; 
+            text-shadow: 0.1vw 0.1vw 0 rgba(0,0,0,0.1);
+        }
+        
+        /* THE CART BASKET */
+        #cart-basket {
+            position: absolute;
+            left: 14.5%; bottom: 18%; width: 14%; height: 15%;
+            display: flex; align-content: flex-end; flex-wrap: wrap; justify-content: center; align-items: flex-end;
+            padding: 0.2vw; box-sizing: border-box; z-index: 15;
+        }
+        .collected-fruit { 
+            width: 3.5vw; height: auto; margin: -0.8vw 0.1vw; 
+            animation: popIn 0.3s ease-out; position: relative; 
+        }
+
+        /* Shelf & Fruits */
+        #shelf-area { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 5; }
+        .fruit-item {
+            position: absolute; cursor: pointer;
+            filter: drop-shadow(0.5vw 0.5vw 0.5vw rgba(0,0,0,0.6));
+            transform-origin: center center;
+            transition: transform 0.2s;
+        }
+        .fruit-item:hover { transform: scale(1.05); } 
+        .fruit-item img { width: 100%; height: auto; pointer-events: none; }
+
+        /* Pointer Animation */
+        #pointer {
+            position: absolute; font-size: 4.5vw; z-index: 20; opacity: 0;
+            pointer-events: none; filter: drop-shadow(0.2vw 0.2vw 0 rgba(0,0,0,0.5));
+            transform-origin: top left;
+            transition: all 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-1vw) rotate(-10deg); }
+            50% { transform: translateX(1vw) rotate(10deg); }
+            75% { transform: translateX(-1vw) rotate(-10deg); }
+        }
+        .shaking { animation: shake 0.4s; }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-1vw); }
+        }
+        .bouncing { animation: bounce 0.3s ease-out; }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        /* End Screen */
+        #end-screen { background: rgba(255, 255, 255, 0.95); z-index: 60; }
+        #end-screen h2 { font-size: 6vw; color: #ff1493; margin: 0; animation: bounce 2s infinite; }
+        #end-screen p { font-size: 3vw; color: #333; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    
+    <!-- START SCREEN -->
+    <div id="start-screen" class="screen">
+        <h1>GO SHOPPING<br>FOR FRUITS</h1>
+        <button class="btn" onclick="startGame()">START</button>
+    </div>
+
+    <!-- VIDEO SCREEN (For Freezer Transition) -->
+    <div id="video-screen" class="screen">
+        <video id="scene-video" playsinline></video>
+    </div>
+
+    <!-- PLAY SCREEN -->
+    <div id="play-screen" class="screen">
+        
+        <!-- FULL SCREEN BACKGROUND VIDEO -->
+        <video id="background-video" src="videos/boy with shopping cart.mp4" poster="images/supermarket shelf.png" autoplay loop muted playsinline></video>
+        
+        <div id="shopping-list-ui">
+            <div class="pin"></div>
+            <div id="list-text"></div>
+        </div>
+
+        <!-- Shelf where fruits are placed over the video background -->
+        <div id="shelf-area"></div>
+
+        <!-- Cart basket overlay mapped precisely over the cart basket in video -->
+        <div id="cart-basket"></div>
+
+        <!-- Pointer starting from boy's hand -->
+        <div id="pointer">👇</div>
+    </div>
+
+    <!-- END SCREEN -->
+    <div id="end-screen" class="screen">
+        <h2>🎉 GREAT JOB! 🎉</h2>
+        <p>You found all the fruits!</p>
+        <button class="btn" onclick="resetGame()" style="margin-top: 2vw;">PLAY AGAIN</button>
+    </div>
+
+</div>
+
+<script>
+    // --- GAME DATA & CONFIGURATION --- //
+    const gameOrder = [
+        'apple', 'banana', 'orange', 'mango', 'guava', 'lemon', 'jackfruit', 'durian'
+    ];
+
+    // CẬP NHẬT: Giảm tọa độ "top" để tất cả các loại trái cây được nhấc lên trên một chút so với trước đó.
+    const fruitPositions = {
+        banana:    { left: 36.5, top: 15.5, width: 9.5 },
+        apple:     { left: 52.5, top: 12.5, width: 7.5 },
+        lemon:     { left: 68.5, top: 11.5, width: 6.8 },
+        jackfruit: { left: 81.5, top: 13.5, width: 12.5 },
+        guava:     { left: 36.5, top: 33.5, width: 8.5 },
+        mango:     { left: 51.5, top: 35.5, width: 10.5 },
+        orange:    { left: 68,   top: 33.5, width: 8.2 },
+        durian:    { left: 83,   top: 31.5, width: 9 }
+    };
+
+    // --- GAME STATE --- //
+    let currentTargetIndex = 0;
+    let audioObjects = {};
+    let isAnimating = false;
+
+    // Audio Context for UI Beeps
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(type) {
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+
+        if (type === 'success') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); 
+            osc.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.1); 
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        } else if (type === 'wrong') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        }
+    }
+
+    // --- INITIALIZATION --- //
+    window.onload = () => {
+        document.getElementById('start-screen').style.display = 'flex';
+        // Nạp trước các file âm thanh từ thư mục sounds/
+        gameOrder.forEach(id => {
+            audioObjects[id] = new Audio(`sounds/${id}.mp3`);
+        });
+    };
+
+    // --- GAME FLOW --- //
+    function startGame() {
+        if(audioCtx.state === 'suspended') audioCtx.resume(); 
+        document.getElementById('start-screen').style.display = 'none';
+        
+        playVideo('videos/empty freezer.mp4', () => {
+            setupSupermarketScene();
+        });
+    }
+
+    function playVideo(videoSrc, onComplete) {
+        const videoScreen = document.getElementById('video-screen');
+        const videoEl = document.getElementById('scene-video');
+        videoScreen.style.display = 'flex';
+
+        videoEl.src = videoSrc;
+        videoEl.load();
+        
+        let playPromise = videoEl.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(() => onComplete()); 
+        }
+        
+        videoEl.onended = () => {
+            videoScreen.style.display = 'none';
+            onComplete();
+        };
+    }
+
+    function setupSupermarketScene() {
+        document.getElementById('play-screen').style.display = 'flex';
+        document.getElementById('end-screen').style.display = 'none';
+        
+        document.getElementById('background-video').play().catch(e => console.log("Bg video play block", e));
+
+        currentTargetIndex = 0;
+        document.getElementById('cart-basket').innerHTML = '';
+        document.getElementById('shopping-list-ui').style.display = 'none';
+        document.getElementById('list-text').innerHTML = '';
+        
+        buildFixedShelf();
+        setTimeout(() => triggerNextFruit(), 1000);
+    }
+
+    function buildFixedShelf() {
+        const shelfArea = document.getElementById('shelf-area');
+        shelfArea.innerHTML = ''; 
+
+        gameOrder.forEach(fruitId => {
+            const pos = fruitPositions[fruitId];
+            const fruitDiv = document.createElement('div');
+            fruitDiv.className = 'fruit-item';
+            fruitDiv.id = `fruit-${fruitId}`;
+            
+            fruitDiv.style.left = pos.left + '%';
+            fruitDiv.style.top = pos.top + '%';
+            fruitDiv.style.width = pos.width + 'vw';
+            
+            const img = document.createElement('img');
+            img.src = `images/${fruitId}.png`;
+            img.alt = fruitId.toUpperCase();
+            
+            fruitDiv.appendChild(img);
+            
+            // Phát âm thanh khi click
+            fruitDiv.onclick = () => handleFruitClick(fruitDiv, fruitId);
+            shelfArea.appendChild(fruitDiv);
+        });
+    }
+
+    // --- INTERACTION LOOP --- //
+    function triggerNextFruit() {
+        if (currentTargetIndex >= gameOrder.length) {
+            showEndScreen();
+            return;
+        }
+
+        const targetId = gameOrder[currentTargetIndex];
+        const targetElement = document.getElementById(`fruit-${targetId}`);
+        
+        pointToFruit(targetElement, () => {
+            const noteUI = document.getElementById('shopping-list-ui');
+            const listText = document.getElementById('list-text');
+            
+            noteUI.style.display = 'flex'; 
+            listText.innerHTML = targetId; 
+            
+            // Tự động phát âm thanh tên quả
+            playAudio(targetId);
+            isAnimating = false;
+        });
+    }
+
+    function pointToFruit(targetElement, onComplete) {
+        isAnimating = true; 
+
+        const pointer = document.getElementById('pointer');
+        const containerRect = document.getElementById('game-container').getBoundingClientRect();
+        const targetRect = targetElement.getBoundingClientRect();
+
+        // Điểm xuất phát con trỏ từ tay cậu bé trong video
+        const startX = containerRect.width * 0.23;
+        const startY = containerRect.height * 0.60;
+
+        const endX = targetRect.left - containerRect.left + (targetRect.width / 2);
+        const endY = targetRect.top - containerRect.top + (targetRect.height / 2);
+
+        pointer.style.left = startX + 'px';
+        pointer.style.top = startY + 'px';
+        pointer.style.opacity = '0';
+        pointer.style.transform = 'scale(0.5)';
+        
+        requestAnimationFrame(() => {
+            pointer.style.opacity = '1';
+            pointer.style.left = endX + 'px';
+            pointer.style.top = endY + 'px';
+            pointer.style.transform = 'scale(1)';
+        });
+
+        setTimeout(() => {
+            pointer.style.opacity = '0';
+            setTimeout(onComplete, 300);
+        }, 1200);
+    }
+
+    function playAudio(fruitId) {
+        const audio = audioObjects[fruitId];
+        if (audio) {
+            audio.currentTime = 0;
+            audio.play().catch(e => console.log("Audio play error:", e));
+        }
+    }
+
+    // --- GAMEPLAY MECHANICS --- //
+    function handleFruitClick(fruitElement, fruitId) {
+        // Luôn phát âm thanh tên trái cây ngay khi bé click
+        playAudio(fruitId);
+
+        if (isAnimating) return; 
+        
+        const targetId = gameOrder[currentTargetIndex];
+
+        if (fruitId === targetId) {
+            isAnimating = true;
+            fruitElement.onclick = null; 
+            document.getElementById('list-text').innerHTML = '';
+
+            animateFruitToCart(fruitElement, fruitId, () => {
+                playBeep('success');
+                
+                const cartBasket = document.getElementById('cart-basket');
+                cartBasket.classList.remove('bouncing');
+                void cartBasket.offsetWidth;
+                cartBasket.classList.add('bouncing');
+                
+                addFruitInsideCart(fruitId);
+                
+                currentTargetIndex++;
+                setTimeout(() => triggerNextFruit(), 1000); 
+            });
+
+        } else {
+            fruitElement.classList.remove('shaking');
+            void fruitElement.offsetWidth; 
+            fruitElement.classList.add('shaking');
+            playBeep('wrong');
+        }
+    }
+
+    function animateFruitToCart(fruitEl, fruitId, onComplete) {
+        const gameContainer = document.getElementById('game-container');
+        const cartBasket = document.getElementById('cart-basket');
+        
+        const startRect = fruitEl.getBoundingClientRect();
+        const cartRect = cartBasket.getBoundingClientRect();
+        const containerRect = gameContainer.getBoundingClientRect();
+
+        const startX = startRect.left - containerRect.left;
+        const startY = startRect.top - containerRect.top;
+        const width = startRect.width;
+
+        const endX = cartRect.left - containerRect.left + (cartRect.width / 2) - (width / 4);
+        const endY = cartRect.top - containerRect.top + (cartRect.height / 2) - (width / 4);
+
+        fruitEl.style.position = 'absolute';
+        fruitEl.style.left = startX + 'px';
+        fruitEl.style.top = startY + 'px';
+        fruitEl.style.width = width + 'px';
+        fruitEl.style.zIndex = '100'; 
+        fruitEl.style.margin = '0';
+        
+        gameContainer.appendChild(fruitEl);
+
+        const duration = 1200; 
+        const startTime = performance.now();
+
+        function animate(time) {
+            let t = (time - startTime) / duration;
+            if (t > 1) t = 1;
+
+            const easeT = 1 - Math.pow(1 - t, 3);
+            const currentX = startX + (endX - startX) * easeT;
+            const currentY = startY + (endY - startY) * easeT - Math.sin(easeT * Math.PI) * 150;
+
+            const scale = 1 - (0.6 * easeT); 
+            const rotation = 360 * easeT;
+
+            fruitEl.style.left = currentX + 'px';
+            fruitEl.style.top = currentY + 'px';
+            fruitEl.style.transform = `scale(${scale}) rotate(${rotation}deg)`;
+
+            if (t < 1) {
+                requestAnimationFrame(animate);
+            } else {
+                fruitEl.style.display = 'none'; 
+                onComplete();
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+
+    function addFruitInsideCart(fruitId) {
+        const cartBasket = document.getElementById('cart-basket');
+        const img = document.createElement('img');
+        img.src = `images/${fruitId}.png`;
+        img.className = 'collected-fruit';
+        cartBasket.appendChild(img);
+    }
+
+    function showEndScreen() {
+        setTimeout(() => {
+            document.getElementById('play-screen').style.display = 'none';
+            document.getElementById('end-screen').style.display = 'flex';
+            playBeep('success'); 
+            setTimeout(() => playBeep('success'), 200); 
+        }, 1000);
+    }
+
+    function resetGame() {
+        document.getElementById('end-screen').style.display = 'none';
+        setupSupermarketScene();
+    }
+
+</script>
+
+  <style id="back-to-main-home-style">
+    #back-to-main-home-btn {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 999999;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5253);
+      color: #ffffff !important;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none !important;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    #back-to-main-home-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+      filter: brightness(1.06);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    #back-to-main-home-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+  </style>
+  <a id="back-to-main-home-btn" href="../HOME.html" title="Về trang chủ tổng (HOME)">🏠 HOME</a>
+</body>
+</html>

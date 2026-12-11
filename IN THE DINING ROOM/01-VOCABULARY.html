@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>VOCABULARY</title>
+  <style>
+  :root {
+    --bg: linear-gradient(160deg,#fef6ff,#fff9f3);
+    --card: #ffffff;
+    --text: #2b2b2b;
+    --muted: #7a7a7a;
+    --radius: 18px;
+    --secondary-color: #2ed573;
+    --current-font-size: 100px;
+    --current-color: red;
+  }
+  * { box-sizing: border-box; }
+  
+  body {
+    margin: 0;
+    font-family: 'UTM Avo', system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden; 
+    display: flex;
+    flex-direction: column;
+  }
+
+  header { 
+    flex-shrink: 0; 
+    background: rgba(255,255,255,.9); 
+    backdrop-filter: saturate(1.2) blur(8px); 
+    border-bottom: 1px solid #ffe6ef; 
+    z-index: 100;
+  }
+
+  .inner { max-width: 960px; margin: 0 auto; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .brandTabs{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .inner strong { font-size: 16px; background: linear-gradient(45deg,#ff8ecf,#6ecbff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: .4px; white-space: nowrap; }
+  
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tabBtn { border:none; padding:5px 12px; border-radius:999px; background:rgba(255,255,255,0.9); box-shadow:0 3px 8px rgba(0,0,0,.05); font-size:13px; cursor:pointer; color:#444; white-space:nowrap; }
+  .tabBtn.active { background:linear-gradient(120deg,#ff8ecf,#6ecbff); color:#fff; box-shadow:0 4px 10px rgba(0,0,0,.12); }
+
+  #realTimeClock { font-weight: 800; color: #ff4757; font-size: 14px; margin-left: 10px; min-width: 65px; }
+
+  #musicBtn {
+    border: none; padding: 5px 10px; border-radius: 8px;
+    font-weight: bold; cursor: pointer; font-size: 11px;
+    background: #eee; color: #444; transition: 0.3s;
+    display: flex; align-items: center; gap: 4px;
+    margin-left: 5px;
+  }
+
+  #musicBtn.playing { background: var(--secondary-color); color: white; }
+
+  .pen-tools { display: flex; gap: 5px; margin-left: 5px; border-left: 1px solid #ddd; padding-left: 10px; align-items: center; }
+  .btn-pen { border: none; padding: 5px 10px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 12px; }
+  #penToggle { background: #eee; color: #444; }
+  #penToggle.active { background: #ff4757; color: #fff; }
+  #penClear { background: #2f3542; color: #fff; }
+
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content:flex-end; }
+  .ctrl { display:flex; align-items:center; gap:8px; background:var(--card); padding:6px 10px; border-radius:var(--radius); box-shadow:0 4px 12px rgba(0,0,0,.04); }
+  .ctrl label { font-size:14px; color:var(--muted); }
+  .ctrl input[type=range] { accent-color: #ff99b9; width: 80px; }
+  .ctrl output { min-width: 35px; text-align: right; font-weight: 500; font-size:14px; }
+
+  main { 
+    flex-grow: 1;
+    max-width: 960px; 
+    margin: 10px auto; 
+    padding: 0 12px; 
+    overflow: hidden;
+    width: 100%;
+  }
+
+  .videos { 
+    display: grid; 
+    grid-template-columns: 175px 1fr; 
+    gap: 14px; 
+    align-items: start; 
+    height: 100%;
+  }
+
+  .playlist { 
+    background: var(--card); 
+    border-radius: var(--radius); 
+    box-shadow: 0 8px 22px rgba(0,0,0,.06); 
+    padding: 8px; 
+    display: grid; 
+    grid-template-columns: repeat(2, 1fr); 
+    gap: 8px; 
+    max-height: calc(100vh - 120px); 
+    overflow-y: auto; 
+    scrollbar-width: none;
+  }
+  .playlist::-webkit-scrollbar { display: none; }
+
+  .item { display:flex; flex-direction: column; align-items:center; gap:4px; padding:4px; border-radius:12px; cursor:pointer; background:transparent; border:2px solid transparent; transition:.18s ease; }
+  .item.active{ border-color:#bde9ff; background:linear-gradient(135deg,#e3f5ff,#fff0f6); }
+  .thumb{ width:100%; aspect-ratio: 1/1; border-radius:10px; object-fit:contain; background:#fff; padding:2px; box-shadow:0 2px 5px rgba(0,0,0,.05); }
+  
+  .player{ position:relative; background:var(--card); border-radius:var(--radius); overflow:hidden; box-shadow:0 8px 22px rgba(0,0,0,.06); display:flex; flex-direction:column; height: 100%; }
+  .player-inner { padding:10px; display:flex; flex-direction:column; gap:8px; align-items:center; height: 100%; justify-content: center; }
+  
+  .titleRow{ display:flex; align-items:center; justify-content:center; gap:10px; padding:4px 6px; width: 100%; }
+  .videoTitle{ font-weight:800; text-align:center; font-size: var(--current-font-size); color: var(--current-color); cursor:pointer; }
+  #titleText{ display:inline-block; clip-path: inset(0 100% 0 0 round 2px); }
+  .videoTitle.wipe #titleText{ transition: clip-path .8s ease; clip-path: inset(0 0 0 0 round 2px); }
+  .videoTitle.emph #titleText{ animation:flashColor .7s ease; }
+  
+  @keyframes flashColor { 0% { color:red; } 45% { color:#ffcc00; } 100% { color:red; } }
+  
+  .speakBtn{ border:none;background:#fff;border-radius:50%;width:42px;height:42px; display:inline-flex;align-items:center;justify-content:center; box-shadow:0 5px 12px rgba(0,0,0,.07); font-size:20px; cursor:pointer; flex-shrink: 0; }
+  
+  .videoStage{ 
+    position: relative; 
+    height: 100%; 
+    max-width: 100%;
+    aspect-ratio: 16 / 9; 
+    border-radius: 12px; 
+    overflow: hidden; 
+    background: #000; 
+    touch-action: none; 
+    max-height: 55vh;
+  }
+
+  video{ position:absolute; inset:0; width:100%; height:100%; object-fit: cover; z-index: 1; visibility: hidden; }
+  video.ready{ visibility: visible; }
+
+  #drawCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
+  #drawCanvas.active { pointer-events: auto; cursor: crosshair; }
+
+  .loadingCover{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; z-index: 5; background: #fff; }
+  .loadingCover.hide { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <div class="brandTabs">
+        <strong>Study Center</strong>
+        <div class="tabs">
+          <button class="tabBtn active" data-set="01">01</button>
+          <button class="tabBtn" data-set="02">02</button>
+          <button class="tabBtn" data-set="03">03</button>
+          <button class="tabBtn" data-set="04">04</button>
+          <button class="tabBtn" data-set="05">05</button>
+        </div>
+        <div class="pen-tools">
+          <span id="realTimeClock">00:00:00</span>
+          <button id="musicBtn">🎵 MUSIC: OFF</button>
+          <button id="penToggle" class="btn-pen">PEN: OFF</button>
+          <button id="penClear" class="btn-pen">CLEAR</button>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="ctrl">
+          <label>Tốc độ</label>
+          <input id="speed" type="range" min="0.25" max="2" value="1" step="0.05" />
+          <output id="speedOut">1.00×</output>
+        </div>
+        <div class="ctrl">
+          <label>Âm lượng</label>
+          <input id="volume" type="range" min="0" max="1" value="1" step="0.01" />
+          <output id="volumeOut">100%</output>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="videos">
+      <aside class="playlist" id="playlist"></aside>
+      <div class="player">
+        <div class="player-inner">
+          <div class="titleRow">
+            <div class="videoTitle" id="videoTitle"><span id="titleText"></span></div>
+            <button class="speakBtn" id="speakBtn">🔊</button>
+          </div>
+          <div class="videoStage">
+            <div class="loadingCover" id="loadingCover">
+              <img src="images/light.gif" alt="" style="width:100px;">
+            </div>
+            <video id="player" playsinline></video>
+            <canvas id="drawCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <audio id="bgMusic" loop>
+    <source src="sounds/funny kids.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    const TAB_CONFIGS = {
+      '01': { fontSize: "100px", color: "#FF0000" },
+      '02': { fontSize: "80px", color: "#0000FF" },
+      '03': { fontSize: "70px", color: "#27ae60" },
+      '04': { fontSize: "60px", color: "#8e44ad" },
+      '05': { fontSize: "60px", color: "#e67e22" },
+    };
+
+    const SETS = {
+      '01': [
+        { src: "videos/bowl.mp4", title: "bowl", thumb: "images/bowl.png", sound: "sounds/bowl.mp3" },
+        { src: "videos/chopsticks.mp4", title: "chopsticks", thumb: "images/chopsticks.png", sound: "sounds/chopsticks.mp3" },
+        { src: "videos/cup.mp4", title: "cup", thumb: "images/cup.png", sound: "sounds/cup.mp3" },
+        { src: "videos/fork.mp4", title: "fork", thumb: "images/fork.png", sound: "sounds/fork.mp3" },
+        { src: "videos/knife.mp4", title: "knife", thumb: "images/knife.png", sound: "sounds/knife.mp3" },
+        { src: "videos/spoon.mp4", title: "spoon", thumb: "images/spoon.png", sound: "sounds/spoon.mp3" },
+        { src: "videos/table.mp4", title: "table", thumb: "images/table.png", sound: "sounds/table.mp3" },
+        { src: "videos/chair.mp4", title: "chair", thumb: "images/chair.png", sound: "sounds/chair.mp3" },
+        { src: "videos/plate.mp4", title: "plate", thumb: "images/plate.png", sound: "sounds/plate.mp3" },
+        { src: "videos/napkin.mp4", title: "napkin", thumb: "images/napkin.png", sound: "sounds/napkin.mp3" }
+      ],
+      '02': [
+        { src: "videos/bowl.mp4", title: "Bowl", thumb: "images/bowl.png", sound: "sounds/bowl.mp3" },
+        { src: "videos/chopsticks.mp4", title: "Chopsticks", thumb: "images/chopsticks.png", sound: "sounds/chopsticks.mp3" },
+        { src: "videos/cup.mp4", title: "Cup", thumb: "images/cup.png", sound: "sounds/cup.mp3" },
+        { src: "videos/fork.mp4", title: "Fork", thumb: "images/fork.png", sound: "sounds/fork.mp3" },
+        { src: "videos/knife.mp4", title: "Knife", thumb: "images/knife.png", sound: "sounds/knife.mp3" },
+        { src: "videos/spoon.mp4", title: "Spoon", thumb: "images/spoon.png", sound: "sounds/spoon.mp3" },
+        { src: "videos/table.mp4", title: "Table", thumb: "images/table.png", sound: "sounds/table.mp3" },
+        { src: "videos/chair.mp4", title: "Chair", thumb: "images/chair.png", sound: "sounds/chair.mp3" },
+        { src: "videos/plate.mp4", title: "Plate", thumb: "images/plate.png", sound: "sounds/plate.mp3" },
+        { src: "videos/napkin.mp4", title: "Napkin", thumb: "images/napkin.png", sound: "sounds/napkin.mp3" }
+      ],
+      '03': [
+        { src: "videos/bowl.mp4", title: "a bowl", thumb: "images/bowl.png", sound: "sounds/bowl.mp3" },
+        { src: "videos/chopsticks.mp4", title: "chopsticks", thumb: "images/chopsticks.png", sound: "sounds/chopsticks.mp3" },
+        { src: "videos/cup.mp4", title: "a cup", thumb: "images/cup.png", sound: "sounds/cup.mp3" },
+        { src: "videos/fork.mp4", title: "a fork", thumb: "images/fork.png", sound: "sounds/fork.mp3" },
+        { src: "videos/knife.mp4", title: "a knife", thumb: "images/knife.png", sound: "sounds/knife.mp3" },
+        { src: "videos/spoon.mp4", title: "a spoon", thumb: "images/spoon.png", sound: "sounds/spoon.mp3" },
+        { src: "videos/table.mp4", title: "a table", thumb: "images/table.png", sound: "sounds/table.mp3" },
+        { src: "videos/chair.mp4", title: "a chair", thumb: "images/chair.png", sound: "sounds/chair.mp3" },
+        { src: "videos/plate.mp4", title: "a plate", thumb: "images/plate.png", sound: "sounds/plate.mp3" },
+        { src: "videos/napkin.mp4", title: "a napkin", thumb: "images/napkin.png", sound: "sounds/napkin.mp3" }
+      ],
+      '04': [
+        { src: "videos/bowl.mp4", title: "It's a bowl.", thumb: "images/bowl.png", sound: "sounds/bowl.mp3" },
+        { src: "videos/chopsticks.mp4", title: "They are chopsticks.", thumb: "images/chopsticks.png", sound: "sounds/chopsticks.mp3" },
+        { src: "videos/cup.mp4", title: "It's a cup.", thumb: "images/cup.png", sound: "sounds/cup.mp3" },
+        { src: "videos/fork.mp4", title: "It's a fork.", thumb: "images/fork.png", sound: "sounds/fork.mp3" },
+        { src: "videos/knife.mp4", title: "It's a knife.", thumb: "images/knife.png", sound: "sounds/knife.mp3" },
+        { src: "videos/spoon.mp4", title: "It's a spoon.", thumb: "images/spoon.png", sound: "sounds/spoon.mp3" },
+        { src: "videos/table.mp4", title: "It's a table.", thumb: "images/table.png", sound: "sounds/table.mp3" },
+        { src: "videos/chair.mp4", title: "It's a chair.", thumb: "images/chair.png", sound: "sounds/chair.mp3" },
+        { src: "videos/plate.mp4", title: "It's a plate.", thumb: "images/plate.png", sound: "sounds/plate.mp3" },
+        { src: "videos/napkin.mp4", title: "It's a napkin.", thumb: "images/napkin.png", sound: "sounds/napkin.mp3" }
+      ],
+      '05': [
+        { src: "videos/bowl.mp4", title: "What is it?", thumb: "images/bowl.png", sound: "sounds/bowl.mp3" },
+        { src: "videos/chopsticks.mp4", title: "What are they?", thumb: "images/chopsticks.png", sound: "sounds/chopsticks.mp3" },
+        { src: "videos/cup.mp4", title: "What is it?", thumb: "images/cup.png", sound: "sounds/cup.mp3" },
+        { src: "videos/fork.mp4", title: "What is it?", thumb: "images/fork.png", sound: "sounds/fork.mp3" },
+        { src: "videos/knife.mp4", title: "What is it?", thumb: "images/knife.png", sound: "sounds/knife.mp3" },
+        { src: "videos/spoon.mp4", title: "What is it?", thumb: "images/spoon.png", sound: "sounds/spoon.mp3" },
+        { src: "videos/table.mp4", title: "What is it?", thumb: "images/table.png", sound: "sounds/table.mp3" },
+        { src: "videos/chair.mp4", title: "What is it?", thumb: "images/chair.png", sound: "sounds/chair.mp3" },
+        { src: "videos/plate.mp4", title: "What is it?", thumb: "images/plate.png", sound: "sounds/plate.mp3" },
+        { src: "videos/napkin.mp4", title: "What is it?", thumb: "images/napkin.png", sound: "sounds/napkin.mp3" }
+      ]
+    };
+
+    let currentSet = '01';
+    let videos = SETS[currentSet];
+    let current = 0;
+
+    const player = document.getElementById('player');
+    const titleBox = document.getElementById('videoTitle');
+    const titleText = document.getElementById('titleText');
+    const speakBtn = document.getElementById('speakBtn');
+    const playlistEl = document.getElementById('playlist');
+    const loadingCover = document.getElementById('loadingCover');
+    const speed = document.getElementById('speed');
+    const volume = document.getElementById('volume');
+    const clockDisplay = document.getElementById('realTimeClock');
+    const bgMusic = document.getElementById('bgMusic');
+    const musicBtn = document.getElementById('musicBtn');
+    const voice = new Audio();
+
+    function updateClock() {
+      const now = new Date();
+      clockDisplay.textContent = now.toLocaleTimeString('vi-VN', { hour12: false });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    musicBtn.onclick = () => {
+      if (bgMusic.paused) {
+        bgMusic.play().catch(() => {});
+        bgMusic.volume = parseFloat(volume.value) * 0.4;
+        musicBtn.classList.add('playing');
+        musicBtn.innerHTML = "🎶 MUSIC: ON";
+      } else {
+        bgMusic.pause();
+        musicBtn.classList.remove('playing');
+        musicBtn.innerHTML = "🎵 MUSIC: OFF";
+      }
+    };
+
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    const penToggle = document.getElementById('penToggle');
+    const penClear = document.getElementById('penClear');
+    let isDrawing = false;
+    let isPenActive = false;
+
+    function resizeCanvas() {
+      const stage = document.querySelector('.videoStage');
+      canvas.width = stage.clientWidth;
+      canvas.height = stage.clientHeight;
+      ctx.strokeStyle = "red";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    penToggle.onclick = () => {
+      isPenActive = !isPenActive;
+      penToggle.classList.toggle('active', isPenActive);
+      penToggle.textContent = isPenActive ? "PEN: ON" : "PEN: OFF";
+      canvas.classList.toggle('active', isPenActive);
+      if(isPenActive) resizeCanvas();
+    };
+    penClear.onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+    const start = (e) => { if(!isPenActive) return; isDrawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+    const move = (e) => { if(!isDrawing || !isPenActive) return; if(e.cancelable) e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+    const stop = () => isDrawing = false;
+
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', move);
+    canvas.addEventListener('mouseup', stop);
+    canvas.addEventListener('touchstart', start, {passive: false});
+    canvas.addEventListener('touchmove', move, {passive: false});
+    canvas.addEventListener('touchend', stop);
+
+    function applySpeed() { 
+      player.playbackRate = parseFloat(speed.value); 
+      document.getElementById('speedOut').textContent = player.playbackRate.toFixed(2) + '×'; 
+    }
+    function applyVolume() { 
+      const v = parseFloat(volume.value);
+      player.volume = v; voice.volume = v; 
+      if(!bgMusic.paused) bgMusic.volume = v * 0.4;
+      document.getElementById('volumeOut').textContent = Math.round(v * 100) + '%'; 
+    }
+
+    function loadVideo(i, autoPlay = false) {
+      current = i; const v = videos[i];
+      loadingCover.classList.remove('hide');
+      player.classList.remove('ready');
+      player.src = v.src; 
+      voice.src = v.sound;
+      voice.load();
+      titleText.textContent = v.title || "Untitled";
+      [...playlistEl.children].forEach((el, idx) => el.classList.toggle('active', idx === i));
+      
+      player.onloadeddata = () => { 
+          player.classList.add('ready'); 
+          loadingCover.classList.add('hide'); 
+          setTimeout(resizeCanvas, 100); 
+          applySpeed(); 
+          if(autoPlay) {
+              player.play().catch(e => console.log("Autoplay blocked"));
+          }
+      };
+      titleBox.classList.remove('wipe'); void(titleBox.offsetWidth); titleBox.classList.add('wipe');
+    }
+
+    function buildPlaylist() {
+      playlistEl.innerHTML = '';
+      videos.forEach((v, i) => {
+        const it = document.createElement('div');
+        it.className = 'item';
+        it.innerHTML = `<img class="thumb" src="${v.thumb}" onerror="this.src='images/default.png'">`;
+        it.onclick = () => loadVideo(i, true);
+        playlistEl.appendChild(it);
+      });
+    }
+
+    function speak() { 
+      titleBox.classList.remove('emph'); 
+      void(titleBox.offsetWidth); 
+      titleBox.classList.add('emph'); 
+      voice.pause(); voice.currentTime = 0;
+      voice.play().catch(()=>{}); 
+    }
+
+    function updateTabStyle(setName) {
+      const config = TAB_CONFIGS[setName];
+      document.documentElement.style.setProperty('--current-font-size', config.fontSize);
+      document.documentElement.style.setProperty('--current-color', config.color);
+    }
+
+    document.querySelectorAll('.tabBtn').forEach(btn => {
+      btn.onclick = () => {
+        if(btn.classList.contains('active')) return;
+        currentSet = btn.dataset.set;
+        videos = SETS[currentSet];
+        updateTabStyle(currentSet);
+        document.querySelectorAll('.tabBtn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        buildPlaylist(); 
+        loadVideo(0, true);
+      };
+    });
+
+    speed.oninput = applySpeed;
+    volume.oninput = applyVolume;
+    titleBox.onclick = speak;
+    speakBtn.onclick = speak;
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === "PageDown" || e.key === "ArrowRight") loadVideo((current + 1) % videos.length, true);
+      if (e.key === "PageUp" || e.key === "ArrowLeft") loadVideo((current - 1 + videos.length) % videos.length, true);
+      if (e.key === "Enter") speak();
+      if (e.key === " ") { e.preventDefault(); player.paused ? player.play() : player.pause(); }
+    });
+
+    updateTabStyle('01');
+    buildPlaylist(); 
+    loadVideo(0, false);
+
+    // Ngăn menu ngữ cảnh hiện ra khi nhấn chuột phải
+    document.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+    });
+
+    document.addEventListener('mousedown', (e) => {
+        if (isPenActive) return;
+
+        // Nếu click chuột trái trực tiếp vào video -> chạy lại video từ đầu
+        if (e.target.closest('.videoStage') || e.target.id === "player") {
+            if (e.button === 0) {
+                player.currentTime = 0;
+                player.play().catch(()=>{});
+            }
+            return; // Trả về, không chạy code chuyển bài bên dưới
+        }
+
+        // Chuyển bài khi click chuột vùng trống ở ngoài video
+        if (e.button === 0) { 
+            loadVideo((current + 1) % videos.length, true);
+        } 
+        else if (e.button === 2) { 
+            loadVideo((current - 1 + videos.length) % videos.length, true);
+        }
+    });
+  </script>
+</body>
+</html>

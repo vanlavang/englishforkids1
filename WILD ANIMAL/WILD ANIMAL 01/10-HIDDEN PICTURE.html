@@ -1,0 +1,348 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HIDDEN PICTURE - WILD ANIMALS</title>
+  <style>
+    /* 1. Khai báo Font UTM Avo */
+    @font-face { 
+      font-family: 'utm avo'; 
+      src: url('fonts/utm avo.ttf') format('truetype'); 
+      font-weight: bold; 
+    }
+
+    /* ===== Footer & Controls ===== */
+    .footer-bar {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      display: flex; align-items: center; justify-content: center; gap: 20px;
+      background: #fff; border-top: 1px solid #ddd;
+      padding: 10px 14px; z-index: 9999;
+      box-shadow: 0 -4px 12px rgba(0,0,0,.06);
+    }
+    .control-group { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+    
+    /* Áp dụng font cho tất cả các nút bấm */
+    .footer-bar button, .word-button, #statsModal button {
+      font-family: 'utm avo', sans-serif;
+      padding: 8px 15px; font-weight: bold; cursor: pointer; border-radius: 8px; border: 1px solid #ccc;
+    }
+    
+    .btn-pen { background: #ffcc00; }
+    .btn-finish { background: #ff4444; color: white; border: none; }
+    .footer-spacer { height: 75px; }
+
+    .chip.clock {
+      background: pink; color: blue; font-family: 'utm avo', sans-serif;
+      font-size: 30px; font-weight: 1000; text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14;
+    }
+
+    body { 
+      margin: 0; padding: 0; display: flex; height: 100vh; 
+      font-family: 'utm avo', sans-serif;
+      background: #e0f7fa; 
+      overflow: hidden; touch-action: none; 
+    }
+
+    #canvasContainer { flex: 1; display: flex; justify-content: center; align-items: center; background: #fff; position: relative; }
+
+    .canvas-wrapper { position: relative; height: 80vh; aspect-ratio: 1; }
+    #gameCanvas { border: 5px solid #444; width: 100%; height: 100%; cursor: pointer; position: relative; z-index: 1; }
+    #penCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+    #penCanvas.active { pointer-events: auto; cursor: crosshair; }
+    
+    /* Layer pháo bông */
+    #fireworksCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+    #rightPanel { width: 450px; display: flex; flex-direction: column; padding: 20px; background: #e0f7fa; overflow-y: auto; }
+    #stats { display: flex; justify-content: space-between; font-size: 22px; margin-bottom: 20px; align-items: center; }
+    #wordList { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .word-button {
+      font-family: 'utm avo', sans-serif;
+      font-size: 28px; background-color: #4CAF50; color: white; border: none;
+      border-radius: 10px; padding: 10px; cursor: pointer; transition: 0.2s;
+      font-weight: bold; height: 80px;
+    }
+
+    .word-button:hover { background-color: #388e3c; }
+    .hidden { visibility: hidden; }
+
+    #fireworks-gif { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 11; display: none; }
+
+    #statsModal {
+      font-family: 'utm avo', sans-serif;
+      display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: white; border: 5px solid #000; padding: 30px; z-index: 10000;
+      text-align: center; border-radius: 20px; box-shadow: 0 0 50px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+
+<div id="canvasContainer">
+  <div class="canvas-wrapper">
+    <canvas id="gameCanvas" width="600" height="600"></canvas>
+    <canvas id="penCanvas" width="600" height="600"></canvas>
+    <canvas id="fireworksCanvas" width="600" height="600"></canvas>
+    <img id="fireworks-gif" src="images/win.gif" width="400" />
+  </div>
+</div>
+
+<div id="rightPanel">
+  <div id="stats">
+    <div>⏳ <span id="timer">0</span>s</div>
+    <div class="chip clock" id="clock">00:00</div>
+    <div>✅ <span id="correctCount">0</span></div>
+    <div>❌ <span id="wrongCount">0</span></div>
+  </div>
+  <div id="wordList"></div>
+</div>
+
+<div class="footer-bar">
+  <div class="control-group">
+    <span>🔊 Volume</span>
+    <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4">
+  </div>
+  
+  <div class="control-group">
+    <span>⏩ Speed</span>
+    <input id="speedControl" type="range" min="0.5" max="2" step="0.1" value="1">
+    <span id="speedVal">1x</span>
+  </div>
+
+  <button id="penToggle" class="btn-pen">✏️ Pen: OFF</button>
+  <button id="clearPen">🗑️ Clear Pen</button>
+  <button id="finishBtn" class="btn-finish">🏁 FINISH</button>
+</div>
+
+<div id="statsModal">
+  <h1 style="color: #1976d2;">GAME OVER</h1>
+  <div id="finalResult" style="font-size: 24px; margin-bottom: 20px;"></div>
+  <button class="word-button" onclick="location.reload()" style="width: 200px; height: 60px; font-size: 20px;">Chơi lại</button>
+</div>
+
+<div class="footer-spacer"></div>
+
+<script>
+const originalWords = [
+  "bear",
+  "elephant",
+  "horse",
+  "lion",
+  "snake",
+  "tiger"
+];
+  let words = [], remainingWords = [], currentWord = "", tiles = [];
+  let startTime = null, timerInterval = null, hasStarted = false;
+  let correct = 0, wrong = 0, gameRunning = true;
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const penCanvas = document.getElementById("penCanvas");
+  const pctx = penCanvas.getContext("2d");
+  const fwCanvas = document.getElementById("fireworksCanvas");
+  const fwCtx = fwCanvas.getContext("2d");
+  
+  const tileCount = 4;
+  const tileSize = canvas.width / tileCount;
+  let currentImage = new Image();
+  let currentVolume = 0.4;
+  let particles = [];
+
+  let isDrawing = false, penActive = false;
+
+  const backgroundMusic = new Audio("sounds/funny kids.mp3");
+  backgroundMusic.loop = true;
+  backgroundMusic.volume = currentVolume;
+
+  function init() {
+    words = [...originalWords];
+    shuffle(words);
+    remainingWords = [...words];
+    document.getElementById("wordList").innerHTML = "";
+    words.forEach(word => {
+      const btn = document.createElement("button");
+      btn.className = "word-button";
+      btn.textContent = word;
+      btn.onclick = () => handleChoice(word, btn);
+      document.getElementById("wordList").appendChild(btn);
+    });
+    nextWord();
+  }
+
+  function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+
+  function nextWord() {
+    if (remainingWords.length === 0) { endGame(); return; }
+    currentWord = remainingWords[Math.floor(Math.random() * remainingWords.length)];
+    currentImage.src = `images/${currentWord}.png`;
+    tiles = [];
+    for (let r = 0; r < tileCount; r++)
+      for (let c = 0; c < tileCount; c++)
+        tiles.push({ r, c, revealed: false });
+    currentImage.onload = drawGame;
+  }
+
+  function drawGame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
+    tiles.forEach(tile => {
+      if (!tile.revealed) {
+        ctx.fillStyle = "#b0bec5";
+        ctx.fillRect(tile.c * tileSize, tile.r * tileSize, tileSize, tileSize);
+        ctx.strokeStyle = "#fff";
+        ctx.strokeRect(tile.c * tileSize, tile.r * tileSize, tileSize, tileSize);
+      }
+    });
+  }
+
+  canvas.onclick = (e) => {
+    if (!gameRunning) return;
+    if (!hasStarted) { hasStarted = true; startTimer(); backgroundMusic.play().catch(()=>{}); }
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const tile = tiles.find(t => t.r === Math.floor(y/tileSize) && t.c === Math.floor(x/tileSize));
+    if (tile && !tile.revealed) { tile.revealed = true; drawGame(); }
+  };
+
+  // Hiệu ứng hạt pháo bông
+  function createFirework() {
+    const x = Math.random() * fwCanvas.width;
+    const y = Math.random() * (fwCanvas.height / 2);
+    for (let i = 0; i < 40; i++) {
+      particles.push({
+        x: x, y: y,
+        vx: (Math.random() - 0.5) * 12,
+        vy: (Math.random() - 0.5) * 12,
+        size: Math.random() * 4 + 1,
+        color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+        life: 60
+      });
+    }
+    if(particles.length > 0 && particles.length <= 40) animateParticles();
+  }
+
+  function animateParticles() {
+    fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+    particles.forEach((p, i) => {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life--;
+      fwCtx.fillStyle = p.color;
+      fwCtx.beginPath();
+      fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      fwCtx.fill();
+      if (p.life <= 0) particles.splice(i, 1);
+    });
+    if (particles.length > 0) requestAnimationFrame(animateParticles);
+  }
+
+  function handleChoice(word, btn) {
+    if (!gameRunning) return;
+    if (!hasStarted) { hasStarted = true; startTimer(); backgroundMusic.play().catch(()=>{}); }
+    
+    if (word === currentWord) {
+      correct++;
+      document.getElementById("correctCount").textContent = correct;
+      tiles.forEach(t => t.revealed = true);
+      drawGame();
+      
+      // Chạy âm thanh trống và pháo bông
+      const drum = new Audio("sounds/drum.mp3");
+      drum.volume = currentVolume;
+      drum.play();
+      createFirework();
+
+      btn.classList.add("hidden");
+      remainingWords = remainingWords.filter(w => w !== word);
+      setTimeout(nextWord, 1000);
+    } else {
+      wrong++;
+      document.getElementById("wrongCount").textContent = wrong;
+    }
+    const s = new Audio(`sounds/${word}.mp3`); s.volume = currentVolume; s.play();
+  }
+
+  function startTimer() {
+    startTime = Date.now();
+    timerInterval = setInterval(() => {
+      document.getElementById("timer").textContent = Math.floor((Date.now() - startTime) / 1000);
+    }, 1000);
+  }
+
+  // --- Pen Touch Logic ---
+  const penToggle = document.getElementById("penToggle");
+  penToggle.onclick = () => {
+    penActive = !penActive;
+    penCanvas.classList.toggle("active", penActive);
+    penToggle.textContent = penActive ? "✏️ Pen: ON" : "✏️ Pen: OFF";
+    penToggle.style.background = penActive ? "#81c784" : "#ffcc00";
+  };
+
+  document.getElementById("clearPen").onclick = () => pctx.clearRect(0, 0, penCanvas.width, penCanvas.height);
+
+  function getPos(e) {
+    const rect = penCanvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return { 
+      x: (clientX - rect.left) * (penCanvas.width / rect.width), 
+      y: (clientY - rect.top) * (penCanvas.height / rect.height) 
+    };
+  }
+
+  const startDrawing = (e) => { if(!penActive) return; isDrawing = true; const p = getPos(e); pctx.beginPath(); pctx.moveTo(p.x, p.y); };
+  const stopDrawing = () => { isDrawing = false; };
+  const draw = (e) => {
+    if (!isDrawing || !penActive) return;
+    const pos = getPos(e);
+    pctx.lineWidth = 4; pctx.lineCap = "round"; pctx.strokeStyle = "red";
+    pctx.lineTo(pos.x, pos.y); pctx.stroke();
+  };
+
+  penCanvas.addEventListener('mousedown', startDrawing);
+  penCanvas.addEventListener('mousemove', draw);
+  window.addEventListener('mouseup', stopDrawing);
+  penCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDrawing(e); }, {passive: false});
+  penCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); }, {passive: false});
+  penCanvas.addEventListener('touchend', stopDrawing);
+
+  // --- Controls ---
+  document.getElementById("speedControl").oninput = function() {
+    document.getElementById("speedVal").textContent = this.value + "x";
+  };
+
+  document.getElementById("volumeControl").oninput = (e) => {
+    currentVolume = e.target.value;
+    backgroundMusic.volume = currentVolume;
+  };
+
+  document.getElementById("finishBtn").onclick = endGame;
+
+  function endGame() {
+    gameRunning = false; clearInterval(timerInterval);
+    document.getElementById("fireworks-gif").style.display = "block";
+    backgroundMusic.pause();
+    const s = new Audio("sounds/win.mp3"); s.volume = currentVolume; s.play();
+    
+    document.getElementById("finalResult").innerHTML = `
+      Thời gian: ${document.getElementById("timer").textContent}s<br>
+      ✅ Đúng: ${correct} | ❌ Sai: ${wrong}
+    `;
+    document.getElementById("statsModal").style.display = "block";
+  }
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById("clock").textContent = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  }
+  setInterval(updateClock, 1000); updateClock();
+
+  init();
+</script>
+</body>
+</html>

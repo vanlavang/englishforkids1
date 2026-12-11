@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Drag & Drop Letters – Final (No Name Audio)</title>
+
+<style>
+/* ===== FOOTER VOLUME ===== */
+.footer-volume{
+  position:fixed; left:0; right:0; bottom:0;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  background:#fff; border-top:0.8px solid #ddd;
+  padding:8px 11.2px; z-index:9999;
+  box-shadow:0 -3.2px 9.6px rgba(0,0,0,0.06);
+  font-weight:800;
+}
+.footer-volume input[type="range"]{ width:256px; }
+.footer-spacer{ height:44.8px; }
+
+/* CLOCK */
+.chip.clock {
+  background: white;
+  color: blue;
+  font-family: 'Courier New', monospace;
+  font-size:24px;
+  font-weight:1000;
+  text-shadow: 0 0 4px #39ff14, 0 0 8px #39ff14;
+}
+
+@font-face {
+  font-family: 'UTM Avo';
+  src: url('fonts/utm-avo.ttf');
+}
+
+body {
+  font-family: 'UTM Avo', sans-serif;
+  text-align: center;
+  margin: 0;
+  padding:0;
+  background-color: #f9fcff;
+}
+
+.timer {
+  font-size: 16px;
+  color: red;
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+.score-board {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 16px;
+  color: #0055aa;
+  font-weight: bold;
+  background-color: #e0f7ff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  box-shadow: 0 0 4px rgba(0,0,0,0.1);
+}
+
+.top-section {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 40px;
+  margin-top: 4px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+
+.image-container {
+  border: 1.6px solid #b3d7ff;
+  padding: 8px;
+  border-radius: 8px;
+  background-color: #e9f4ff;
+}
+
+.drop-zone-wrap{
+  background-color: #f1f8ec;
+  border: 1.6px solid #d2e3c8;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.prefix-text{
+  font-size: 48px;
+  font-weight: 900;
+  color: #6aa84f;
+  white-space: nowrap;
+}
+
+.drop-zone{
+  background: transparent;
+  display: flex;
+  justify-content: center;
+}
+
+.drop-box {
+  width: 80px;
+  height: 80px;
+  border: 1.6px solid #b3d7ff;
+  background-color: #fff;
+  margin: 0 4px;
+  border-radius: 8px;
+  font-size: 56px;
+  font-weight: bold;
+  color: green;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  user-select: none;
+}
+
+/* HINT MỜ */
+.drop-box::after{
+  content: attr(data-original);
+  position:absolute;
+  font-size:48px;
+  font-weight:900;
+  color: rgba(0,128,0,0.25);
+  pointer-events:none;
+}
+.drop-box.filled::after{ content:""; }
+
+.letters {
+  background-color: #fff6ed;
+  border: 1.6px solid #ffd8b1;
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+  min-height: 120px;
+}
+
+.letter-box {
+  background-color: #fbe6d5;
+  color: #0055aa;
+  font-weight: bold;
+  font-size: 56px;
+  width:80px;
+  height:80px;
+  margin: 8px;
+  border-radius: 8px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:grab;
+  user-select:none;
+  touch-action:none;
+}
+
+button {
+  margin: 8px 4px;
+  font-size: 14px;
+  padding: 8px 16px;
+  background-color: #b3d7ff;
+  border: none;
+  border-radius: 6px;
+  color: #0055aa;
+  font-weight: bold;
+}
+
+.popup img { width: 160px; }
+.popup {
+  display:none;
+  position:fixed;
+  top:30%;
+  right:24px;
+  transform:translateY(-50%);
+  z-index:1000;
+}
+
+.drag-ghost {
+  position:fixed;
+  pointer-events:none;
+  z-index:9999;
+  font-size:56px;
+  padding:8px 16px;
+  background:#fbe6d5;
+  color:#0055aa;
+  border-radius:8px;
+  opacity:0.85;
+  transform:scale(0.7);
+}
+</style>
+</head>
+<body>
+
+<!-- FOOTER VOLUME -->
+<div class="footer-volume">
+  <span>🔊 Volume</span>
+  <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4">
+  <span id="volumeValue">40%</span>
+</div>
+<div class="footer-spacer"></div>
+
+<audio id="bg-music" src="sounds/funny kids.mp3" autoplay loop></audio>
+
+<div class="timer" id="timer">⏰ time: 00:00:00</div>
+<div class="chip clock" id="clock">00:00</div>
+
+<div class="score-board">
+  ✅ Correct: <span id="correctCount">0</span><br>
+  ❌ Wrong: <span id="wrongCount">0</span>
+</div>
+
+<div class="top-section">
+
+  <!-- giữ video, bỏ audio -->
+  <div class="image-container">
+    <video id="wordVideo" width="160" height="120" controls onclick="playCurrentVideo()">
+      <source id="wordVideoSrc" src="" type="video/mp4">
+    </video>
+  </div>
+</div>
+
+<div class="drop-zone-wrap">
+  <span class="prefix-text">My name's</span>
+  <div class="drop-zone" id="dropZone"></div>
+</div>
+
+<div class="letters" id="letters"></div>
+
+<div>
+  <button onclick="startGame()">▶ Play</button>
+  <button onclick="pauseGame()">⏸ Pause</button>
+  <button onclick="redoGame()">↻ Redo</button>
+  <button onclick="undoMove()">↩ Undo</button>
+</div>
+
+<div class="popup" id="winPopup"><img src="images/win.gif"></div>
+<div class="popup" id="failPopup"><img src="images/wrong.gif"></div>
+
+<script>
+const words = [
+  { word: "Alice",   video: "My name's Alice.mp4" },
+  { word: "Smith",   video: "My name's Smith.mp4" },
+  { word: "Mun mun", video: "My name's Mun mun.mp4" },
+  { word: "Mi mi",   video: "My name's Mi mi.mp4" },
+  { word: "Suzy",    video: "My name's Suzy.mp4" },
+  { word: "Felix",   video: "My name's Felix.mp4" }
+];
+
+let usedWords = [];
+let currentWord = "";
+let currentRawWord = "";
+let moveHistory = [];
+let dragGhost=null;
+let offsetX=0, offsetY=0;
+let timerInterval, seconds=0;
+let correctCount=0, wrongCount=0;
+
+/* TIMER */
+function startTimer(){
+  timerInterval=setInterval(()=>{
+    seconds++;
+    const h=String(Math.floor(seconds/3600)).padStart(2,"0");
+    const m=String(Math.floor((seconds%3600)/60)).padStart(2,"0");
+    const s=String(seconds%60).padStart(2,"0");
+    document.getElementById("timer").innerText=`⏰ time: ${h}:${m}:${s}`;
+  },1000);
+}
+
+function pauseGame(){ clearInterval(timerInterval); }
+
+/* LETTER SOUND */
+function playLetterSound(letter){
+  const audio=new Audio("sounds/"+letter.toLowerCase()+".mp3");
+  audio.play().catch(()=>{});
+}
+
+/* START */
+function startGame(){
+  clearInterval(timerInterval);
+  seconds=0;
+  document.getElementById("timer").innerText="⏰ time: 00:00:00";
+  startTimer();
+
+  correctCount=0; wrongCount=0;
+  document.getElementById("correctCount").textContent=0;
+  document.getElementById("wrongCount").textContent=0;
+
+  loadNextWord();
+}
+
+/* LOAD WORD */
+function loadNextWord(){
+  if(usedWords.length===words.length) usedWords=[];
+
+  let next;
+  do{ next=words[Math.floor(Math.random()*words.length)]; }
+  while(usedWords.includes(next));
+
+  usedWords.push(next);
+
+  currentRawWord=next.word;
+  currentWord=currentRawWord.replace(/ /g,"");
+
+  document.getElementById("wordVideoSrc").src="videos/"+next.video;
+  const v=document.getElementById("wordVideo");
+  v.load(); v.play().catch(()=>{});
+
+  setupGame(currentWord);
+}
+
+/* SETUP */
+function setupGame(word){
+  const dropZone=document.getElementById("dropZone");
+  const lettersDiv=document.getElementById("letters");
+  dropZone.innerHTML="";
+  lettersDiv.innerHTML="";
+  moveHistory=[];
+
+  const chars=word.split('');
+  const shuffled=[...chars].sort(()=>0.5-Math.random());
+
+  chars.forEach(ch=>{
+    const box=document.createElement("div");
+    box.className="drop-box";
+    box.dataset.original=ch;
+    dropZone.appendChild(box);
+  });
+
+  shuffled.forEach(letter=>{
+    const div=document.createElement("div");
+    div.className="letter-box";
+    div.textContent=letter;
+    div.draggable=true;
+
+    div.addEventListener("dragstart",dragStart);
+    div.addEventListener("dragend",dragEnd);
+    div.addEventListener("touchstart",touchStart,{passive:false});
+    div.addEventListener("touchmove",touchMove,{passive:false});
+    div.addEventListener("touchend",touchEnd);
+
+    lettersDiv.appendChild(div);
+  });
+
+  document.querySelectorAll(".drop-box").forEach(b=>{
+    b.addEventListener("dragover",e=>e.preventDefault());
+    b.addEventListener("drop",drop);
+  });
+}
+
+/* DRAG */
+function dragStart(e){
+  try{ e.dataTransfer.setData("text/plain",e.target.textContent);}catch{}
+  e.target.classList.add("dragging");
+  playLetterSound(e.target.textContent);
+}
+
+function dragEnd(e){ e.target.classList.remove("dragging"); }
+
+function drop(e){
+  e.preventDefault();
+  const dragged=document.querySelector(".dragging");
+  const target=e.currentTarget;
+
+  if(!dragged || target.classList.contains("filled")) return;
+
+  target.textContent=dragged.textContent;
+  target.classList.add("filled");
+
+  moveHistory.push({letter:dragged.textContent,dropBox:target});
+  dragged.remove();
+
+  checkWin();
+}
+
+/* TOUCH */
+function touchStart(e){
+  const t=e.touches[0];
+  const el=e.target;
+
+  el.classList.add("dragging");
+  offsetX=t.clientX-el.getBoundingClientRect().left;
+  offsetY=t.clientY-el.getBoundingClientRect().top;
+
+  dragGhost=document.createElement("div");
+  dragGhost.className="drag-ghost";
+  dragGhost.textContent=el.textContent;
+  document.body.appendChild(dragGhost);
+
+  playLetterSound(el.textContent);
+}
+
+function touchMove(e){
+  e.preventDefault();
+  if(!dragGhost)return;
+  const t=e.touches[0];
+  dragGhost.style.left=(t.clientX-offsetX)+"px";
+  dragGhost.style.top=(t.clientY-offsetY)+"px";
+}
+
+function touchEnd(e){
+  if(dragGhost){ dragGhost.remove(); dragGhost=null; }
+
+  const dragging=document.querySelector(".dragging");
+  if(!dragging)return;
+
+  const t=e.changedTouches[0];
+  const target=document.elementFromPoint(t.clientX,t.clientY);
+  const dropBoxes=[...document.querySelectorAll(".drop-box")];
+
+  if(target && dropBoxes.includes(target) && !target.classList.contains("filled")){
+    target.textContent=dragging.textContent;
+    target.classList.add("filled");
+
+    moveHistory.push({letter:dragging.textContent, dropBox:target});
+    dragging.remove();
+
+    checkWin();
+  }
+
+  dragging.classList.remove("dragging");
+}
+
+/* UNDO */
+function undoMove(){
+  if(!moveHistory.length)return;
+
+  const last=moveHistory.pop();
+  const dropBox=last.dropBox;
+
+  dropBox.textContent="";
+  dropBox.classList.remove("filled");
+
+  const lettersDiv=document.getElementById("letters");
+  const div=document.createElement("div");
+  div.className="letter-box";
+  div.textContent=last.letter;
+  div.draggable=true;
+
+  div.addEventListener("dragstart",dragStart);
+  div.addEventListener("dragend",dragEnd);
+  div.addEventListener("touchstart",touchStart,{passive:false});
+  div.addEventListener("touchmove",touchMove,{passive:false});
+  div.addEventListener("touchend",touchEnd);
+
+  lettersDiv.appendChild(div);
+}
+
+/* CHECK WIN */
+function checkWin(){
+  const boxes=[...document.querySelectorAll(".drop-box")];
+  const attempt=boxes.map(b=>b.textContent).join("");
+
+  if(attempt.length!==currentWord.length)return;
+
+  if(attempt===currentWord){
+    correctCount++;
+    document.getElementById("correctCount").textContent=correctCount;
+    document.getElementById("winPopup").style.display="block";
+    new Audio("sounds/win.mp3").play().catch(()=>{});
+
+    setTimeout(()=>{
+      document.getElementById("winPopup").style.display="none";
+      loadNextWord();
+    },1500);
+  } 
+  else {
+    const wrongFilled = boxes.every(b=>b.classList.contains("filled"));
+    if(!wrongFilled)return;
+
+    wrongCount++;
+    document.getElementById("wrongCount").textContent=wrongCount;
+    document.getElementById("failPopup").style.display="block";
+    new Audio("sounds/wrong.mp3").play().catch(()=>{});
+
+    setTimeout(()=>{
+      document.getElementById("failPopup").style.display="none";
+
+      const lettersDiv=document.getElementById("letters");
+      boxes.forEach(b=>{
+        if(b.textContent){
+          const div=document.createElement("div");
+          div.className="letter-box";
+          div.textContent=b.textContent;
+          div.draggable=true;
+
+          div.addEventListener("dragstart",dragStart);
+          div.addEventListener("dragend",dragEnd);
+          div.addEventListener("touchstart",touchStart,{passive:false});
+          div.addEventListener("touchmove",touchMove,{passive:false});
+          div.addEventListener("touchend",touchEnd);
+
+          lettersDiv.appendChild(div);
+        }
+        b.textContent="";
+        b.classList.remove("filled");
+      });
+
+      moveHistory=[];
+    },1500);
+  }
+}
+
+/* VIDEO PLAY */
+function playCurrentVideo(){
+  document.getElementById("wordVideo").play().catch(()=>{});
+}
+
+/* CLOCK */
+function updateClock(){
+  const now=new Date();
+  const h=String(now.getHours()).padStart(2,"0");
+  const m=String(now.getMinutes()).padStart(2,"0");
+  document.getElementById("clock").textContent=h+":"+m;
+}
+setInterval(updateClock,1000);
+updateClock();
+
+/* VOLUME */
+const vol=document.getElementById("volumeControl");
+const val=document.getElementById("volumeValue");
+const bg=document.getElementById("bg-music");
+
+bg.volume=0.4;
+vol.addEventListener("input",()=>{
+  bg.volume=parseFloat(vol.value);
+  val.textContent=Math.round(bg.volume*100)+"%";
+});
+
+window.onload=startGame;
+</script>
+</body>
+</html>

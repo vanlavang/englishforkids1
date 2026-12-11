@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Drag & Drop Vocabulary Game</title>
+  <style>
+    /* ===== Footer Mới (chứa toàn bộ công cụ) ===== */
+    .app-footer {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px);
+      border-top: 1px solid #ddd;
+      padding: 12px 20px; z-index: 9999;
+      box-shadow: 0 -4px 15px rgba(0,0,0,.05);
+    }
+    .footer-spacer { height: 80px; } /* Chống footer che nội dung */
+
+    .volume-box {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 800; font-size: 14px;
+      margin-left: 10px;
+      border-left: 2px solid #ddd;
+      padding-left: 15px;
+    }
+    .volume-box input[type="range"] { width: 100px; accent-color: var(--accent); cursor: pointer; }
+
+    .chip.clock {
+      background: white;
+      color: blue;
+      font-family: 'Courier New', monospace;
+      font-size: 20px;
+      font-weight: 1000;
+      text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14;
+      padding: 4px 10px;
+      border-radius: 10px;
+      border: 1px solid #eee;
+    }
+
+    :root{
+      --bg: linear-gradient(135deg,#fdfbfb 0%, #ebedee 100%);
+      --card: rgba(255,255,255,.85);
+      --accent: #7c3aed; /* purple */
+      --accent-2: #06b6d4; /* cyan */
+      --ok: #16a34a;
+      --err: #ef4444;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --shadow: 0 10px 30px rgba(2,6,23,.08), 0 2px 8px rgba(2,6,23,.06);
+      --radius: 18px;
+    }
+
+    /* nhúng font UTM Avo */
+    @font-face{
+      font-family:'UTM Avo';
+      src: url('fonts/utm-avo.woff2') format('woff2'),
+           url('fonts/utm-avo.woff') format('woff');
+      font-weight:400; font-style:normal; font-display:swap;
+    }
+    @font-face{
+      font-family:'UTM Avo';
+      src: url('fonts/utm-avo-bold.woff2') format('woff2'),
+           url('fonts/utm-avo-bold.woff') format('woff');
+      font-weight:700; font-style:normal; font-display:swap;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:var(--bg); color:var(--ink); -webkit-tap-highlight-color:transparent; user-select:none;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    }
+
+    .wrap{ min-height:100%; display:grid; place-items:center; padding:24px; padding-bottom: 90px; }
+    .card{
+      width:min(1200px, 100%); background:var(--card); backdrop-filter:saturate(1.4) blur(8px);
+      border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; overflow:hidden;
+      border: 1px solid rgba(15,23,42,.06); position:relative;
+      text-transform: lowercase; 
+      font-family: 'UTM Avo', 'utm avo', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    .card *{ font-family: inherit; }
+
+    /* Header chỉ chứa Tiêu đề, căn giữa */
+    .header{ display:flex; align-items:center; justify-content:center; padding:10px 12px 15px; border-bottom: 2px dashed rgba(15,23,42,.1); margin-bottom: 15px; }
+    .title{ display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.2px; color: var(--accent); }
+    .title-text { font-size: 24px; text-transform: uppercase; }
+
+    .pill{ display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; font-weight:700; background:#fff; box-shadow: var(--shadow); border:1px solid rgba(2,6,23,.05); font-size:14px; }
+    .pill .dot{ width:8px; height:8px; border-radius:50% }
+    .pill.ok .dot{ background:var(--ok) }
+    .pill.err .dot{ background:var(--err) }
+
+    .controls{ display:flex; align-items:center; justify-content: center; flex-wrap: wrap; gap:10px }
+    .btn{ appearance:none; border:none; outline:none; cursor:pointer; padding:10px 14px; border-radius:12px; font-weight:700; background:var(--ink); color:#fff; transition: transform .06s ease, box-shadow .2s ease, background .2s ease; box-shadow: 0 3px 10px rgba(2,6,23,.15); }
+    .btn.secondary{ background:#fff; color:var(--ink); border:1px solid rgba(2,6,23,.08) }
+    .btn:active{ transform: translateY(1px) }
+
+    .bar{position:relative; height:10px; background:rgba(2,6,23,.06); border-radius:999px; overflow:hidden}
+    .bar>i{position:absolute; inset:0; width:0%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); transition: width 1s linear}
+
+    .row{ display:grid; grid-template-columns: 1fr 340px; gap:18px; padding:16px 12px }
+    @media (max-width: 880px){ .row{ grid-template-columns:1fr; } }
+
+    #drop-zone{ height: 380px; border:2px dashed rgba(15,23,42,.25); border-radius:16px; background:linear-gradient(180deg, #f0f9ff, #ecfeff); display:flex; align-items:center; justify-content:center; position:relative; transition: border-color .2s ease, background .2s ease; }
+    #drop-zone.ready{ border-color: var(--accent) }
+    #drop-zone.correct{ animation: yay .6s ease }
+    #drop-zone.wrong{ animation: nope .2s ease 0s 3 }
+
+    #hint-img{ width:min(80%, 300px); aspect-ratio:1/1; object-fit:contain; filter: drop-shadow(0 8px 22px rgba(2,6,23,.18)); opacity:.95 }
+
+    /* từ vựng màu xanh dưới hình khi đúng */
+    #drop-word{
+      position:absolute; bottom:10px; left:50%; transform:translateX(-50%);
+      font-size:70px; font-weight:700; color:var(--ok); text-transform: lowercase; pointer-events:none;
+    }
+
+    @keyframes yay{ 0%{ box-shadow:0 0 0 0 rgba(22,163,74,.3) } 100%{ box-shadow:0 0 0 16px rgba(22,163,74,0) } }
+    @keyframes nope{ 0%,100%{ transform:translateX(0) } 50%{ transform:translateX(-4px) } }
+
+    /* draggables: 2 hàng x 4 cột */
+    #draggables{ display:grid; grid-template-columns: repeat(4, minmax(110px, 1fr)); grid-auto-rows: 1fr; gap:14px; align-items:stretch; justify-items:center }
+    .tile{ background:#fff; border:1px solid rgba(2,6,23,.06); border-radius:14px; padding:8px; display:flex; flex-direction:column; align-items:center; gap:6px; box-shadow: var(--shadow); transition: transform .15s ease, box-shadow .2s ease; position:relative; width:100%; max-width:140px }
+    .tile:active{ transform: scale(.98) }
+    .tile img{ width:100%; aspect-ratio:1/1; object-fit:contain; }
+    .tile b{ font-size:24px; font-weight:700; color:var(--ink); text-transform: lowercase }
+
+    /* "bóng" khi kéo cho đẹp cả chuột & touch */
+    .dragging{ opacity:.95; transform: scale(1.03); box-shadow: 0 14px 28px rgba(2,6,23,.28) }
+
+    #message{ text-align:center; font-weight:900; font-size: clamp(26px, 5vw, 64px); letter-spacing:.5px; margin: 10px 8px; min-height: 56px }
+    #message.ok{ color: var(--ok) }
+    #message.err{ color: var(--err) }
+
+    .float{ position:absolute; inset: -120px -120px auto auto; pointer-events:none; opacity:.2; filter: blur(8px) }
+    .blob{ width:250px; height:250px; border-radius:50%; background: radial-gradient(circle at 30% 30%, #a78bfa, transparent 60%), radial-gradient(circle at 70% 70%, #22d3ee, transparent 50%) }
+  </style>
+</head>
+<body>
+
+  <div class="wrap">
+    <div class="card" aria-live="polite">
+      <div class="float"><div class="blob"></div></div>
+
+      <div class="header">
+        <div class="title">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.1L18 21l-6-4-6 4 1.5-7.9L2 9h7l3-7z" stroke="currentColor" stroke-width="1.5"/></svg>
+          <div class="title-text">Drag & Drop Vocabulary</div>
+        </div>
+      </div>
+
+      <div style="padding:0 12px 10px"><div class="bar" aria-hidden="true"><i id="progress"></i></div></div>
+
+      <div class="row" id="game">
+        <div>
+          <div id="draggables"></div>
+        </div>
+        <div id="drop-zone" class="ready" ondrop="drop(event)" ondragover="allowDrop(event)">
+          <img id="hint-img" alt="hint" />
+          <div id="drop-word"></div>
+        </div>
+      </div>
+
+      <div id="message" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- Footer mới chứa toàn bộ Menu, Điểm số, Công cụ và Âm lượng -->
+  <div class="app-footer" role="group" aria-label="Điều khiển và Âm lượng">
+    <div class="controls">
+      <div class="chip clock" id="clock"><span>00:00</span></div>
+      <span class="pill" id="time-pill">⏰ <span id="timer">00:00</span></span>
+      <span class="pill ok"><span class="dot"></span> correct: <span id="correct-count">0</span></span>
+      <span class="pill err"><span class="dot"></span> wrong: <span id="incorrect-count">0</span></span>
+      <button class="btn secondary" id="music-btn" aria-pressed="false" title="toggle music">🎵 music off</button>
+      <button class="btn secondary" id="mute-btn" aria-pressed="false" title="toggle sfx">🔊 sound</button>
+      <button class="btn" id="restart-btn" title="restart">↻ restart</button>
+      
+      <div class="volume-box">
+        <span>🔊 Vol</span>
+        <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4" aria-label="Volume slider">
+        <span id="volumeValue">40%</span>
+      </div>
+    </div>
+  </div>
+  <div class="footer-spacer" aria-hidden="true"></div>
+
+  <script>
+    /* ------------ Data & State ------------ */
+    const images = [
+      'moon',
+      'mooncake',
+      'lantern',
+      'town',
+      'sweet',
+'round'
+       ];
+
+    let usedImages = [];
+    let currentDrop = '';
+    let timer = 0; let interval; let correctCount = 0; let incorrectCount = 0; let muted = false; let started = false;
+
+    /* ------------ Elements ------------ */
+    const $ = (sel)=>document.querySelector(sel);
+    const timerEl = $('#timer');
+    const correctEl = $('#correct-count');
+    const wrongEl = $('#incorrect-count');
+    const messageEl = $('#message');
+    const dropZone = $('#drop-zone');
+    const hintImg = $('#hint-img');
+    const progress = $('#progress');
+    const dropWord = $('#drop-word');
+    const musicBtn = $('#music-btn');
+
+    /* ------------ Audio (SFX) ------------ */
+    const play = (src) => {
+      if (muted) return;
+      const a = new Audio(src);
+      a.volume = parseFloat(document.getElementById('volumeControl')?.value || '0.4');
+      a.play().catch(()=>{});
+    };
+
+    /* ------------ Music on/off (BGM) ------------ */
+    const MUSIC_SRC = 'sounds/funny kids.mp3';
+    const bgm = new Audio();
+    bgm.src = encodeURI(MUSIC_SRC);
+    bgm.loop = true;
+    bgm.volume = 0.5;
+
+    function updateMusicLabel(){
+      const on = !bgm.paused && !bgm.ended;
+      musicBtn.textContent = on ? '🎵 music on' : '🎵 music off';
+      musicBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+
+    bgm.addEventListener('play',  updateMusicLabel);
+    bgm.addEventListener('pause', updateMusicLabel);
+    bgm.addEventListener('ended', updateMusicLabel);
+    bgm.addEventListener('error', updateMusicLabel);
+
+    musicBtn.addEventListener('click', async () => {
+      if (bgm.paused) {
+        try { await bgm.play(); }
+        catch (e) {
+          alert('Không phát được nhạc nền. Kiểm tra file "sounds/funny kids.mp3".');
+        }
+      } else {
+        bgm.pause();
+      }
+    });
+
+    updateMusicLabel();
+
+    /* ------------ Timer ------------ */
+    function startTimer(){
+      if(started) return;
+      started = true;
+      interval = setInterval(()=>{ timer++; renderTimer(); widenProgress(); }, 1000);
+    }
+    function resetTimer(){ timer = 0; renderTimer(); widenProgress(true); started = false; clearInterval(interval); }
+    function renderTimer(){ const m=String(Math.floor(timer/60)).padStart(2,'0'); const s=String(timer%60).padStart(2,'0'); timerEl.textContent = `${m}:${s}`; }
+    function widenProgress(reset=false){ if(reset){ progress.style.width='0%'; return;} const max=120; const pct = Math.min(100, (timer/max)*100); progress.style.width = pct + '%'; }
+
+    /* ------------ Drag-n-Drop ------------ */
+    function allowDrop(e){ e.preventDefault(); }
+    function drag(e){ const id = e.currentTarget.dataset.id; e.dataTransfer.setData('text', id); e.currentTarget.classList.add('dragging'); startTimer(); play(`sounds/${id}.mp3`); }
+    function dragEnd(e){ e.currentTarget.classList.remove('dragging'); }
+    function drop(e){ e.preventDefault(); const draggedId = e.dataTransfer.getData('text'); checkAnswer(draggedId); }
+
+    /* ------------ Game logic ------------ */
+    function checkAnswer(draggedId){
+      if(!draggedId) return;
+      if(draggedId === currentDrop){
+        correctCount++; correctEl.textContent = correctCount;
+        dropZone.classList.add('correct'); setTimeout(()=>dropZone.classList.remove('correct'), 500);
+        
+        dropWord.textContent = draggedId;
+        hintImg.src = `images/${draggedId}.png`; hintImg.style.transform='scale(1.04)'; setTimeout(()=>hintImg.style.transform='scale(1)',180);
+        play('sounds/win.mp3');
+        usedImages.push(draggedId); if(usedImages.length===images.length){ usedImages=[]; }
+        setTimeout(nextRound, 900);
+        confetti();
+      } else {
+        incorrectCount++; wrongEl.textContent = incorrectCount; dropZone.classList.add('wrong'); setTimeout(()=>dropZone.classList.remove('wrong'), 400);
+        messageEl.className=''; messageEl.classList.add('err'); messageEl.textContent = 'Sai rồi, thử lại nhé!';
+        play('sounds/wrong.wav');
+      }
+    }
+
+    function nextRound(){
+      messageEl.textContent = '';
+      dropWord.textContent = '';
+      const available = images.filter(x=>!usedImages.includes(x));
+      const target = available[Math.floor(Math.random()*available.length)];
+      currentDrop = target;
+      hintImg.src = `images/${currentDrop}0.png`;
+      renderDraggables();
+    }
+
+    function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]] } }
+
+    function renderDraggables(){
+      const box = document.getElementById('draggables'); box.innerHTML='';
+      const list = images.slice(); shuffle(list);
+      list.forEach(name=>{
+        const card = document.createElement('div');
+        card.className='tile'; card.draggable=true; card.dataset.id=name;
+        card.addEventListener('dragstart', drag); card.addEventListener('dragend', dragEnd);
+        card.innerHTML = `<img alt="${name}" src="images/${name}.png" /><b>${name}</b>`;
+        card.querySelector('img').draggable=false;
+        card.addEventListener('touchstart', touchStart, { passive:false });
+        card.addEventListener('touchmove', touchMove, { passive:false });
+        card.addEventListener('touchend', touchEnd, { passive:false });
+        box.appendChild(card);
+      });
+    }
+
+    /* ------------ Touch support (mobile) ------------ */
+    let touchItem=null, offsetX=0, offsetY=0;
+    function touchStart(e){
+      touchItem = e.currentTarget; const t = e.touches[0]; const rect = touchItem.getBoundingClientRect();
+      offsetX = t.clientX - rect.left; offsetY = t.clientY - rect.top; touchItem.classList.add('dragging');
+      touchItem.style.position='fixed'; touchItem.style.left = (t.clientX - offsetX)+'px'; touchItem.style.top = (t.clientY - offsetY)+'px'; touchItem.style.zIndex=10;
+      startTimer();
+      play(`sounds/${touchItem.dataset.id}.mp3`);
+    }
+    function touchMove(e){ e.preventDefault(); if(!touchItem) return; const t = e.touches[0]; touchItem.style.left = (t.clientX - offsetX)+'px'; touchItem.style.top = (t.clientY - offsetY)+'px'; }
+    function touchEnd(e){
+      if(!touchItem) return; const r = dropZone.getBoundingClientRect(); const t = e.changedTouches[0];
+      const inside = t.clientX>r.left && t.clientX<r.right && t.clientY>r.top && t.clientY<r.bottom;
+      if(inside){ checkAnswer(touchItem.dataset.id); }
+      touchItem.removeAttribute('style'); touchItem.classList.remove('dragging'); touchItem=null;
+    }
+
+    /* ------------ Confetti ------------ */
+    function confetti(){
+      const n = 14; const frag = document.createDocumentFragment();
+      for(let i=0;i<n;i++){
+        const p = document.createElement('div'); p.style.position='fixed'; p.style.pointerEvents='none';
+        const x = dropZone.getBoundingClientRect().left + dropZone.offsetWidth/2 + (Math.random()*120-60);
+        const y = dropZone.getBoundingClientRect().top + 40;
+        p.style.left = x+'px'; p.style.top = y+'px'; p.style.width='8px'; p.style.height='8px'; p.style.borderRadius='2px';
+        p.style.background = i%2? 'var(--accent)' : 'var(--accent-2)';
+        const dx = (Math.random()*2-1)*2; const dy = (Math.random()*3+2);
+        let life = 0; const ttl = 38 + Math.random()*12;
+        const id = setInterval(()=>{ life++; p.style.transform = `translate(${dx*life}px, ${dy*life}px) rotate(${life*12}deg)`; p.style.opacity = String(1-life/ttl);
+          if(life>ttl){ clearInterval(id); p.remove(); }
+        }, 16);
+        frag.appendChild(p);
+      }
+      document.body.appendChild(frag);
+    }
+
+    /* ------------ Helpers ------------ */
+    function restart(){ usedImages=[]; correctCount=0; incorrectCount=0; correctEl.textContent=0; wrongEl.textContent=0; resetTimer(); nextRound(); play('sounds/win.mp3'); }
+    document.getElementById('restart-btn').addEventListener('click', restart);
+
+    /* ------------ Init ------------ */
+    window.addEventListener('load', ()=>{ resetTimer(); nextRound(); });
+
+    function updateClock() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, "0");
+      const m = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("clock").innerHTML = `<span>${h}:${m}</span>`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ===== Âm lượng chung (Volume) =====
+    const volumeSlider = document.getElementById('volumeControl');
+    const volumeValue  = document.getElementById('volumeValue');
+    const ALL_AUDIO = [];
+    ALL_AUDIO.push(bgm);
+    const VOLUME_DEFAULT = 0.4;
+
+    function applyVolumeToAll(v){
+      ALL_AUDIO.forEach(a => { try { a.volume = v; } catch(e){} });
+      volumeValue.textContent = Math.round(v * 100) + '%';
+    }
+
+    volumeSlider.value = String(VOLUME_DEFAULT);
+    applyVolumeToAll(VOLUME_DEFAULT);
+
+    volumeSlider.addEventListener('input', () => {
+      const v = parseFloat(volumeSlider.value);
+      applyVolumeToAll(v);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WILD-ANIMAL 1 SONG</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #000;
+      font-family: 'UTM Avo', Arial, sans-serif;
+    }
+
+    .video-stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+
+    #songVideo {
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
+      display: block;
+      cursor: pointer;
+      background: #000;
+    }
+
+    /* Nút Play lớn ở giữa khi đang Pause */
+    .center-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .center-overlay.hidden {
+      opacity: 0;
+    }
+
+    .play-circle {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.58);
+      border: 4px solid rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 46px;
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      padding-left: 8px;
+    }
+
+    .hint-badge {
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    /* Thông báo nhanh khi bấm bút trình chiếu */
+    .status-toast {
+      position: fixed;
+      top: 22px;
+      right: 24px;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .status-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Thanh điều khiển tự ẩn ở dưới */
+    .controls-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px 12px 118px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0));
+      color: #fff;
+      transition: opacity 0.3s ease;
+    }
+
+    .controls-bar.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .ctrl-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: scale(1.04);
+    }
+
+    .progress-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 140px;
+    }
+
+    #progressBar {
+      flex: 1;
+      accent-color: #ff6b6b;
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .time-label {
+      font-size: 14px;
+      font-weight: 700;
+      min-width: 92px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vol-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #volumeSlider {
+      width: 85px;
+      accent-color: #4285f4;
+      cursor: pointer;
+    }
+
+    /* Màn hình đen khi bấm phím B trên bút trình chiếu */
+    .blackout {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 100;
+      display: none;
+    }
+
+    .blackout.active {
+      display: block;
+    }
+
+    /* Nút Home cố định góc dưới trái */
+    .floating-home-btn {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      z-index: 99999;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      background: #ff6b6b;
+      color: #ffffff !important;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none !important;
+      border-radius: 999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, background-color 0.15s ease, opacity 0.3s ease;
+      cursor: pointer;
+    }
+
+    .floating-home-btn.dim {
+      opacity: 0.25;
+    }
+
+    .floating-home-btn:hover {
+      opacity: 1 !important;
+      background: #ff4757;
+      transform: translateY(-2px) scale(1.04);
+    }
+  </style>
+</head>
+<body>
+
+<div class="video-stage">
+  <video id="songVideo" src="videos/WILD-ANIMAL 1 SONG.mp4" playsinline preload="metadata"></video>
+
+  <div class="center-overlay" id="centerOverlay">
+    <div class="play-circle">▶</div>
+    <div class="hint-badge">Bấm nút trên bút trình chiếu (PageDown / → / Space) hoặc chạm để phát</div>
+  </div>
+</div>
+
+<div class="status-toast" id="statusToast"></div>
+<div class="blackout" id="blackoutScreen"></div>
+
+<div class="controls-bar" id="controlsBar">
+  <button class="ctrl-btn" id="playPauseBtn" onclick="togglePlay()">▶ Play</button>
+  <button class="ctrl-btn" onclick="seekBy(-5)" title="Tua lùi 5 giây (PageUp / ←)">⏪ -5s</button>
+  <button class="ctrl-btn" onclick="restartVideo()" title="Phát lại từ đầu (R)">🔁 Đầu</button>
+
+  <div class="progress-wrap">
+    <input type="range" id="progressBar" min="0" max="100" step="0.1" value="0" />
+    <span class="time-label" id="timeLabel">00:00 / 00:00</span>
+  </div>
+
+  <div class="vol-wrap">
+    <span>🔊</span>
+    <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1" />
+  </div>
+
+  <button class="ctrl-btn" id="fsBtn" onclick="toggleFullscreen()" title="Toàn màn hình (F)">⛶ Full</button>
+</div>
+
+<a href="index.html" class="floating-home-btn" id="homeBtn" title="Về trang chủ">🏠 Home</a>
+
+<script>
+  const video = document.getElementById('songVideo');
+  const centerOverlay = document.getElementById('centerOverlay');
+  const controlsBar = document.getElementById('controlsBar');
+  const homeBtn = document.getElementById('homeBtn');
+  const playPauseBtn = document.getElementById('playPauseBtn');
+  const progressBar = document.getElementById('progressBar');
+  const timeLabel = document.getElementById('timeLabel');
+  const volumeSlider = document.getElementById('volumeSlider');
+  const statusToast = document.getElementById('statusToast');
+  const blackoutScreen = document.getElementById('blackoutScreen');
+
+  let toastTimer = null;
+  let hideControlsTimer = null;
+  let lastBackPress = 0;
+
+  // Mặc định luôn Pause khi mở trang
+  video.pause();
+  video.volume = 1;
+
+  function formatTime(sec) {
+    if (!isFinite(sec) || sec < 0) return '00:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function showToast(text) {
+    statusToast.textContent = text;
+    statusToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => statusToast.classList.remove('show'), 1100);
+  }
+
+  function showControlsTemporarily() {
+    controlsBar.classList.remove('hide');
+    homeBtn.classList.remove('dim');
+    clearTimeout(hideControlsTimer);
+    if (!video.paused) {
+      hideControlsTimer = setTimeout(() => {
+        controlsBar.classList.add('hide');
+        homeBtn.classList.add('dim');
+      }, 2200);
+    }
+  }
+
+  function updateUI() {
+    const isPaused = video.paused;
+    centerOverlay.classList.toggle('hidden', !isPaused);
+    playPauseBtn.textContent = isPaused ? '▶ Play' : '⏸ Pause';
+    if (isPaused) {
+      controlsBar.classList.remove('hide');
+      homeBtn.classList.remove('dim');
+      clearTimeout(hideControlsTimer);
+    } else {
+      showControlsTemporarily();
+    }
+  }
+
+  function togglePlay() {
+    if (blackoutScreen.classList.contains('active')) {
+      blackoutScreen.classList.remove('active');
+    }
+    if (video.paused || video.ended) {
+      if (video.ended) video.currentTime = 0;
+      video.play().then(() => {
+        showToast('▶ Play');
+        updateUI();
+      }).catch(() => {});
+    } else {
+      video.pause();
+      showToast('⏸ Pause');
+      updateUI();
+    }
+  }
+
+  function seekBy(delta) {
+    if (!isFinite(video.duration)) return;
+    video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + delta));
+    showToast(delta < 0 ? `⏪ ${delta}s` : `⏩ +${delta}s`);
+    showControlsTemporarily();
+  }
+
+  function restartVideo() {
+    video.currentTime = 0;
+    video.play().catch(() => {});
+    showToast('🔁 Phát lại từ đầu');
+    updateUI();
+  }
+
+  function changeVolume(delta) {
+    video.volume = Math.max(0, Math.min(1, +(video.volume + delta).toFixed(2)));
+    volumeSlider.value = video.volume;
+    showToast(`🔊 ${Math.round(video.volume * 100)}%`);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+      showToast('⛶ Toàn màn hình');
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+      showToast('🗗 Thoát toàn màn hình');
+    }
+  }
+
+  function toggleBlackout() {
+    const active = blackoutScreen.classList.toggle('active');
+    if (active && !video.paused) {
+      video.pause();
+      updateUI();
+    }
+  }
+
+  // Click/chạm vào video để Play/Pause
+  video.addEventListener('click', togglePlay);
+  blackoutScreen.addEventListener('click', toggleBlackout);
+
+  // Cập nhật thanh tiến trình
+  video.addEventListener('loadedmetadata', () => {
+    timeLabel.textContent = `00:00 / ${formatTime(video.duration)}`;
+  });
+
+  video.addEventListener('timeupdate', () => {
+    if (isFinite(video.duration) && video.duration > 0) {
+      progressBar.value = (video.currentTime / video.duration) * 100;
+      timeLabel.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+    }
+  });
+
+  video.addEventListener('play', updateUI);
+  video.addEventListener('pause', updateUI);
+  video.addEventListener('ended', () => {
+    updateUI();
+    showToast('🏁 Hết bài hát');
+  });
+
+  progressBar.addEventListener('input', () => {
+    if (isFinite(video.duration) && video.duration > 0) {
+      video.currentTime = (progressBar.value / 100) * video.duration;
+    }
+  });
+
+  volumeSlider.addEventListener('input', () => {
+    video.volume = parseFloat(volumeSlider.value);
+  });
+
+  // Hiện thanh điều khiển khi di chuột
+  document.addEventListener('mousemove', showControlsTemporarily);
+  document.addEventListener('touchstart', showControlsTemporarily, { passive: true });
+
+  // =========================================================================
+  // ĐIỀU KHIỂN BẰNG BÚT TRÌNH CHIẾU & BÀN PHÍM
+  // =========================================================================
+  document.addEventListener('keydown', (e) => {
+    switch (e.key) {
+      // Nút chính trên bút trình chiếu: Play / Pause
+      case ' ':
+      case 'Enter':
+      case 'PageDown':
+      case 'ArrowRight':
+        e.preventDefault();
+        togglePlay();
+        break;
+
+      // Nút lùi trên bút trình chiếu: Tua lùi 5s (bấm nhanh 2 lần = phát lại từ đầu)
+      case 'PageUp':
+      case 'ArrowLeft': {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - lastBackPress < 450) {
+          restartVideo();
+        } else {
+          seekBy(-5);
+        }
+        lastBackPress = now;
+        break;
+      }
+
+      // Tăng / giảm âm lượng
+      case 'ArrowUp':
+        e.preventDefault();
+        changeVolume(0.1);
+        break;
+      case 'ArrowDown':
+        e.preventDefault();
+        changeVolume(-0.1);
+        break;
+
+      // Phát lại từ đầu
+      case 'r':
+      case 'R':
+      case '0':
+      case 'Home':
+        e.preventDefault();
+        restartVideo();
+        break;
+
+      // Nút màn hình đen trên bút trình chiếu (B / .)
+      case 'b':
+      case 'B':
+      case '.':
+        e.preventDefault();
+        toggleBlackout();
+        break;
+
+      // Toàn màn hình (F hoặc F5 trên một số bút trình chiếu)
+      case 'f':
+      case 'F':
+      case 'F5':
+        e.preventDefault();
+        toggleFullscreen();
+        break;
+    }
+  });
+</script>
+</body>
+</html>

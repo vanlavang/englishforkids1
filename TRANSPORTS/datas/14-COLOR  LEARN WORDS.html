@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Color Game - Transport</title>
+  <style>
+    /* ===== Footer Volume (luôn hiển thị) ===== */
+    .footer-volume{ position:fixed; left:0; right:0; bottom:0; display:flex; align-items:center; justify-content:center; gap:10px; background:#fff; border-top:1px solid #ddd; padding:10px 14px; z-index:9999; box-shadow:0 -4px 12px rgba(0,0,0,.06); font-weight:800; }
+    .footer-volume input[type="range"]{ width:320px; }
+    .footer-spacer{ height:56px; }
+
+    .chip.clock { background: pink; color: blue; font-family: 'Courier New', monospace; font-size:30px; font-weight:1000; text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14; }
+
+    
+    body { font-family: 'Impact', sans-serif; margin: 0; display: flex; height: 100vh; overflow: hidden; }
+    .left, .right { width: 20%; padding: 10px; box-sizing: border-box; }
+    .center { flex-grow: 1; padding: 10px; position: relative; display: flex; align-items: flex-end; justify-content: center; }
+    canvas { background: #edf7f7; border: 2px solid #ccc; display: block; width: 100%; height: 100%; }
+    .color-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .color-cell { width: 40px; height: 40px; cursor: pointer; border-radius: 50%; }
+    .color-cell[style*="background-color: white"] { border: 1px solid #ccc; }
+    .audio-select { width: 100%; margin-bottom: 100px; }
+    .image-select, .controls { text-align: center; margin-top: 50px; }
+    .image-select img { width: 80px; cursor: pointer; margin-bottom: 30px; margin-top: 30px}
+    .button { margin: 5px; padding: 10px 20px; background: #4a6edb; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    #timer { color: red; font-size: 18px; text-align: center; margin-bottom: 10px; }
+    #winPopup { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 99; }
+    #colorName { text-align: center; margin-top: 10px; font-weight: bold; font-size: 20px; font-family: 'utm avo'; }
+  </style>
+</head>
+<body>
+<!-- Footer Volume -->
+<div class="footer-volume" role="group" aria-label="Điều chỉnh âm lượng">
+  <span>🔊 Volume</span>
+  <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4" aria-label="Volume slider">
+  <span id="volumeValue">40%</span>
+<a id="homeButton" href="../INDEX.html" title="HOME" aria-label="HOME - quay về INDEX.html" style="display:inline-flex;align-items:center;justify-content:center;margin-left:10px;padding:8px 14px;border:1px solid #b42320;border-radius:8px;background:#e53935;color:#fff;font:700 14px/1 Arial,sans-serif;text-decoration:none;box-shadow:0 2px 5px rgba(0,0,0,.18);white-space:nowrap;">HOME</a></div>
+<div class="footer-spacer" aria-hidden="true"></div>
+
+<div class="left">
+  <div id="timer">⏰Time: 00:00:00</div>
+  <div class="chip clock" id="clock"><span>00:00</span></div>
+
+  <select id="bgMusic" class="audio-select">
+    <option value="">-- Tắt nhạc --</option>
+    <option value="../sounds/funny-kids.mp3">Funny Kids</option>
+  </select>
+  <div class="color-grid" id="colorPalette"></div>
+  <div id="colorName"></div>
+  
+  <div id="svgNav" style="text-align: center; margin-top: 10px;">
+    <div style="display: flex; justify-content: center; gap: 5px; flex-wrap: wrap;">
+      <button onclick="moveSVG(0, -10)">⬆️</button>
+      <button onclick="moveSVG(-10, 0)">⬅️</button>
+      <button onclick="moveSVG(10, 0)">➡️</button>
+      <button onclick="moveSVG(0, 10)">⬇️️</button>
+      <button onclick="resetSVG()">🔄 Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="center">
+  <div id="svgContainer" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events: none; z-index: 5;"></div>
+  <canvas id="drawingCanvas"></canvas>
+  <div id="winPopup"><img src="../images/win.gif" alt="Win!"></div>
+</div>
+
+<div class="right">
+  <div class="image-select">
+    <select id="imageSelector">
+      <option value="bicycle">🚲 bicycle</option>
+      <option value="boat">⛵ Boat</option>
+      <option value="bus">🚌 Bus</option>
+      <option value="helicopter">🚁 Helicopter</option>
+      <option value="motorbike">🏍️ Motorbike</option>
+      <option value="plane">✈️ Plane</option>
+      <option value="police car">🚓 Police car</option>
+      <option value="ship">🚢 Ship</option>
+      <option value="train">🚆 Train</option>
+<option value="truck">🚚 truck</option>
+      <option value="rocket">🚀 Rocket</option>
+    </select>
+    <br>
+    <img id="sampleImage" src="../images/bicycle1.png" alt="Sample" style="width: 100px; height: auto;">
+  </div>
+
+  <div class="controls">
+    <button class="button" id="replayBtn">REPLAY</button>
+    <button class="button" id="finishBtn">FINISH</button>
+  </div>
+  
+  <div style="text-align: center; margin-top: 5px;">
+    <label for="letterSpacing">🔠 Letter Spacing:</label><br>
+    <input type="range" id="letterSpacing" min="0.1" max="2" step="0.1" value="1">
+  </div>
+
+  <div style="text-align: center; margin-top: 10px;">
+    <label for="zoomSlider">🔍 Zoom:</label><br>
+    <input type="range" id="zoomSlider" min="0.5" max="2" step="0.1" value="1">
+  </div>
+</div>
+
+<script>
+// ==========================================
+// DỮ LIỆU SVG NHÚNG TRỰC TIẾP
+// ==========================================
+const svgData = {
+  "bicycle": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><circle cx="70" cy="140" r="40" fill="white" stroke="black" stroke-width="5"/><circle cx="70" cy="140" r="10" fill="white" stroke="black" stroke-width="3"/><circle cx="230" cy="140" r="40" fill="white" stroke="black" stroke-width="5"/><circle cx="230" cy="140" r="10" fill="white" stroke="black" stroke-width="3"/><polygon points="70,140 120,80 200,80 150,140" fill="white" stroke="black" stroke-width="5"/><polygon points="230,140 220,140 180,40 190,40" fill="white" stroke="black" stroke-width="5"/><polygon points="150,140 140,140 100,50 110,50" fill="white" stroke="black" stroke-width="5"/><rect x="80" y="40" width="50" height="15" rx="5" fill="white" stroke="black" stroke-width="5"/><path d="M 170,40 L 210,40 L 220,20" fill="none" stroke="black" stroke-width="8"/></svg>`,
+  
+  "boat": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><path d="M 40,200 L 260,200 L 220,260 L 80,260 Z" fill="white" stroke="black" stroke-width="5"/><rect x="145" y="40" width="10" height="160" fill="white" stroke="black" stroke-width="5"/><path d="M 140,50 L 50,180 L 140,180 Z" fill="white" stroke="black" stroke-width="5"/><path d="M 160,70 L 230,180 L 160,180 Z" fill="white" stroke="black" stroke-width="5"/><polygon points="155,40 200,55 155,70" fill="white" stroke="black" stroke-width="5"/></svg>`,
+  
+  "bus": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><rect x="20" y="50" width="260" height="100" rx="15" fill="white" stroke="black" stroke-width="5"/><rect x="35" y="60" width="45" height="40" rx="5" fill="white" stroke="black" stroke-width="5"/><rect x="90" y="60" width="45" height="40" rx="5" fill="white" stroke="black" stroke-width="5"/><rect x="145" y="60" width="45" height="40" rx="5" fill="white" stroke="black" stroke-width="5"/><rect x="200" y="60" width="45" height="40" rx="5" fill="white" stroke="black" stroke-width="5"/><rect x="250" y="60" width="20" height="80" fill="white" stroke="black" stroke-width="5"/><circle cx="80" cy="150" r="25" fill="white" stroke="black" stroke-width="5"/><circle cx="80" cy="150" r="10" fill="white" stroke="black" stroke-width="3"/><circle cx="220" cy="150" r="25" fill="white" stroke="black" stroke-width="5"/><circle cx="220" cy="150" r="10" fill="white" stroke="black" stroke-width="3"/><rect x="20" y="120" width="10" height="15" fill="white" stroke="black" stroke-width="3"/><rect x="270" y="120" width="10" height="15" fill="white" stroke="black" stroke-width="3"/></svg>`,
+  
+  "helicopter": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><path d="M 60,90 L 130,90 L 130,110 L 60,110 Z" fill="white" stroke="black" stroke-width="5"/><polygon points="50,70 70,70 60,130" fill="white" stroke="black" stroke-width="5"/><ellipse cx="180" cy="100" rx="60" ry="40" fill="white" stroke="black" stroke-width="5"/><path d="M 180,60 A 40 40 0 0 1 235,100 L 180,100 Z" fill="white" stroke="black" stroke-width="5"/><rect x="175" y="40" width="10" height="20" fill="white" stroke="black" stroke-width="5"/><ellipse cx="180" cy="40" rx="80" ry="5" fill="white" stroke="black" stroke-width="5"/><rect x="150" y="140" width="10" height="20" fill="white" stroke="black" stroke-width="5"/><rect x="200" y="140" width="10" height="20" fill="white" stroke="black" stroke-width="5"/><rect x="130" y="160" width="100" height="10" rx="5" fill="white" stroke="black" stroke-width="5"/></svg>`,
+  
+  "motorbike": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+    <g id="back-wheel">
+      <circle cx="200" cy="400" r="90" fill="white" stroke="black" stroke-width="5"/>
+      <circle cx="200" cy="400" r="65" fill="white" stroke="black" stroke-width="5"/>
+      <polygon points="192,380 208,380 215,335 185,335" fill="white" stroke="black" stroke-width="5"/>
+      <polygon points="192,380 208,380 215,335 185,335" fill="white" stroke="black" stroke-width="5" transform="rotate(60 200 400)"/>
+      <polygon points="192,380 208,380 215,335 185,335" fill="white" stroke="black" stroke-width="5" transform="rotate(120 200 400)"/>
+      <polygon points="192,380 208,380 215,335 185,335" fill="white" stroke="black" stroke-width="5" transform="rotate(180 200 400)"/>
+      <polygon points="192,380 208,380 215,335 185,335" fill="white" stroke="black" stroke-width="5" transform="rotate(240 200 400)"/>
+      <polygon points="192,380 208,380 215,335 185,335" fill="white" stroke="black" stroke-width="5" transform="rotate(300 200 400)"/>
+      <circle cx="200" cy="400" r="20" fill="white" stroke="black" stroke-width="5"/>
+    </g>
+    <g id="front-wheel">
+      <circle cx="600" cy="400" r="90" fill="white" stroke="black" stroke-width="5"/>
+      <circle cx="600" cy="400" r="65" fill="white" stroke="black" stroke-width="5"/>
+      <polygon points="592,380 608,380 615,335 585,335" fill="white" stroke="black" stroke-width="5"/>
+      <polygon points="592,380 608,380 615,335 585,335" fill="white" stroke="black" stroke-width="5" transform="rotate(60 600 400)"/>
+      <polygon points="592,380 608,380 615,335 585,335" fill="white" stroke="black" stroke-width="5" transform="rotate(120 600 400)"/>
+      <polygon points="592,380 608,380 615,335 585,335" fill="white" stroke="black" stroke-width="5" transform="rotate(180 600 400)"/>
+      <polygon points="592,380 608,380 615,335 585,335" fill="white" stroke="black" stroke-width="5" transform="rotate(240 600 400)"/>
+      <polygon points="592,380 608,380 615,335 585,335" fill="white" stroke="black" stroke-width="5" transform="rotate(300 600 400)"/>
+      <circle cx="600" cy="400" r="20" fill="white" stroke="black" stroke-width="5"/>
+    </g>
+    <path d="M 80,400 A 130 130 0 0 1 290,300 L 280,320 A 110 110 0 0 0 100,400 Z" fill="white" stroke="black" stroke-width="5"/>
+    <path d="M 490,380 A 120 120 0 0 1 710,380 L 690,395 A 100 100 0 0 0 510,395 Z" fill="white" stroke="black" stroke-width="5"/>
+    <polygon points="270,290 480,290 450,400 290,400" fill="white" stroke="black" stroke-width="5"/>
+    <polygon points="295,310 355,310 345,370 305,370" fill="white" stroke="black" stroke-width="5"/>
+    <polygon points="380,310 440,310 420,370 375,370" fill="white" stroke="black" stroke-width="5"/>
+    <path d="M 400,380 L 400,430 L 250,430 L 250,410 L 380,410 L 380,380 Z" fill="white" stroke="black" stroke-width="5"/>
+    <path d="M 120,400 L 260,415 L 260,445 L 120,430 A 15 15 0 0 1 120,400 Z" fill="white" stroke="black" stroke-width="5"/>
+    <polygon points="200,270 320,280 270,310 200,310" fill="white" stroke="black" stroke-width="5"/>
+    <path d="M 320,280 C 330,190 450,190 500,220 C 520,240 510,280 480,290 Z" fill="white" stroke="black" stroke-width="5"/>
+    <path d="M 80,230 Q 200,260 320,280 L 320,250 Q 200,220 80,210 A 10 10 0 0 0 80,230 Z" fill="white" stroke="black" stroke-width="5"/>
+    <polygon points="475,160 505,145 535,270 505,285" fill="white" stroke="black" stroke-width="5"/>
+    <polygon points="515,275 530,265 610,400 590,400" fill="white" stroke="black" stroke-width="5"/>
+    <path d="M 515,210 C 540,200 570,200 570,235 C 570,270 530,265 500,250 Z" fill="white" stroke="black" stroke-width="5"/>
+    <path d="M 570,200 C 610,200 610,270 555,260 C 580,245 580,210 570,200 Z" fill="white" stroke="black" stroke-width="5"/>
+    <polygon points="485,150 515,120 540,140 510,170" fill="white" stroke="black" stroke-width="5"/>
+    <polygon points="420,165 480,165 490,150 430,150" fill="white" stroke="black" stroke-width="5"/>
+    <path d="M 460,150 C 450,90 480,80 480,50 L 485,50 C 485,80 455,90 465,150 Z" fill="white" stroke="black" stroke-width="5"/>
+    <rect x="465" y="10" width="25" height="50" rx="12" fill="white" stroke="black" stroke-width="5"/>
+  </svg>`,
+  
+  "plane": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><path d="M 50,100 Q 150,80 250,100 Q 280,110 250,120 Q 150,130 50,110 Z" fill="white" stroke="black" stroke-width="5"/><polygon points="50,100 80,100 60,60 30,60" fill="white" stroke="black" stroke-width="5"/><polygon points="120,105 180,105 220,160 140,160" fill="white" stroke="black" stroke-width="5"/><polygon points="130,95 170,95 190,50 140,50" fill="white" stroke="black" stroke-width="5"/><path d="M 220,95 Q 235,90 250,100 L 220,100 Z" fill="white" stroke="black" stroke-width="5"/></svg>`,
+  
+  "police car": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><path d="M 70,100 L 90,50 L 210,50 L 240,100 Z" fill="white" stroke="black" stroke-width="5"/><path d="M 30,100 L 280,100 L 280,150 L 30,150 Z" fill="white" stroke="black" stroke-width="5"/><polygon points="80,95 100,55 145,55 145,95" fill="white" stroke="black" stroke-width="5"/><polygon points="155,95 155,55 200,55 230,95" fill="white" stroke="black" stroke-width="5"/><path d="M 130,50 L 130,35 L 170,35 L 170,50 Z" fill="white" stroke="black" stroke-width="5"/><circle cx="80" cy="150" r="25" fill="white" stroke="black" stroke-width="5"/><circle cx="80" cy="150" r="10" fill="white" stroke="black" stroke-width="3"/><circle cx="230" cy="150" r="25" fill="white" stroke="black" stroke-width="5"/><circle cx="230" cy="150" r="10" fill="white" stroke="black" stroke-width="3"/></svg>`,
+  
+  "ship": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><path d="M 30,160 L 270,160 L 240,190 L 60,190 Z" fill="white" stroke="black" stroke-width="5"/><rect x="50" y="130" width="200" height="30" fill="white" stroke="black" stroke-width="5"/><rect x="70" y="100" width="160" height="30" fill="white" stroke="black" stroke-width="5"/><rect x="100" y="70" width="100" height="30" fill="white" stroke="black" stroke-width="5"/><rect x="120" y="30" width="20" height="40" fill="white" stroke="black" stroke-width="5"/><rect x="160" y="30" width="20" height="40" fill="white" stroke="black" stroke-width="5"/><circle cx="70" cy="145" r="5" fill="white" stroke="black" stroke-width="3"/><circle cx="100" cy="145" r="5" fill="white" stroke="black" stroke-width="3"/><circle cx="130" cy="145" r="5" fill="white" stroke="black" stroke-width="3"/><circle cx="160" cy="145" r="5" fill="white" stroke="black" stroke-width="3"/><circle cx="190" cy="145" r="5" fill="white" stroke="black" stroke-width="3"/><circle cx="220" cy="145" r="5" fill="white" stroke="black" stroke-width="3"/><circle cx="90" cy="115" r="5" fill="white" stroke="black" stroke-width="3"/><circle cx="120" cy="115" r="5" fill="white" stroke="black" stroke-width="3"/><circle cx="150" cy="115" r="5" fill="white" stroke="black" stroke-width="3"/><circle cx="180" cy="115" r="5" fill="white" stroke="black" stroke-width="3"/><circle cx="210" cy="115" r="5" fill="white" stroke="black" stroke-width="3"/></svg>`,
+  
+ "train": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">
+    <polygon points="60,90 50,40 100,40 90,90" fill="white" stroke="black" stroke-width="5"/>
+    <rect x="50" y="90" width="120" height="60" rx="10" fill="white" stroke="black" stroke-width="5"/>
+    <rect x="170" y="50" width="80" height="100" fill="white" stroke="black" stroke-width="5"/>
+    <rect x="160" y="35" width="100" height="15" rx="5" fill="white" stroke="black" stroke-width="5"/>
+    <rect x="190" y="65" width="40" height="40" rx="5" fill="white" stroke="black" stroke-width="5"/>
+    <polygon points="50,130 20,170 80,170 70,130" fill="white" stroke="black" stroke-width="5"/>
+    <circle cx="80" cy="160" r="25" fill="white" stroke="black" stroke-width="5"/>
+    <circle cx="80" cy="160" r="10" fill="white" stroke="black" stroke-width="3"/>
+    <circle cx="150" cy="160" r="30" fill="white" stroke="black" stroke-width="5"/>
+    <circle cx="150" cy="160" r="12" fill="white" stroke="black" stroke-width="3"/>
+    <circle cx="220" cy="160" r="30" fill="white" stroke="black" stroke-width="5"/>
+    <circle cx="220" cy="160" r="12" fill="white" stroke="black" stroke-width="3"/>
+    <rect x="80" y="155" width="140" height="10" rx="5" fill="white" stroke="black" stroke-width="5"/>
+  </svg>`,
+  
+  "truck": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><rect x="20" y="40" width="160" height="110" fill="white" stroke="black" stroke-width="5"/><path d="M 180,80 L 240,80 L 260,110 L 260,150 L 180,150 Z" fill="white" stroke="black" stroke-width="5"/><polygon points="190,90 230,90 245,110 190,110" fill="white" stroke="black" stroke-width="5"/><circle cx="60" cy="150" r="25" fill="white" stroke="black" stroke-width="5"/><circle cx="130" cy="150" r="25" fill="white" stroke="black" stroke-width="5"/><circle cx="220" cy="150" r="25" fill="white" stroke="black" stroke-width="5"/><circle cx="60" cy="150" r="10" fill="white" stroke="black" stroke-width="3"/><circle cx="130" cy="150" r="10" fill="white" stroke="black" stroke-width="3"/><circle cx="220" cy="150" r="10" fill="white" stroke="black" stroke-width="3"/></svg>`,
+  "rocket": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><path d="M150 20 C105 62 85 118 90 185 L112 210 H188 L210 185 C215 118 195 62 150 20Z" fill="white" stroke="black" stroke-width="5"/><circle cx="150" cy="125" r="28" fill="white" stroke="black" stroke-width="5"/><path d="M92 155 L45 205 L108 192 M208 155 L255 205 L192 192" fill="white" stroke="black" stroke-width="5"/><path d="M120 205 L120 260 L150 225 L180 260 L180 205" fill="white" stroke="black" stroke-width="5"/></svg>`
+};
+// ==========================================
+
+const colors = ["black", "brown", "orange", "purple", "white", "yellow", "blue", "green", "grey", "pink", "red", "violet"];
+const colorPalette = document.getElementById('colorPalette');
+const colorName = document.getElementById('colorName');
+const canvas = document.getElementById('drawingCanvas');
+const ctx = canvas.getContext('2d');
+const sampleImage = document.getElementById('sampleImage');
+const imageSelector = document.getElementById('imageSelector');
+const bgMusic = document.getElementById('bgMusic');
+const finishBtn = document.getElementById('finishBtn');
+const replayBtn = document.getElementById('replayBtn');
+const timerEl = document.getElementById('timer');
+const winPopup = document.getElementById('winPopup');
+const spacingSlider = document.getElementById('letterSpacing');
+const zoomSlider = document.getElementById('zoomSlider');
+
+let startTime, timerInterval;
+let selectedColor = 'black';
+let currentWord = 'bicycle';
+let audio = new Audio();
+let music = new Audio();
+let zoomFactor = 1;
+
+const soundMap = {
+  'bicycle': "bicycle.mp3",
+  'boat': "boat.mp3",
+  'bus': "bus.mp3",
+  'helicopter': "helicopter.mp3",
+  'motorbike': "motorbike.mp3",
+  'plane': "plane.mp3",
+  'police car': "police car.mp3",
+  'ship': "ship.mp3",
+  'train': "train.mp3",
+  'truck': "truck.mp3",
+  'rocket': "../videos/rocket.mp4"
+};
+
+let paintedLetters = {};
+let spacingFactor = 1;
+
+canvas.width = window.innerWidth * 0.6;
+canvas.height = window.innerHeight * 0.9;
+
+function playSound(file) {
+  try {
+    const url = encodeURI(file);
+    audio.src = url;
+    audio.load();
+    const p = audio.play();
+    if (p && typeof p.then === 'function') {
+      p.catch(err => console.warn('Audio play rejected:', err, file));
+    }
+  } catch (err) {
+    console.error('playSound error:', err, file);
+  }
+}
+
+function loadAndDisplaySVG(word) {
+  const svgText = svgData[word];
+  if (!svgText) {
+      console.warn("Chưa có mã SVG cho", word);
+      document.getElementById("svgContainer").innerHTML = "";
+      return;
+  }
+
+  const svgContainer = document.getElementById("svgContainer");
+  svgContainer.innerHTML = svgText;
+
+  const svgElement = svgContainer.querySelector("svg");
+  if (!svgElement) return;
+
+  svgElement.style.width = "60%";
+  svgElement.style.height = "60%";
+  svgElement.style.position = "absolute";
+  svgElement.style.top = "10%";
+  svgElement.style.left = "20%";
+  svgElement.style.pointerEvents = "auto";
+  svgElement.style.transform = "scale(" + zoomFactor + ")";
+  svgElement.style.transformOrigin = "center center";
+
+  svgElement.querySelectorAll("*").forEach(el => {
+    if(["path", "rect", "circle", "ellipse", "polygon"].includes(el.tagName.toLowerCase())){
+        el.style.cursor = "pointer";
+        el.addEventListener("click", e => {
+          e.stopPropagation();
+          el.setAttribute("fill", selectedColor);
+          playSound('../sounds/' + soundMap[imageSelector.value]);
+        });
+    }
+  });
+}
+
+function drawWord(word) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font = "bold " + Math.floor(150 * zoomFactor) + "px 'utm avo'"; 
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+
+  const letters = word.split('');
+  const spacing = (canvas.width / (letters.length + 1)) * spacingFactor;
+
+  letters.forEach((char, i) => {
+    const cx = spacing * (i + 1);
+    const cy = canvas.height - 30;
+    ctx.lineWidth = 0.5;
+    ctx.strokeStyle = 'black';
+    ctx.strokeText(char, cx, cy);
+    if (paintedLetters[i]) {
+      ctx.fillStyle = paintedLetters[i];
+      ctx.fillText(char, cx, cy);
+    }
+  });
+}
+
+function setupColors() {
+  colorPalette.innerHTML = '';
+  colors.forEach(color => {
+    const div = document.createElement('div');
+    div.className = 'color-cell';
+    div.style.backgroundColor = color;
+    if (color === 'white') div.style.border = '1px solid #ccc';
+    div.addEventListener('click', () => {
+      selectedColor = color;
+      colorName.innerText = color;
+      playSound('../sounds/' + color + '.mp3');
+      document.querySelectorAll('.color-cell').forEach(cell => cell.classList.remove('selected'));
+      div.classList.add('selected');
+    });
+    colorPalette.appendChild(div);
+  });
+}
+
+spacingSlider.addEventListener('input', () => {
+  spacingFactor = parseFloat(spacingSlider.value);
+  drawWord(currentWord);
+});
+
+canvas.addEventListener('click', e => {
+  const letters = currentWord.split('');
+  const spacing = (canvas.width / (letters.length + 1)) * spacingFactor;
+  const x = e.offsetX;
+  const index = letters.findIndex((_, i) => {
+    const cx = spacing * (i + 1);
+    return Math.abs(x - cx) < spacing / 2;
+  });
+  if (index !== -1 && letters[index] !== ' ') {
+    paintedLetters[index] = selectedColor;
+    drawWord(currentWord);
+    const letter = letters[index].toLowerCase();
+    if (/[a-z]/.test(letter)) playSound('../sounds/' + letter + '.mp3');
+    
+    if (Object.keys(paintedLetters).length === letters.filter(l => l !== ' ').length) {
+      setTimeout(() => playSound('../sounds/' + currentWord.replace(/ /g, '-') + '.mp3'), 500);
+    }
+  }
+});
+
+sampleImage.addEventListener('click', () => {
+  playSound('../sounds/' + soundMap[imageSelector.value]);
+});
+
+imageSelector.addEventListener('change', () => {
+  currentWord = imageSelector.value.replace('-', ' ');
+  sampleImage.src = imageSelector.value === 'rocket' ? '../images/rocket.png' : '../images/' + imageSelector.value + '1.png';
+  paintedLetters = {};
+  document.getElementById("svgContainer").innerHTML = "";
+  drawWord(currentWord);
+  loadAndDisplaySVG(imageSelector.value);
+  playSound('../sounds/' + soundMap[imageSelector.value]);
+});
+
+bgMusic.addEventListener('change', () => {
+  music.pause();
+  if (bgMusic.value) {
+    music.src = bgMusic.value;
+    music.loop = true;
+    music.play();
+  }
+});
+
+finishBtn.addEventListener('click', () => {
+  if(timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  playSound('../sounds/win.mp3');
+  winPopup.style.display = 'block';
+  setTimeout(() => { winPopup.style.display = 'none'; }, 3000);
+});
+
+replayBtn.addEventListener('click', () => {
+  paintedLetters = {};
+  document.getElementById("svgContainer").innerHTML = "";
+  drawWord(currentWord);
+  loadAndDisplaySVG(imageSelector.value);
+});
+
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth * 0.6;
+  canvas.height = window.innerHeight * 0.9;
+  drawWord(currentWord);
+});
+
+zoomSlider.addEventListener('input', () => {
+  zoomFactor = parseFloat(zoomSlider.value);
+  const svgEl = document.querySelector("#svgContainer svg");
+  if (svgEl) {
+    svgEl.style.transform = "scale(" + zoomFactor + ")";
+    svgEl.style.transformOrigin = "center center";
+  }
+  drawWord(currentWord);
+});
+
+function moveSVG(dx, dy) {
+  const svg = document.querySelector("#svgContainer svg");
+  if (!svg) return;
+  const top = svg.style.top || '10%';
+  const left = svg.style.left || '20%';
+  const extract = val => val.includes('%') ? parseFloat(val) : parseFloat(val) * 100 / window.innerHeight;
+  svg.style.top = (extract(top) + (dy * 100 / window.innerHeight)) + '%';
+  svg.style.left = (extract(left) + (dx * 100 / window.innerWidth)) + '%';
+}
+
+function resetSVG() {
+  const svg = document.querySelector("#svgContainer svg");
+  if (!svg) return;
+  svg.style.top = '10%';
+  svg.style.left = '20%';
+}
+
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, "0");
+  const m = String(now.getMinutes()).padStart(2, "0");
+  document.getElementById("clock").textContent = h + ':' + m;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function startTimer() {
+  if (timerInterval) return;
+  startTime = Date.now();
+  timerInterval = setInterval(() => {
+    const elapsed = Date.now() - startTime;
+    const sec = Math.floor(elapsed / 1000);
+    const min = Math.floor(sec / 60);
+    const hrs = Math.floor(min / 60);
+    timerEl.innerText = "⏰Time: " + String(hrs).padStart(2, '0') + ":" + String(min % 60).padStart(2, '0') + ":" + String(sec % 60).padStart(2, '0');
+  }, 1000);
+}
+startTimer();
+
+const volumeSlider = document.getElementById('volumeControl');
+const volumeValue  = document.getElementById('volumeValue');
+const VOLUME_DEFAULT = 0.4;
+function applyVolume(v){
+  try { audio.volume = v; } catch(e){}
+  try { music.volume = v; } catch(e){}
+  volumeValue.textContent = Math.round(v*100) + "%";
+}
+volumeSlider.value = String(VOLUME_DEFAULT);
+applyVolume(VOLUME_DEFAULT);
+
+volumeSlider.addEventListener('input', ()=>{
+  applyVolume(parseFloat(volumeSlider.value));
+});
+
+// Khởi tạo ban đầu
+setupColors();
+drawWord(currentWord);
+loadAndDisplaySVG(currentWord);
+startTimer();
+</script>
+  
+</body>
+</html>

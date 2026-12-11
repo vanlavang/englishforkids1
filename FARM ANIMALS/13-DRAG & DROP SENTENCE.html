@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DRAG & DROP SENTENCE - FARM ANIMALS</title>
+  <style>
+    @font-face { font-family: 'UTM Avo'; src: url('fonts/utm-avo.ttf'); }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'UTM Avo', sans-serif;
+      text-align: center; margin: 0; padding: 0;
+      background-color: #f4f7f9; overflow: hidden;
+      display: flex; flex-direction: column; height: 100vh;
+    }
+    
+    .canvas-wrapper {
+      flex: 1; position: relative; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+
+    #penCanvas {
+      position: absolute; top: 0; left: 0;
+      z-index: 50; pointer-events: none;
+    }
+
+    #penCanvas.active { pointer-events: auto; cursor: crosshair; }
+
+    .header {
+      height: 70px; background: white; border-bottom: 2px solid #e1e8ed;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0 20px; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .nav-tabs { display: flex; gap: 8px; }
+    .nav-tab { 
+      padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: bold; 
+      background: #f0f4f8; color: #5c7080; font-size: 14px;
+    }
+    .nav-tab.active { background: #4285f4; color: white; }
+    
+    .timer-area { font-size: 13px; color: #ff4757; font-weight: bold; text-align: left; min-width: 120px; }
+    .header-ctrls { display: flex; gap: 15px; align-items: center; background: #f8fafc; padding: 5px 15px; border-radius: 12px; }
+    .header-ctrls label { font-size: 12px; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+    .header-ctrls input[type="range"] { width: 70px; }
+
+    .score-area { display: flex; gap: 10px; font-size: 18px; font-weight: 800; }
+    .score-item.correct { color: #2ed573; }
+    .score-item.wrong { color: #ff4757; }
+
+    .main-content { flex: 1; display: flex; flex-direction: column; padding: 15px; gap: 10px; overflow-y: auto; }
+    video { height: 210px; border-radius: 15px; border: 4px solid #fff; box-shadow: 0 10px 25px rgba(0,0,0,0.1); cursor: pointer; }
+    
+    .letters {
+      background: #ffffff; border: 2px dashed #cbd5e0; border-radius: 20px;
+      padding: 15px; display: flex; justify-content: center; flex-wrap: wrap; 
+      margin: 0 auto; width: 95%; max-width: 1100px; min-height: 100px; align-items: center;
+    }
+    .letter-box {
+      background: linear-gradient(145deg, #ffffff, #f1f5f9);
+      color: #2d3748; font-weight: bold; font-size: 38px;
+      min-width: 110px; height: 60px; margin: 8px; border-radius: 15px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: none; padding: 0 15px; 
+      box-shadow: 0 5px 0 #cbd5e0, 0 8px 15px rgba(0,0,0,0.05);
+    }
+    .letter-box.selected { background: #fff9c4 !important; border: 3px solid #fbc02d; transform: scale(1.05); }
+
+    .drop-zone {
+      background: #edf2f7; border-radius: 20px;
+      padding: 15px; display: flex; justify-content: center; flex-wrap: wrap;
+      margin: 0 auto; width: 95%; max-width: 1100px; min-height: 90px; gap: 10px;
+    }
+    .drop-box {
+      min-width: 150px; height: 70px; border: 3px solid #fff; background: rgba(255,255,255,0.6);
+      border-radius: 15px; font-size: 38px; font-weight: bold;
+      color: #2f3542; display: flex; align-items: center; justify-content: center;
+    }
+    .drop-box.filled { background: #fff; border: 3px solid #4285f4; }
+    .drop-box .placeholder { font-size: 32px; opacity: 0.15; color: #000; font-weight: normal; }
+
+    .footer { height: 80px; background: white; border-top: 2px solid #e1e8ed; display: flex; justify-content: center; align-items: center; gap: 10px; z-index: 100; }
+    button { padding: 10px 15px; border: none; border-radius: 12px; background-color: #e2e8f0; color: #4a5568; font-weight: bold; cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 5px; }
+    button.primary { background-color: #4285f4; color: white; }
+    button.danger { background-color: #ff4757; color: white; }
+    
+    .popup { display: none; position: fixed; top: 50%; right: 40px; transform: translateY(-50%); z-index: 1000; }
+    .popup img { width: 220px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex; align-items:center; gap:15px;">
+    <div class="nav-tabs">
+      <a href="11-DRAG & DROP LETTERS.html" class="nav-tab">01</a>
+      <a href="11-DRAG & DROP.html" class="nav-tab">02</a>
+      <a href="11-DRAG AND DROP GAME.html" class="nav-tab">03</a>
+      <a href="13-DRAG & DROP SENTENCE.html" class="nav-tab active">04</a>
+    </div>
+    <div class="timer-area" id="timer">⏰ time: 00:00:00</div>
+  </div>
+  <div class="header-ctrls">
+    <label>🔊 <input type="range" id="volSlider" min="0" max="1" step="0.1" value="0.6" oninput="updateMedia()"></label>
+    <label>⏩ <input type="range" id="speedSlider" min="0.5" max="1.5" step="0.1" value="1" oninput="updateMedia()"></label>
+    <button id="musicBtn" onclick="toggleMusic()">🎵 Music: OFF</button>
+  </div>
+  <div class="score-area">
+    <span class="score-item correct">✅ <span id="correctCount">0</span></span>
+    <span class="score-item wrong">❌ <span id="wrongCount">0</span></span>
+  </div>
+</div>
+
+<div class="canvas-wrapper">
+  <canvas id="penCanvas"></canvas>
+  <div class="main-content">
+    <div class="video-section" id="videoContainer"></div>
+    <div class="letters" id="letters"></div>
+    <div class="drop-zone" id="dropZone"></div>
+  </div>
+</div>
+
+<div class="footer">
+  <button class="primary" onclick="startGame()">▶ Play Game</button>
+  <button id="btnPen" onclick="togglePen()">✏️ Pen: OFF</button>
+  <button onclick="clearCanvas()">🧹 Clear</button>
+  <button onclick="undoMove()">↩ Undo</button>
+  <button onclick="redoGame()">↻ Redo</button>
+  <button class="danger" onclick="showFinish()">🏁 Finish</button>
+</div>
+
+<div class="popup" id="winPopup"><img src="images/win.gif"></div>
+<audio id="bgMusic" src="sounds/background-music.mp3" loop></audio>
+
+<script>
+  const words = [
+    { word: "It's a cat.", video: "videos/cata.mp4" },
+    { word: "It's a cow.", video: "videos/cowa.mp4" },
+    { word: "It's a dog.", video: "videos/doga.mp4" },
+    { word: "It's a duck.", video: "videos/ducka.mp4" },
+    { word: "It's a horse.", video: "videos/horsea.mp4" },
+    { word: "It's a goat.", video: "videos/goata.mp4" },
+    { word: "What animal is it?", video: "videos/catq.mp4" },
+    { word: "I like cats.", video: "videos/cat.mp4" },
+    { word: "I like dogs.", video: "videos/dog.mp4" }
+  ];
+
+  let currentWord = null, timerInterval, seconds = 0, moveHistory = [], correctCount = 0, wrongCount = 0, usedWords = [];
+  let isPenActive = false, isDrawing = false, selectedLetter = null;
+  const canvas = document.getElementById('penCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // --- TÍNH NĂNG BÚT TRÌNH CHIẾU / BÀN PHÍM ---
+  document.addEventListener('keydown', (e) => {
+    const video = document.getElementById('wordVideo');
+    const volSlider = document.getElementById('volSlider');
+    switch(e.key) {
+      case ' ': e.preventDefault(); if (video) video.paused ? video.play() : video.pause(); break; // Cách: Play/Pause
+      case 'ArrowRight': case 'PageDown': e.preventDefault(); playMedia(); break; // Phải/PageDown: Replay video
+      case 'ArrowLeft': case 'PageUp': e.preventDefault(); undoMove(); break; // Trái/PageUp: Undo
+      case 'ArrowUp': volSlider.value = Math.min(1, parseFloat(volSlider.value) + 0.1); updateMedia(); break; // Lên: Tăng âm
+      case 'ArrowDown': volSlider.value = Math.max(0, parseFloat(volSlider.value) - 0.1); updateMedia(); break; // Xuống: Giảm âm
+    }
+  });
+
+  function speakWord(text) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const femaleVoice = voices.find(v => v.lang === 'en-US' && (v.name.includes('Female') || v.name.includes('Google US English') || v.name.includes('Samantha')));
+    if (femaleVoice) u.voice = femaleVoice;
+    u.lang = 'en-US'; u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+  }
+
+  function toggleMusic() {
+    const bg = document.getElementById('bgMusic');
+    const btn = document.getElementById('musicBtn');
+    if (bg.paused) {
+      bg.play().catch(() => {});
+      btn.textContent = "🎵 Music: ON";
+      btn.style.backgroundColor = "#2ed573"; btn.style.color = "white";
+    } else {
+      bg.pause();
+      btn.textContent = "🎵 Music: OFF";
+      btn.style.backgroundColor = "#e2e8f0"; btn.style.color = "#4a5568";
+    }
+  }
+
+  function initPen() {
+    const wrapper = document.querySelector('.canvas-wrapper');
+    canvas.width = wrapper.offsetWidth;
+    canvas.height = wrapper.offsetHeight;
+
+    const getPos = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    };
+
+    const start = (e) => {
+      if (!isPenActive) return;
+      isDrawing = true;
+      ctx.beginPath();
+      const p = getPos(e);
+      ctx.moveTo(p.x, p.y);
+    };
+
+    const draw = (e) => {
+      if (!isDrawing || !isPenActive) return;
+      const p = getPos(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.strokeStyle = "#ff4757"; ctx.lineWidth = 3; ctx.lineCap = "round";
+      ctx.stroke();
+      if(e.touches) e.preventDefault();
+    };
+
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', draw);
+    window.addEventListener('mouseup', () => isDrawing = false);
+    canvas.addEventListener('touchstart', start, {passive: false});
+    canvas.addEventListener('touchmove', draw, {passive: false});
+    canvas.addEventListener('touchend', () => isDrawing = false);
+  }
+
+  function togglePen() {
+    isPenActive = !isPenActive;
+    canvas.classList.toggle('active', isPenActive);
+    document.getElementById('btnPen').textContent = isPenActive ? "✏️ Pen: ON" : "✏️ Pen: OFF";
+    document.getElementById('btnPen').style.backgroundColor = isPenActive ? "#ff4757" : "#e2e8f0";
+    document.getElementById('btnPen').style.color = isPenActive ? "white" : "#4a5568";
+    
+    const wrapper = document.querySelector('.canvas-wrapper');
+    canvas.width = wrapper.offsetWidth;
+    canvas.height = wrapper.offsetHeight;
+  }
+
+  function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+  function startGame() {
+    seconds = 0; correctCount = 0; wrongCount = 0; usedWords = [];
+    document.getElementById('correctCount').textContent = 0;
+    document.getElementById('wrongCount').textContent = 0;
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      seconds++;
+      const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+      const secs = String(seconds % 60).padStart(2, '0');
+      document.getElementById('timer').textContent = `⏰ time: ${hrs}:${mins}:${secs}`;
+    }, 1000);
+    loadNextWord();
+  }
+
+  function loadNextWord() {
+    if (usedWords.length === words.length) usedWords = [];
+    let next;
+    do { next = words[Math.floor(Math.random() * words.length)]; } while (usedWords.includes(next));
+    usedWords.push(next);
+    currentWord = next.word;
+    document.getElementById('videoContainer').innerHTML = `<video id="wordVideo" src="${next.video}" playsinline onclick="playMedia()"></video>`;
+    updateMedia();
+    setTimeout(() => { document.getElementById('wordVideo').play().catch(()=>{}); }, 300);
+    setupGame(currentWord);
+  }
+
+  function setupGame(word) {
+    const dz = document.getElementById('dropZone');
+    const lts = document.getElementById('letters');
+    dz.innerHTML = ''; lts.innerHTML = ''; moveHistory = []; selectedLetter = null;
+    
+    const wordsArray = word.split(' ');
+    const shuffled = [...wordsArray].sort(() => 0.5 - Math.random());
+    
+    wordsArray.forEach(w => {
+      const box = document.createElement('div');
+      box.className = 'drop-box';
+      box.dataset.expected = w;
+      box.dataset.filled = 'false';
+      box.innerHTML = `<span class="placeholder">${w}</span>`;
+      box.onclick = () => {
+        if (isPenActive || !selectedLetter) return;
+        if (box.dataset.expected === selectedLetter.text && box.dataset.filled === 'false') {
+          box.textContent = selectedLetter.text;
+          box.dataset.filled = 'true';
+          box.classList.add('filled');
+          moveHistory.push({ word: selectedLetter.text, dropBox: box, element: selectedLetter.element });
+          selectedLetter.element.style.visibility = 'hidden';
+          selectedLetter = null;
+          checkWin();
+        } else if (box.dataset.filled === 'false') {
+          wrongCount++; document.getElementById('wrongCount').textContent = wrongCount;
+          new Audio('sounds/beep.mp3').play().catch(()=>{});
+          box.style.borderColor = '#ff4757';
+          setTimeout(() => box.style.borderColor = '#fff', 500);
+        }
+      };
+      dz.appendChild(box);
+    });
+
+    shuffled.forEach(w => {
+      const el = document.createElement('div');
+      el.className = 'letter-box';
+      el.textContent = w;
+      el.onclick = () => {
+        if (isPenActive) return;
+        document.querySelectorAll('.letter-box').forEach(l => l.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedLetter = { text: w, element: el };
+        speakWord(w);
+      };
+      lts.appendChild(el);
+    });
+  }
+
+  function checkWin() {
+    const boxes = document.querySelectorAll('.drop-box');
+    if (Array.from(boxes).every(box => box.dataset.filled === 'true')) {
+      correctCount++; document.getElementById('correctCount').textContent = correctCount;
+      document.getElementById('winPopup').style.display = 'block';
+      new Audio('sounds/win.mp3').play().catch(()=>{});
+      setTimeout(() => { document.getElementById('winPopup').style.display = 'none'; loadNextWord(); }, 2000);
+    }
+  }
+
+  function undoMove() {
+    if (!moveHistory.length) return;
+    const last = moveHistory.pop();
+    last.dropBox.dataset.filled = 'false';
+    last.dropBox.classList.remove('filled');
+    last.dropBox.innerHTML = `<span class="placeholder">${last.dropBox.dataset.expected}</span>`;
+    last.element.style.visibility = 'visible';
+    last.element.classList.remove('selected');
+  }
+
+  function updateMedia() {
+    const v = document.getElementById('wordVideo');
+    if (v) {
+      v.volume = document.getElementById('volSlider').value;
+      v.playbackRate = document.getElementById('speedSlider').value;
+    }
+  }
+  
+  function playMedia() { const v = document.getElementById('wordVideo'); if (v) { v.currentTime = 0; v.play(); } }
+  function redoGame() { setupGame(currentWord); }
+  function showFinish() { alert("Finish! Correct: " + correctCount); location.reload(); }
+
+  window.onload = () => {
+    startGame();
+    initPen();
+    window.speechSynthesis.getVoices();
+  };
+</script>
+</body>
+</html>

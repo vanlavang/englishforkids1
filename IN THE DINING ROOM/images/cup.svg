@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <!-- Steam (Hơi nước) -->
+  <path id="cup-steam1" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linecap="round" d="M190,90 Q175,60 195,35" />
+  <path id="cup-steam2" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linecap="round" d="M240,80 Q225,50 245,25" />
+  
+  <!-- Saucer (Đĩa lót) -->
+  <ellipse id="saucer-base" cx="240" cy="445" rx="180" ry="30" fill="white" stroke="#2c3e50" stroke-width="5" />
+  <ellipse id="saucer-rim" cx="240" cy="435" rx="160" ry="22" fill="white" stroke="#2c3e50" stroke-width="4" />
+
+  <!-- Cup Handle (Quai cốc) -->
+  <path id="cup-handle-outer" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M330,170 C430,170 450,330 330,340 C350,310 350,200 330,170 Z" />
+  <path id="cup-handle-inner" fill="white" stroke="#2c3e50" stroke-width="4" d="M335,200 C395,205 405,295 335,310 C345,280 345,225 335,200 Z" />
+
+  <!-- Cup Base (Đế cốc) -->
+  <path id="cup-base" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M170,410 L160,430 Q240,445 320,430 L310,410 Z" />
+
+  <!-- Cup Lower Body (Thân dưới cốc) -->
+  <path id="cup-lower" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M135,280 C140,360 160,410 240,410 C320,410 340,360 345,280 Q240,305 135,280 Z" />
+
+  <!-- Decorative Pattern (Hình trái tim trang trí) -->
+  <path id="cup-pattern" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" d="M240,240 C240,225 215,210 215,235 C215,260 240,280 240,280 C240,280 265,260 265,235 C265,210 240,225 240,240 Z" />
+
+  <!-- Cup Upper Body (Thân trên cốc) -->
+  <path id="cup-upper" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M125,140 L135,280 Q240,305 345,280 L355,140 Q240,165 125,140 Z" />
+
+  <!-- Drink Surface (Mặt nước trong cốc) -->
+  <ellipse id="cup-drink" cx="240" cy="140" rx="108" ry="24" fill="white" stroke="#2c3e50" stroke-width="4" />
+
+  <!-- Cup Rim (Miệng cốc) -->
+  <ellipse id="cup-rim" cx="240" cy="135" rx="118" ry="28" fill="none" stroke="#2c3e50" stroke-width="5" />
+</svg>

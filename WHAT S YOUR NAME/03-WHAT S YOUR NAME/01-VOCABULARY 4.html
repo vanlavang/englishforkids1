@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kids Vocab — What's your name? (All Sets)</title>
+  <style>
+  :root {
+    --bg: linear-gradient(160deg,#fef6ff,#fff9f3);
+    --card: #ffffff;
+    --text: #2b2b2b;
+    --muted: #7a7a7a;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'UTM Avo', system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255,255,255,.9);
+    backdrop-filter: saturate(1.2) blur(8px);
+    border-bottom: 1px solid #ffe6ef;
+  }
+  .inner {
+    max-width: 960px; margin: 0 auto; padding: 10px 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .brandTabs{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .inner strong {
+    font-size: 1rem;
+    background: linear-gradient(45deg,#ff8ecf,#6ecbff);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: .4px;
+    white-space: nowrap;
+  }
+
+  /* ==== TABS TRÊN HEADER (Kiểu A) ==== */
+  .tabs {
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+  .tabBtn {
+    border:none;
+    padding:5px 12px;
+    border-radius:999px;
+    background:rgba(255,255,255,0.9);
+    box-shadow:0 3px 8px rgba(0,0,0,.05);
+    font-size:.8rem;
+    cursor:pointer;
+    color:#444;
+    white-space:nowrap;
+  }
+  .tabBtn.active {
+    background:linear-gradient(120deg,#ff8ecf,#6ecbff);
+    color:#fff;
+    box-shadow:0 4px 10px rgba(0,0,0,.12);
+  }
+
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content:flex-end; }
+  .ctrl { display:flex; align-items:center; gap:8px; background:var(--card); padding:6px 10px; border-radius:var(--radius); box-shadow:0 4px 12px rgba(0,0,0,.04);}
+  .ctrl label { font-size:.85rem; color:var(--muted);}
+  .ctrl input[type=range] { accent-color: #ff99b9; width: 120px; }
+  .ctrl output { min-width: 40px; text-align: right; font-weight: 500; font-size:.85rem;}
+
+  main { max-width:960px; margin:14px auto; padding:0 12px; }
+
+  .videos { 
+    display:grid; 
+    grid-template-columns: 96px 1fr; 
+    gap:14px; 
+    align-items:start;
+  }
+  @media (max-width:900px){ 
+    .videos{ grid-template-columns: 1fr; } 
+  }
+
+  .playlist{
+  background:var(--card);
+  border-radius:var(--radius);
+  box-shadow:0 8px 22px rgba(0,0,0,.06);
+  padding:8px;
+  display:grid;
+  gap:6px;
+  overflow:visible;     /* bỏ cuộn */
+  max-height:none;      /* bỏ giới hạn chiều cao */
+}
+
+  .item{
+    display:flex; align-items:center; justify-content:center;
+    padding:4px; border-radius:14px; cursor:pointer;
+    background:transparent; border:2px solid transparent;
+    transition:.18s ease;
+  }
+  .item:hover{
+    transform:translateY(-1px);
+    box-shadow:0 4px 10px rgba(0,0,0,.05);
+  }
+  .item.active{
+    border-color:#bde9ff;
+    background:linear-gradient(135deg,#e3f5ff,#fff0f6);
+  }
+  .thumb{
+    width:58px; height:58px; border-radius:14px; object-fit:contain;
+    background:#fff; padding:5px; box-shadow:0 3px 8px rgba(0,0,0,.06);
+  }
+
+  .player{
+    position:relative; background:var(--card); border-radius:var(--radius);
+    overflow:hidden; box-shadow:0 8px 22px rgba(0,0,0,.06);
+    display:flex; flex-direction:column;
+  }
+  .player-inner { padding:10px; display:flex; flex-direction:column; gap:8px; align-items:center; }
+
+  /* ===== TÊN Ở TRÊN VIDEO ===== */
+  .titleRow{
+    display:flex;
+    align-items:center;
+    justify-content:flex-start; /* căn trái để vào 1 hàng */
+    gap:6px;
+    padding:4px 6px;
+    flex-wrap:nowrap;
+  }
+  .videoTitle{
+    font-weight:800;
+    text-align:center;
+    font-family:'UTM Avo', system-ui;
+    font-size:40px;
+    color:red;
+    cursor:pointer;
+  }
+  #titleText{
+    display:inline-block;
+    clip-path: inset(0 100% 0 0 round 2px);
+  }
+  .videoTitle.wipe #titleText{
+    transition: clip-path .8s ease; 
+    clip-path: inset(0 0 0 0 round 2px);
+  }
+  @keyframes flashColor {
+    0%   { color:red; }
+    45%  { color:#ffcc00; text-shadow:0 0 12px rgba(255,204,0,.55); }
+    100% { color:red; text-shadow:none; }
+  }
+  .videoTitle.emph #titleText{ animation:flashColor .7s ease; }
+
+  .speakBtn{
+    border:none;background:#fff;border-radius:50%;width:42px;height:42px;
+    display:inline-flex;align-items:center;justify-content:center;
+    box-shadow:0 5px 12px rgba(0,0,0,.07);font-size:20px;cursor:pointer;
+  }
+
+  /* KHUNG VIDEO KHÔNG ĐEN */
+  .videoStage{
+    position: relative;
+    width: 85%;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    background: radial-gradient(120% 100% at 50% 0%, #fff 0%, #f7fbff 60%, #fdf2f8 100%);
+  }
+  .stagePoster{
+    position:absolute; inset:0; object-fit:cover; width:100%; height:100%;
+    filter: blur(12px) saturate(1.05);
+    transform: scale(1.05);
+  }
+  .loadingCover{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    opacity:1; transition: opacity .35s ease;
+  }
+  .loadingCover.hide{ opacity:0; pointer-events:none; }
+
+  video{
+    position:absolute; inset:0; width:100%; height:100%; object-fit:contain;
+    background: transparent;
+    visibility: hidden;
+  }
+  video.ready{ visibility: visible; }
+
+  @keyframes zoomOutEntrance {
+    0%   { transform:scale(1.1); opacity:0; }
+    100% { transform:scale(1); opacity:1; }
+  }
+  video.zoomEntrance{ animation:zoomOutEntrance .6s ease both; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <div class="brandTabs">
+        <strong>Kids Vocab — What's your name?</strong>
+        <div class="tabs">
+          <button class="tabBtn active" data-set="vocab">VOCABULARY</button>
+          <button class="tabBtn" data-set="dialogue">DIALOGUE</button>
+          <button class="tabBtn" data-set="characters">CHARACTERS</button>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="ctrl">
+          <label for="speed">Tốc độ</label>
+          <input id="speed" type="range" min="0.25" max="2" value="1" step="0.05" />
+          <output id="speedOut">1.00×</output>
+        </div>
+        <div class="ctrl">
+          <label for="volume">Âm lượng</label>
+          <input id="volume" type="range" min="0" max="1" value="1" step="0.01" />
+          <output id="volumeOut">100%</output>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="videos">
+      <aside class="playlist" id="playlist"></aside>
+      <div class="player">
+        <div class="player-inner">
+          <div class="titleRow">
+            <div class="videoTitle" id="videoTitle"><span id="titleText"></span></div>
+            <button class="speakBtn" id="speakBtn" title="Phát âm">🔊</button>
+          </div>
+
+          <div class="videoStage">
+            <img id="stagePoster" class="stagePoster" src="" alt="">
+            <div class="loadingCover" id="loadingCover">
+              <img src="images/light.gif" alt="" style="width:120px;height:120px;opacity:.85;">
+            </div>
+            <video id="player" playsinline></video>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  // ====== 3 BỘ VIDEO ======
+  const SETS = {
+    vocab: [
+  { src: "videos/noodle.mp4",    title: "noodle",    thumb: "images/noodle.png",    sound: "sounds/noodle.mp3" },
+  { src: "videos/blossom.mp4",   title: "blossom",   thumb: "images/blossom.png",   sound: "sounds/blossom.mp3" },
+  { src: "videos/Lets be.mp4",   title: "Let's be",  thumb: "images/Lets be.png",   sound: "sounds/Lets be.mp3" },
+  { src: "videos/friends.mp4",   title: "friends",   thumb: "images/friends.png",   sound: "sounds/friends.mp3" },
+  { src: "videos/meet.mp4",      title: "meet",      thumb: "images/meet.png",      sound: "sounds/meet.mp3" },
+  { src: "videos/my name.mp4",   title: "my name!",  thumb: "images/my name.png",   sound: "sounds/my name.mp3" }
+],
+
+
+    // 2) Đoạn hội thoại đầy đủ
+    dialogue: [
+      { src: "videos/Hello, what's your name.mp4", title: "Hello, what's your name?",   thumb: "images/Hello.png",                  sound: "sounds/Hello.mp3" },
+      { src: "videos/My name's Smith, and you.mp4",title: "My name's Smith, and you?",  thumb: "images/smith name.png",             sound: "sounds/Smith.mp3" },
+      { src: "videos/My name's Suzy 2.mp4",        title: "My name's Suzy.",            thumb: "images/Suzy name.png",              sound: "sounds/Suzy.mp3" },
+      { src: "videos/nice to meet you 2.mp4",      title: "Nice to meet you!",          thumb: "images/Nice to meet you.png",       sound: "sounds/Nice.mp3" },
+      { src: "videos/nice to meet you too.mp4",    title: "Nice to meet you, too.",     thumb: "images/Nice to meet you too.png",   sound: "sounds/Too.mp3" },
+      { src: "videos/bye bye.mp4",                 title: "Bye bye!",                   thumb: "images/Bye Bye.png",                sound: "sounds/Bye.mp3" },
+      { src: "videos/Suzy and Smith.mp4",          title: "Suzy and Smith",             thumb: "images/Suzy and Smith.png",         sound: "sounds/Suzy and Smith.mp3" }
+    ],
+
+    // 3) Tên nhân vật (Alice, Smith, Suzy, Felix, Mi mi, Mun mun)
+    characters: [
+      { src: "videos/Alice.mp4",   title: "Alice",   thumb: "images/Alice.png",   sound: "sounds/Alice.mp3" },
+      { src: "videos/Smith.mp4",   title: "Smith",   thumb: "images/Smith.png",   sound: "sounds/Smith.mp3" },
+      { src: "videos/Suzy.mp4",    title: "Suzy",    thumb: "images/Suzy.png",    sound: "sounds/Suzy.mp3" },
+      { src: "videos/Felix.mp4",   title: "Felix",   thumb: "images/Felix.png",   sound: "sounds/Felix.mp3" },
+      { src: "videos/Mi mi.mp4",   title: "Mi mi",   thumb: "images/Mi mi.png",   sound: "sounds/Mi mi.mp3" },
+      { src: "videos/Mun mun.mp4", title: "Mun mun", thumb: "images/Mun mun.png", sound: "sounds/Mun mun.mp3" }
+    ]
+  };
+
+  let currentSet = 'vocab';
+  let videos = SETS[currentSet];
+  let current = 0;
+
+  const player     = document.getElementById('player');
+  const titleBox   = document.getElementById('videoTitle');
+  const titleText  = document.getElementById('titleText');
+  const speakBtn   = document.getElementById('speakBtn');
+  const playlistEl = document.getElementById('playlist');
+  const stagePoster  = document.getElementById('stagePoster');
+  const loadingCover = document.getElementById('loadingCover');
+
+  const voice = new Audio();
+  const speed = document.getElementById('speed');
+  const volume = document.getElementById('volume');
+  const speedOut = document.getElementById('speedOut');
+  const volumeOut = document.getElementById('volumeOut');
+
+  const tabButtons = document.querySelectorAll('.tabBtn');
+
+  function setActive(i){
+    [...playlistEl.children].forEach((el,ix)=>el.classList.toggle('active',ix===i));
+  }
+
+  function applyVolume(){
+    const vol=parseFloat(volume.value);
+    player.volume=vol;
+    voice.volume=vol;
+    volumeOut.textContent=Math.round(vol*100)+'%';
+  }
+
+  function applySpeed(){
+    const rate=parseFloat(speed.value);
+    player.playbackRate=rate;
+    speedOut.textContent=rate.toFixed(2)+'×';
+  }
+
+  function forceReflow(el){void(el.offsetWidth);}
+
+  function triggerZoom(){
+    player.classList.remove('zoomEntrance');
+    forceReflow(player);
+    player.classList.add('zoomEntrance');
+  }
+
+  function triggerWipe(){
+    titleBox.classList.remove('wipe');
+    forceReflow(titleBox);
+    titleBox.classList.add('wipe');
+  }
+
+  function flashTitle(){
+    titleBox.classList.remove('emph');
+    forceReflow(titleBox);
+    titleBox.classList.add('emph');
+  }
+
+  function showLoadingPoster(thumb){
+    stagePoster.src=thumb||'';
+    loadingCover.classList.remove('hide');
+    player.classList.remove('ready');
+  }
+
+  function revealVideo(){
+    player.classList.add('ready');
+    loadingCover.classList.add('hide');
+  }
+
+  function loadVideo(i){
+    current=i;
+    const v=videos[i];
+    if(!v) return;
+
+    showLoadingPoster(v.thumb);
+    player.setAttribute('poster', v.thumb || '');
+    player.src=v.src;
+    voice.src=v.sound;
+    titleText.textContent=v.title;
+
+    setActive(i);
+    applyVolume();
+    applySpeed();
+
+    const onReady=()=>{
+      triggerZoom();
+      revealVideo();
+      player.removeEventListener('loadeddata',onReady);
+    };
+    player.addEventListener('loadeddata',onReady);
+
+    triggerWipe();
+  }
+
+  function playFromItem(i){
+    loadVideo(i);
+    player.muted=false;
+    const playWhenReady=()=>{
+      player.play().catch(()=>{});
+      player.removeEventListener('canplay',playWhenReady);
+    };
+    player.addEventListener('canplay',playWhenReady);
+  }
+
+  function buildPlaylist(){
+    playlistEl.innerHTML='';
+    videos.forEach((v,i)=>{
+      const it=document.createElement('div');
+      it.className='item';
+      it.innerHTML=`<img class="thumb" src="${v.thumb}" alt="${v.title}"/>`;
+      it.onclick=()=>playFromItem(i);
+      playlistEl.appendChild(it);
+    });
+  }
+
+  function speak(){
+    try{ voice.currentTime=0; }catch(e){}
+    flashTitle();
+    voice.play().catch(()=>{});
+  }
+
+  function switchSet(key){
+    if(!SETS[key] || key===currentSet) return;
+    currentSet = key;
+    videos = SETS[key];
+    current = 0;
+
+    tabButtons.forEach(btn=>{
+      btn.classList.toggle('active', btn.dataset.set===key);
+    });
+
+    buildPlaylist();
+    loadVideo(0);
+  }
+
+  // Sự kiện
+  titleBox.onclick = speak;
+  speakBtn.onclick = speak;
+  player.onclick = ()=> player.paused ? player.play() : player.pause();
+  speed.oninput = applySpeed;
+  volume.oninput = applyVolume;
+
+  tabButtons.forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      switchSet(btn.dataset.set);
+    });
+  });
+
+  // Khởi tạo
+  buildPlaylist();
+  loadVideo(0);
+  </script>
+</body>
+</html>

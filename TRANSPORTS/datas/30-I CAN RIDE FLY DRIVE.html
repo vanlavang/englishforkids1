@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef6ff">
+  <title>I Can Ride, Fly &amp; Drive | Transport Actions</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #193650;
+      --muted: #75889d;
+      --blue: #1977d4;
+      --blue-dark: #105ba7;
+      --orange: #e56b32;
+      --green: #28a979;
+      --line: #e2ebf5;
+      --shadow: 0 16px 42px #19365018;
+    }
+    * { box-sizing: border-box; }
+    body {
+      display:flex; flex-direction:column; min-height:100vh; margin:0;
+      color:var(--ink); font-family:"UTM Avo","Trebuchet MS",system-ui,-apple-system,"Segoe UI",sans-serif;
+      background:radial-gradient(ellipse at 8% 0%,#fff6d9 0,transparent 27rem),radial-gradient(ellipse at 96% 5%,#dff4ff 0,transparent 30rem),#f4f8fe;
+    }
+    button { font:inherit; }
+    .page { width:min(1320px,calc(100% - 36px)); margin:0 auto; padding:20px 0 24px; flex:1; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:18px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-icon { width:48px; height:48px; display:grid; place-items:center; border-radius:16px; background:#fff; box-shadow:0 6px 18px #27487518; font-size:26px; }
+    .eyebrow { color:var(--blue); font-size:11px; font-weight:1000; letter-spacing:.13em; text-transform:uppercase; }
+    h1 { margin:3px 0 0; font-size:clamp(25px,3vw,36px); line-height:1.06; letter-spacing:-.04em; }
+    .sound-button { display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); font-weight:900; cursor:pointer; }
+    .sound-button[aria-pressed="false"] { color:#718198; background:#f4f6f9; }
+    .lesson-note { margin:0 0 15px; padding:11px 14px; border:1px solid #dceaf9; border-radius:13px; background:#f7fbff; color:#54708b; font-size:13px; line-height:1.45; }
+    .lesson-note strong { color:var(--ink); }
+    .layout { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(295px,.76fr); gap:18px; align-items:stretch; }
+    .panel { min-width:0; border:1px solid #e5edf7; border-radius:22px; background:#fff; box-shadow:var(--shadow); }
+    .stage-panel { padding:15px; }
+    .stage-head { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:1px 2px 12px; }
+    .stage-title { display:flex; align-items:center; gap:9px; font-size:14px; font-weight:1000; }
+    .live-dot { width:9px; height:9px; flex:0 0 auto; border-radius:50%; background:var(--green); box-shadow:0 0 0 4px #28a97922; }
+    .clip-count { padding:7px 10px; border-radius:999px; background:#edf5ff; color:#2764a8; font-size:11px; font-weight:1000; white-space:nowrap; }
+    .video-frame { position:relative; overflow:hidden; aspect-ratio:16 / 9; border-radius:16px; background:linear-gradient(145deg,#a9dfff,#f5fbff 55%,#d4efb9); isolation:isolate; }
+    .video-frame video { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain; background:#132b43; }
+    .ready-cover { position:absolute; z-index:3; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; padding:20px; background:linear-gradient(140deg,#d7f0ffeb,#ffffffdf 55%,#eaf6dced); text-align:center; transition:opacity .3s ease; }
+    .ready-cover[hidden] { display:none; }
+    .ready-icon { font-size:clamp(42px,7vw,78px); line-height:1; filter:drop-shadow(0 5px 4px #19365020); }
+    .ready-title { font-size:clamp(17px,2vw,25px); font-weight:1000; }
+    .ready-hint { color:#607991; font-size:13px; }
+    .subtitle {
+      position:absolute; z-index:5; top:4.5%; left:50%; transform:translateX(-50%);
+      display:flex; align-items:center; justify-content:center; gap:.28em; max-width:calc(100% - 24px);
+      padding:clamp(8px,1.2vw,13px) clamp(12px,2vw,22px); border:2px solid #ffffffeb; border-radius:16px;
+      background:#ffffffed; color:#1d3c58; box-shadow:0 7px 20px #102a4350; white-space:nowrap;
+      font-size:clamp(17px,2.3vw,30px); font-weight:1000; line-height:1.15; text-align:center;
+    }
+    .subtitle.animate { animation:subtitle-enter .45s cubic-bezier(.2,.8,.25,1) both; }
+    .subtitle .verb { display:inline-block; padding:.08em .34em .13em; border-radius:.42em; background:#d9f2ff; color:#0874c5; animation:word-pop .52s .1s both,verb-float 2.7s .8s ease-in-out infinite; }
+    .subtitle .article { color:#38516b; }
+    .subtitle .vehicle { display:inline-block; padding:.08em .34em .13em; border-radius:.42em; background:#fff0cf; color:#bd4d21; animation:word-pop .52s .24s both,vehicle-glow 2s 1s ease-in-out infinite alternate; }
+    @keyframes subtitle-enter { from { opacity:0; transform:translate(-50%,-14px) scale(.95); } to { opacity:1; transform:translate(-50%,0) scale(1); } }
+    @keyframes word-pop { 0% { opacity:0; transform:translateY(12px) scale(.75); } 75% { opacity:1; transform:translateY(-3px) scale(1.08); } 100% { opacity:1; transform:translateY(0) scale(1); } }
+    @keyframes verb-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-3px); } }
+    @keyframes vehicle-glow { from { box-shadow:0 0 0 0 #ffbd5033; } to { box-shadow:0 0 0 5px #ffbd5033; } }
+    .stage-caption { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:38px; padding:9px 2px 0; color:var(--muted); font-size:12px; font-weight:800; }
+    .stage-caption .status { color:#4c6b88; }
+    .controls { display:grid; grid-template-columns:auto auto 1fr; gap:9px; margin-top:12px; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:48px; padding:11px 14px; border:0; border-radius:13px; font-weight:1000; cursor:pointer; transition:transform .14s,background .14s,box-shadow .14s; }
+    .btn:hover { transform:translateY(-1px); }
+    .btn:active { transform:translateY(0); }
+    .btn:focus-visible,.sound-button:focus-visible,.clip-option:focus-visible,.home-link:focus-visible { outline:3px solid #f2b63e; outline-offset:3px; }
+    .btn.secondary { background:#edf3f9; color:#355773; }
+    .btn.secondary:hover { background:#e1edf7; }
+    .btn.primary { background:var(--blue); color:#fff; box-shadow:0 7px 16px #1977d438; }
+    .btn.primary:hover { background:var(--blue-dark); }
+    .remote-hint { margin:11px 2px 0; color:#8695a7; text-align:center; font-size:11px; line-height:1.4; }
+    .playlist-panel { display:flex; flex-direction:column; padding:17px; }
+    .playlist-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:3px; }
+    .playlist-head h2 { margin:0; font-size:17px; letter-spacing:-.02em; }
+    .playlist-head span { color:var(--muted); font-size:11px; font-weight:900; }
+    .playlist-copy { margin:4px 0 13px; color:var(--muted); font-size:12px; line-height:1.45; }
+    .group-label { display:flex; align-items:center; gap:7px; margin:10px 1px 6px; color:#7890a7; font-size:10px; font-weight:1000; letter-spacing:.1em; text-transform:uppercase; }
+    .group-label::after { height:1px; flex:1; background:#e8eef5; content:""; }
+    .clip-list { display:grid; gap:7px; }
+    .clip-option { display:grid; grid-template-columns:39px minmax(0,1fr) auto; align-items:center; gap:9px; width:100%; padding:8px 10px; border:1px solid transparent; border-radius:13px; background:#f7f9fc; color:var(--ink); text-align:left; cursor:pointer; transition:background .16s,border-color .16s,transform .16s; }
+    .clip-option:hover { transform:translateX(2px); background:#eef6ff; border-color:#d6e7fb; }
+    .clip-option.active { background:#edf5ff; border-color:#9ec6f4; box-shadow:inset 3px 0 var(--blue); }
+    .clip-emoji { display:grid; place-items:center; width:39px; height:39px; border-radius:11px; background:#fff; font-size:23px; }
+    .clip-name { overflow:hidden; font-size:13px; font-weight:1000; text-overflow:ellipsis; white-space:nowrap; }
+    .clip-phrase { margin-top:2px; color:var(--muted); font-size:10px; }
+    .clip-play { color:#91a3b7; font-size:16px; }
+    .clip-option.active .clip-play { color:var(--blue); }
+    .playlist-footer { margin-top:auto; padding-top:14px; }
+    .verb-key { display:flex; flex-wrap:wrap; gap:7px; }
+    .verb-key span { padding:6px 9px; border-radius:999px; background:#f4f7fb; color:#58708a; font-size:10px; font-weight:900; }
+    .verb-key b { color:#0874c5; }
+    .page-footer { display:flex; align-items:center; justify-content:space-between; gap:14px; width:100%; min-height:60px; padding:9px max(18px,calc((100% - 1320px)/2)); border-top:1px solid #dfe9f4; background:#ffffffed; }
+    .footer-note { color:#8998aa; font-size:11px; }
+    .home-link { display:inline-flex; align-items:center; justify-content:center; padding:10px 16px; border:1px solid #b42320; border-radius:10px; background:#e53935; color:#fff; font-weight:1000; text-decoration:none; box-shadow:0 3px 9px #b4232030; }
+    .home-link:hover { background:#c92d29; }
+    @media(max-width:900px) {
+      .layout { grid-template-columns:1fr; }
+      .playlist-panel { min-height:0; }
+      .clip-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .playlist-footer { margin-top:14px; }
+    }
+    @media(max-width:560px) {
+      .page { width:calc(100% - 20px); padding:13px 0 18px; }
+      .topbar { align-items:flex-start; }
+      .brand-icon { width:41px; height:41px; border-radius:13px; font-size:22px; }
+      .sound-button { padding:8px 10px; font-size:12px; }
+      .lesson-note { font-size:12px; }
+      .stage-panel { padding:10px; border-radius:17px; }
+      .stage-title { font-size:12px; }
+      .subtitle { top:3.5%; max-width:calc(100% - 14px); padding:7px 9px; border-width:1px; border-radius:11px; font-size:clamp(14px,4vw,20px); }
+      .ready-hint { font-size:11px; }
+      .stage-caption { align-items:flex-start; flex-direction:column; gap:4px; font-size:11px; }
+      .controls { grid-template-columns:1fr 1fr; }
+      #nextButton { grid-column:1 / -1; grid-row:1; }
+      .playlist-panel { padding:14px; }
+      .clip-list { grid-template-columns:1fr; }
+      .page-footer { padding:8px 12px; }
+      .footer-note { max-width:65%; line-height:1.4; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🗣️</div>
+        <div><div class="eyebrow">transport speaking</div><h1>I can ride, fly and drive</h1></div>
+      </div>
+      <button class="sound-button" id="soundButton" type="button" aria-pressed="true" title="Toggle video sound">🔊 Sound: ON</button>
+    </header>
+
+    <p class="lesson-note"><strong>Say the sentence:</strong> I can <b>ride</b> / <b>fly</b> / <b>drive</b> … Use NEXT on the presenter remote to play the next video.</p>
+
+    <section class="layout" aria-label="Ride, fly and drive video lesson">
+      <section class="panel stage-panel" aria-label="Selected transport video">
+        <div class="stage-head">
+          <div class="stage-title"><span class="live-dot" aria-hidden="true"></span><span id="stageTitle">Ready to watch</span></div>
+          <span class="clip-count" id="clipCount">01 / 06</span>
+        </div>
+        <div class="video-frame" id="videoFrame">
+          <video id="lessonVideo" playsinline preload="metadata" aria-label="Transport sentence video"></video>
+          <div class="subtitle" id="subtitle" aria-live="polite"></div>
+          <div class="ready-cover" id="readyCover">
+            <div class="ready-icon" id="readyIcon">👀</div>
+            <div class="ready-title" id="readyTitle">Ready to watch?</div>
+            <div class="ready-hint" id="readyHint">Press NEXT to play this video.</div>
+          </div>
+        </div>
+        <div class="stage-caption"><span class="status" id="status" aria-live="polite">The first video is ready.</span><span id="actionLabel">Ride · Bicycle</span></div>
+        <div class="controls">
+          <button class="btn secondary" id="previousButton" type="button" title="Previous video">◀ Previous</button>
+          <button class="btn secondary" id="replayButton" type="button" title="Replay this video">↻ Replay</button>
+          <button class="btn primary" id="nextButton" type="button" title="Play the next video">▶ NEXT VIDEO</button>
+        </div>
+        <p class="remote-hint">Presenter remote: NEXT / Page Down / → / Space &nbsp; · &nbsp; Previous: Page Up / ←</p>
+      </section>
+
+      <aside class="panel playlist-panel" aria-label="Video list">
+        <div class="playlist-head"><h2>Choose a sentence</h2><span>6 videos</span></div>
+        <p class="playlist-copy">Watch, listen, and say the colorful sentence aloud.</p>
+        <div id="playlist"></div>
+        <div class="playlist-footer">
+          <div class="verb-key" aria-label="Verb color key"><span><b>ride</b> · bicycle, motorbike</span><span><b>drive</b> · car</span><span><b>fly</b> · helicopter, plane</span></div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <span class="footer-note">The action word and transport word are highlighted in different colors.</span>
+    <a class="home-link" href="../INDEX.html" title="Return to INDEX.html" aria-label="HOME - return to INDEX.html">HOME</a>
+  </footer>
+
+  <script>
+    (() => {
+      const clips = [
+        { verb: "ride", vehicle: "bicycle", file: "I can ride a bicycle.mp4", emoji: "🚲", group: "Ride" },
+        { verb: "ride", vehicle: "motorbike", file: "I can ride a motorbike.mp4", emoji: "🏍️", group: "Ride" },
+        { verb: "fly", vehicle: "helicopter", file: "I can fly a helicopter.mp4", emoji: "🚁", group: "Fly", version: 1 },
+        { verb: "fly", vehicle: "plane", file: "I can fly a plane.mp4", emoji: "✈️", group: "Fly" },
+        // The source file is named “I can ride a car”; the subtitle teaches the natural phrase “I can drive a car.”
+        { verb: "drive", vehicle: "car", file: "I can ride a car.mp4", emoji: "🚗", group: "Drive" }
+      ];
+      const video = document.getElementById("lessonVideo");
+      const videoFrame = document.getElementById("videoFrame");
+      const subtitle = document.getElementById("subtitle");
+      const readyCover = document.getElementById("readyCover");
+      const readyIcon = document.getElementById("readyIcon");
+      const readyTitle = document.getElementById("readyTitle");
+      const readyHint = document.getElementById("readyHint");
+      const stageTitle = document.getElementById("stageTitle");
+      const clipCount = document.getElementById("clipCount");
+      const status = document.getElementById("status");
+      const actionLabel = document.getElementById("actionLabel");
+      const playlist = document.getElementById("playlist");
+      const nextButton = document.getElementById("nextButton");
+      const previousButton = document.getElementById("previousButton");
+      const replayButton = document.getElementById("replayButton");
+      const soundButton = document.getElementById("soundButton");
+      let current = 0;
+      let soundOn = true;
+      let hasStarted = false;
+      const videoUrl = file => `../videos/${encodeURIComponent(file)}`;
+
+      function animateSubtitle(clip) {
+        subtitle.innerHTML = `I can <span class="verb">${clip.verb}</span> <span class="article">a</span> <span class="vehicle">${clip.vehicle}</span>.`;
+        subtitle.classList.remove("animate");
+        void subtitle.offsetWidth;
+        subtitle.classList.add("animate");
+      }
+
+      function renderPlaylist() {
+        const groups = ["Ride", "Fly", "Drive"];
+        playlist.innerHTML = groups.map(group => {
+          const rows = clips.map((clip, index) => ({ clip, index })).filter(item => item.clip.group === group);
+          if (!rows.length) return "";
+          return `<div class="group-label">${group}</div><div class="clip-list">${rows.map(({clip,index}) => {
+            const displayName = clip.version ? `${clip.vehicle} · clip ${clip.version}` : clip.vehicle;
+            const sentence = `I can ${clip.verb} a ${clip.vehicle}.`;
+            return `<button class="clip-option${index === current ? " active" : ""}" type="button" data-index="${index}" aria-current="${index === current ? "true" : "false"}" title="Play ${sentence}"><span class="clip-emoji" aria-hidden="true">${clip.emoji}</span><span><span class="clip-name">${displayName}</span><span class="clip-phrase">I can ${clip.verb} a ${clip.vehicle}.</span></span><span class="clip-play" aria-hidden="true">▶</span></button>`;
+          }).join("")}</div>`;
+        }).join("");
+        playlist.querySelectorAll(".clip-option").forEach(button => {
+          button.addEventListener("click", () => selectClip(Number(button.dataset.index), true));
+        });
+      }
+
+      function showCover(icon, title, hint) {
+        readyIcon.textContent = icon;
+        readyTitle.textContent = title;
+        readyHint.textContent = hint;
+        readyCover.hidden = false;
+        videoFrame.classList.remove("is-playing");
+      }
+
+      function selectClip(index, playNow = false) {
+        current = (index + clips.length) % clips.length;
+        hasStarted = false;
+        video.pause();
+        video.src = videoUrl(clips[current].file);
+        video.load();
+        const clip = clips[current];
+        animateSubtitle(clip);
+        clipCount.textContent = `${String(current + 1).padStart(2, "0")} / ${String(clips.length).padStart(2, "0")}`;
+        actionLabel.textContent = `${clip.verb[0].toUpperCase()}${clip.verb.slice(1)} · ${clip.vehicle[0].toUpperCase()}${clip.vehicle.slice(1)}`;
+        stageTitle.textContent = `Ready: ${clip.vehicle}${clip.version ? ` · clip ${clip.version}` : ""}`;
+        status.textContent = `Ready to play “I can ${clip.verb} a ${clip.vehicle}.”`;
+        nextButton.textContent = "▶ NEXT VIDEO";
+        showCover("👀", "Ready to watch?", "Press NEXT to play this video.");
+        renderPlaylist();
+        if (playNow) playCurrent();
+      }
+
+      function playCurrent() {
+        const clip = clips[current];
+        hasStarted = true;
+        video.muted = !soundOn;
+        readyTitle.textContent = "Starting video…";
+        readyHint.textContent = "Listen and say the sentence together.";
+        status.textContent = `Playing “I can ${clip.verb} a ${clip.vehicle}.”`;
+        stageTitle.textContent = `Now playing: ${clip.vehicle}`;
+        nextButton.textContent = "▶ NEXT VIDEO";
+        videoFrame.classList.add("is-playing");
+        const playback = video.play();
+        if (playback && typeof playback.catch === "function") {
+          playback.catch(() => {
+            showCover("▶️", "Press PLAY to start", "The browser needs a click to begin this video.");
+            status.textContent = "Press REPLAY or click the video to start.";
+          });
+        }
+      }
+
+      function next() {
+        if (!hasStarted) {
+          playCurrent();
+          return;
+        }
+        selectClip(current + 1, true);
+      }
+
+      function previous() { selectClip(current - 1, true); }
+      function replay() { selectClip(current, true); }
+
+      nextButton.addEventListener("click", next);
+      previousButton.addEventListener("click", previous);
+      replayButton.addEventListener("click", replay);
+      video.addEventListener("playing", () => {
+        readyCover.hidden = true;
+        videoFrame.classList.add("is-playing");
+      });
+      video.addEventListener("ended", () => {
+        hasStarted = true;
+        stageTitle.textContent = "Nice speaking!";
+        status.textContent = `Say it once more: “I can ${clips[current].verb} a ${clips[current].vehicle}.”`;
+        showCover("🌟", "Your turn!", "Say the sentence, then press NEXT for another video.");
+      });
+      video.addEventListener("error", () => {
+        const filename = clips[current].file;
+        showCover("⚠️", "Video not found", `Check that “${filename}” is in the videos folder.`);
+        status.textContent = "Could not load this video.";
+      });
+      soundButton.addEventListener("click", () => {
+        soundOn = !soundOn;
+        soundButton.setAttribute("aria-pressed", String(soundOn));
+        soundButton.textContent = soundOn ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+        video.muted = !soundOn;
+      });
+      document.addEventListener("keydown", event => {
+        const target = event.target;
+        if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+        const key = event.key;
+        const nativeButtonKey = [" ", "Spacebar", "Enter"].includes(key) || event.code === "Space";
+        if (nativeButtonKey && target && target.closest && target.closest("button, a")) return;
+        if (["PageDown", "ArrowRight", " ", "Spacebar", "Enter", "MediaTrackNext"].includes(key) || event.code === "Space") {
+          event.preventDefault();
+          next();
+        } else if (["PageUp", "ArrowLeft", "MediaTrackPrevious"].includes(key)) {
+          event.preventDefault();
+          previous();
+        }
+      });
+
+      selectClip(0, false);
+    })();
+  </script>
+</body>
+</html>

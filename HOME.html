@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HOME - ALL ENGLISH TOPICS</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+      background: linear-gradient(135deg, #eef7ff 0%, #f4fbf5 50%, #fff8ee 100%);
+      color: #1e293b;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 1240px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 900;
+      color: #e53935;
+      letter-spacing: 0.6px;
+      text-shadow: 2px 2px 0 #ffffff;
+    }
+
+    .title-group p {
+      margin: 4px 0 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    #reset-btn {
+      padding: 9px 16px;
+      background: #ef4444;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 3px 10px rgba(239, 68, 68, 0.25);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    #reset-btn:hover {
+      background: #dc2626;
+      transform: translateY(-1px);
+    }
+
+    .topics-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .topic-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      text-decoration: none;
+      color: #0f172a;
+      background: #ffffff;
+      border: 3px solid #22c55e;
+      border-radius: 20px;
+      padding: 18px 12px 16px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      min-height: 215px;
+    }
+
+    .topic-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.13);
+      border-color: #3b82f6;
+    }
+
+    .topic-card.visited {
+      border-color: #ef4444;
+      background: #fff9f9;
+    }
+
+    .topic-num {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+      background: #3b82f6;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .topic-card.visited .topic-num {
+      background: #ef4444;
+    }
+
+    .topic-thumb {
+      width: 96px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 14px 0 10px;
+    }
+
+    .topic-thumb img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+
+    .topic-emoji {
+      font-size: 64px;
+      line-height: 1;
+    }
+
+    .topic-name {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #1e293b;
+      margin-bottom: 4px;
+    }
+
+    .topic-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    @media (max-width: 1050px) {
+      .topics-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .title-group h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>🌈 ENGLISH TOPICS — HOME</h1>
+        <p>Tổng hợp 10 chủ đề học tiếng Anh cho bé</p>
+      </div>
+      <button id="reset-btn" type="button">🔄 Reset trạng thái đã mở</button>
+    </div>
+
+    <div class="topics-grid">
+      <a class="topic-card" href="WHAT%20S%20YOUR%20NAME/WHAT%20S%20YOUR%20NAME.html" target="_blank" rel="noopener">
+        <span class="topic-num">01</span>
+        <div class="topic-thumb">
+          <span class="topic-emoji">👋</span>
+        </div>
+        <div>
+          <div class="topic-name">WHAT'S YOUR NAME</div>
+          <div class="topic-sub">3 phần bài học</div>
+        </div>
+      </a>
+
+      <a class="topic-card" href="WILD%20ANIMAL/index.html" target="_blank" rel="noopener">
+        <span class="topic-num">02</span>
+        <div class="topic-thumb">
+          <img src="WILD%20ANIMAL/WILD%20ANIMAL%2001/images/tiger.png" alt="WILD ANIMALS" onerror="this.outerHTML='<span class=&quot;topic-emoji&quot;>🐯</span>'" />
+        </div>
+        <div>
+          <div class="topic-name">WILD ANIMALS</div>
+          <div class="topic-sub">Wild Animals 1, 2, 3</div>
+        </div>
+      </a>
+
+      <a class="topic-card" href="FARM%20ANIMALS/index.html" target="_blank" rel="noopener">
+        <span class="topic-num">03</span>
+        <div class="topic-thumb">
+          <img src="FARM%20ANIMALS/images/cat.png" alt="FARM ANIMALS" onerror="this.outerHTML='<span class=&quot;topic-emoji&quot;>🐮</span>'" />
+        </div>
+        <div>
+          <div class="topic-name">FARM ANIMALS</div>
+          <div class="topic-sub">30+ hoạt động</div>
+        </div>
+      </a>
+
+      <a class="topic-card" href="FRUITS/HOME.html" target="_blank" rel="noopener">
+        <span class="topic-num">04</span>
+        <div class="topic-thumb">
+          <img src="FRUITS/images/apple.png" alt="FRUITS" onerror="this.outerHTML='<span class=&quot;topic-emoji&quot;>🍎</span>'" />
+        </div>
+        <div>
+          <div class="topic-name">FRUITS</div>
+          <div class="topic-sub">18 hoạt động</div>
+        </div>
+      </a>
+
+      <a class="topic-card" href="FRUITS%20and%20FOODS/RRUITS%20%26%20FOODS%20HOME.html" target="_blank" rel="noopener">
+        <span class="topic-num">05</span>
+        <div class="topic-thumb">
+          <img src="FRUITS%20and%20FOODS/images/apple.png" alt="FRUITS AND FOODS" onerror="this.outerHTML='<span class=&quot;topic-emoji&quot;>🍔</span>'" />
+        </div>
+        <div>
+          <div class="topic-name">FRUITS &amp; FOODS</div>
+          <div class="topic-sub">30 hoạt động</div>
+        </div>
+      </a>
+
+      <a class="topic-card" href="FRUIT%20SHOPPING/fruit%20shopping.html" target="_blank" rel="noopener">
+        <span class="topic-num">06</span>
+        <div class="topic-thumb">
+          <img src="FRUIT%20SHOPPING/images/mango.png" alt="FRUIT SHOPPING" onerror="this.outerHTML='<span class=&quot;topic-emoji&quot;>🛒</span>'" />
+        </div>
+        <div>
+          <div class="topic-name">FRUIT SHOPPING</div>
+          <div class="topic-sub">Trò chơi mua trái cây</div>
+        </div>
+      </a>
+
+      <a class="topic-card" href="IN%20THE%20DINING%20ROOM/IN%20THE%20DINING%20ROOM%20HOME.html" target="_blank" rel="noopener">
+        <span class="topic-num">07</span>
+        <div class="topic-thumb">
+          <img src="IN%20THE%20DINING%20ROOM/images/bowl.png" alt="IN THE DINING ROOM" onerror="this.outerHTML='<span class=&quot;topic-emoji&quot;>🍽️</span>'" />
+        </div>
+        <div>
+          <div class="topic-name">IN THE DINING ROOM</div>
+          <div class="topic-sub">28 hoạt động</div>
+        </div>
+      </a>
+
+      <a class="topic-card" href="TRANSPORTS/INDEX.html" target="_blank" rel="noopener">
+        <span class="topic-num">08</span>
+        <div class="topic-thumb">
+          <img src="TRANSPORTS/images/bus.png" alt="TRANSPORTS" onerror="this.outerHTML='<span class=&quot;topic-emoji&quot;>🚌</span>'" />
+        </div>
+        <div>
+          <div class="topic-name">TRANSPORTS</div>
+          <div class="topic-sub">Phương tiện giao thông</div>
+        </div>
+      </a>
+
+      <a class="topic-card" href="MID%20AUTUMN%20FESTIVAL/HOME.html" target="_blank" rel="noopener">
+        <span class="topic-num">09</span>
+        <div class="topic-thumb">
+          <img src="MID%20AUTUMN%20FESTIVAL/images/happy%20mid%20autumn.png" alt="MID AUTUMN FESTIVAL" onerror="this.outerHTML='<span class=&quot;topic-emoji&quot;>🏮</span>'" />
+        </div>
+        <div>
+          <div class="topic-name">MID AUTUMN FESTIVAL</div>
+          <div class="topic-sub">14 hoạt động</div>
+        </div>
+      </a>
+
+      <a class="topic-card" href="SONGS/SONG%20ALL.html" target="_blank" rel="noopener">
+        <span class="topic-num">10</span>
+        <div class="topic-thumb">
+          <img src="WILD%20ANIMAL/WILD%20ANIMAL%2001/images/SONGS.png" alt="SONGS" onerror="this.outerHTML='<span class=&quot;topic-emoji&quot;>🎵</span>'" />
+        </div>
+        <div>
+          <div class="topic-name">SONGS</div>
+          <div class="topic-sub">Tổng hợp bài hát</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const storageKey = 'all_topics_home_visited';
+    const cards = document.querySelectorAll('.topic-card');
+    const resetBtn = document.getElementById('reset-btn');
+
+    function getVisited() {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function applyVisited() {
+      const visited = getVisited();
+      cards.forEach((card) => {
+        card.classList.toggle('visited', visited.includes(card.getAttribute('href')));
+      });
+    }
+
+    cards.forEach((card) => {
+      card.addEventListener('click', () => {
+        const href = card.getAttribute('href');
+        const visited = getVisited();
+        if (!visited.includes(href)) {
+          visited.push(href);
+          try { localStorage.setItem(storageKey, JSON.stringify(visited)); } catch {}
+          applyVisited();
+        }
+      });
+    });
+
+    resetBtn.addEventListener('click', () => {
+      try { localStorage.removeItem(storageKey); } catch {}
+      applyVisited();
+    });
+
+    applyVisited();
+  </script>
+</body>
+</html>

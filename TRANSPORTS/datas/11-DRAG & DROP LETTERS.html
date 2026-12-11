@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pro Presentation - Tap to Move</title>
+  <style>
+    
+    body {
+      font-family: 'UTM Avo', sans-serif;
+      text-align: center;
+      margin: 0; padding:0;
+      background-color: #f0f4f8;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Canvas Layer cho tính năng Pen */
+    #penCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      z-index: 500;
+      pointer-events: none;
+    }
+    #penCanvas.active { pointer-events: auto; cursor: crosshair; }
+
+    /* Header Bar */
+    .header-bar {
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center;
+      padding: 10px 25px; 
+      background: #fff; 
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .timer { color: #e74c3c; font-weight: 800; font-size: 20px; }
+    .score-board { color: #2980b9; font-weight: 800; font-size: 20px; }
+
+    /* Video Section */
+    .top-section { margin: 10px 0; position: relative; z-index: 10; }
+    .video-wrapper {
+      display: inline-block; padding: 10px;
+      background: #fff; border-radius: 15px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    video { width: 380px; height: 215px; border-radius: 10px; background: #000; cursor: pointer; }
+
+    /* Game Zones */
+    .drop-zone {
+      display: flex; justify-content: center; gap: 10px;
+      margin: 10px auto; min-height: 85px; padding: 15px;
+      background: #ecf0f1; border-radius: 12px; width: fit-content;
+    }
+    
+    .drop-box {
+      width: 100px; height: 100px; border: 2.5px dashed #bdc3c7;
+      background: #fff; border-radius: 12px;
+      font-size: 65px; font-weight: bold; color: #27ae60;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      cursor: pointer; /* Thêm con trỏ báo hiệu có thể click */
+    }
+
+    /* Hiệu ứng khi ô trống đang sẵn sàng nhận chữ */
+    .drop-box.ready-to-receive {
+      border-color: #f1c40f;
+      background: #fef9e7;
+    }
+
+    .drop-box.has-placeholder::before {
+      content: attr(data-placeholder);
+      position: absolute;
+      color: #dfe6e9; /* Màu chữ gợi ý mờ */
+      z-index: 1;
+    }
+
+    .drop-box:not(:empty)::before {
+      display: none; /* Ẩn gợi ý khi ô đã có chữ */
+    }
+
+    .letters {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 12px;
+      margin: 5px auto; padding: 10px; max-width: 85%;
+    }
+    
+    .letter-box {
+      width: 100px; height: 100px; background: #3498db; color: #fff;
+      font-size: 65px; font-weight: bold; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: 0.2s; touch-action: manipulation;
+      z-index: 2; border: 4px solid transparent;
+    }
+
+    /* Hiệu ứng khi chữ cái ĐƯỢC CHỌN (TAP) */
+    .letter-box.selected {
+      background: #f1c40f;
+      color: #e74c3c;
+      border-color: #e74c3c;
+      transform: scale(1.1);
+      box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+    }
+
+    /* Footer Toolbar */
+    .footer-toolbar {
+      position: fixed; bottom: 0; width: 100%;
+      background: #fff; border-top: 1px solid #ddd;
+      padding: 12px 0; display: flex; flex-direction: column; gap: 10px;
+      z-index: 1000; box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    }
+    .controls-row { display: flex; justify-content: center; align-items: center; gap: 12px; }
+    
+    button, select {
+      padding: 8px 14px; border: none; border-radius: 8px;
+      background: #f1f3f5; color: #333; font-weight: 700;
+      cursor: pointer; transition: 0.2s; font-size: 13px;
+    }
+    button.active { background: #2ecc71; color: white; }
+    button.danger { background: #e74c3c; color: white; }
+    select { background: #e9ecef; border: 1px solid #dee2e6; }
+
+    #finishModal {
+      display: none; position: fixed; top:0; left:0; width:100%; height:100%;
+      background: rgba(0,0,0,0.9); z-index: 2000; justify-content: center; align-items: center;
+    }
+    .modal-content { background: #fff; padding: 40px; border-radius: 25px; text-align: center; }
+  </style>
+</head>
+<body>
+
+<canvas id="penCanvas"></canvas>
+
+<div class="header-bar">
+  <div class="timer" id="timer">⏰ 00:00</div>
+  <div class="score-board">✅ <span id="correctCount">0</span> | ❌ <span id="wrongCount">0</span></div>
+</div>
+
+<div class="top-section">
+  <div class="video-wrapper">
+    <video id="mainVideo" muted playsinline onclick="playMedia()"></video>
+  </div>
+  <audio id="mainAudio"></audio>
+  <audio id="bgMusic" loop src="../sounds/funny kids.mp3"></audio>
+</div>
+
+<div class="drop-zone" id="dropZone"></div>
+<div class="letters" id="letters"></div>
+
+<div id="finishModal">
+  <div class="modal-content">
+    <h1 style="margin-top:0">🎉 THỐNG KÊ KẾT QUẢ</h1>
+    <h2 id="finalTime"></h2>
+    <h2 id="finalCorrect" style="color:#27ae60"></h2>
+    <h2 id="finalWrong" style="color:#e74c3c"></h2>
+    <button onclick="location.reload()" style="background:#3498db; color:white; padding:15px 40px; font-size:18px;">CHƠI LẠI</button>
+  </div>
+</div>
+
+<div class="footer-toolbar">
+  <div class="controls-row">
+    <button id="btnPen" onclick="togglePen()">✏️ Pen: OFF</button>
+    <button onclick="clearCanvas()" class="danger">🧹 Clear Pen</button>
+    
+    <select id="speedSelect" onchange="changeSpeed()">
+      <option value="1">Speed: 1x (Normal)</option>
+      <option value="0.25">Speed: 0.25x (Slowest)</option>
+      <option value="0.5">Speed: 0.5x (Slow)</option>
+      <option value="0.75">Speed: 0.75x</option>
+      <option value="1.25">Speed: 1.25x</option>
+      <option value="1.5">Speed: 1.5x (Fast)</option>
+      <option value="2">Speed: 2x (Turbo)</option>
+    </select>
+
+    <button id="btnMusic" onclick="toggleMusic()">🎵 Music</button>
+    <button onclick="undoMove()">↩ Undo</button>
+    <button onclick="showFinish()" class="danger">🏁 Finish</button>
+  </div>
+  <div class="controls-row">
+    <span style="font-size:12px; font-weight:bold;">🔊 Volume</span>
+    <input type="range" id="volumeControl" min="0" max="1" step="0.05" value="0.4" style="width: 280px">
+  </div>
+<a id="homeButton" href="../INDEX.html" title="HOME" aria-label="HOME - quay về INDEX.html" style="display:inline-flex;align-items:center;justify-content:center;margin-left:10px;padding:8px 14px;border:1px solid #b42320;border-radius:8px;background:#e53935;color:#fff;font:700 14px/1 Arial,sans-serif;text-decoration:none;box-shadow:0 2px 5px rgba(0,0,0,.18);white-space:nowrap;">HOME</a></div>
+
+<script>
+const words = [
+  { word: 'bicycle',       video: 'bicycle.mp4',       sound: 'bicycle.mp3' },
+  { word: 'boat',       video: 'boat.mp4',       sound: 'boat.mp3' },
+  { word: 'bus',        video: 'bus.mp4',        sound: 'bus.mp3' },
+  { word: 'helicopter', video: 'helicopter.mp4', sound: 'helicopter.mp3' },
+  { word: 'motorbike',  video: 'motorbike.mp4',  sound: 'motorbike.mp3' },
+  { word: 'plane',      video: 'plane.mp4',      sound: 'plane.mp3' },
+  { word: 'police car', video: 'police car.mp4', sound: 'police car.mp3' },
+  { word: 'ship',       video: 'ship.mp4',       sound: 'ship.mp3' },
+  { word: 'train',      video: 'train.mp4',      sound: 'train.mp3' },
+  { word: 'transport',  video: 'transport.mp4',  sound: 'transport.mp3' },
+  { word: 'truck',     video: 'truck.mp4',     sound: 'truck.mp3' },
+  { word: 'rocket',    video: 'rocket.mp4',    sound: '../videos/rocket.mp4' }
+];
+  let currentWord = "";
+  let seconds = 0;
+  let moveHistory = [];
+  let isPenActive = false;
+  let correctCount = 0;
+  let wrongCount = 0;
+  let usedWords = [];
+  
+  // BIẾN LƯU TRỮ CHỮ CÁI ĐANG ĐƯỢC CHỌN (BẰNG CLICK/TOUCH)
+  let selectedLetterElement = null;
+
+  // --- Canvas Pen Logic ---
+  const canvas = document.getElementById('penCanvas');
+  const ctx = canvas.getContext('2d');
+  let drawing = false;
+
+  function initCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    ctx.strokeStyle = "red"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  }
+
+  function togglePen() {
+    isPenActive = !isPenActive;
+    canvas.classList.toggle('active', isPenActive);
+    document.getElementById('btnPen').textContent = `✏️ Pen: ${isPenActive ? 'ON' : 'OFF'}`;
+    document.getElementById('btnPen').classList.toggle('active', isPenActive);
+  }
+
+  function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+  canvas.addEventListener('mousedown', startDraw);
+  canvas.addEventListener('mousemove', draw);
+  canvas.addEventListener('mouseup', stopDraw);
+  canvas.addEventListener('touchstart', (e) => startDraw(e.touches[0]));
+  canvas.addEventListener('touchmove', (e) => { if(isPenActive) e.preventDefault(); draw(e.touches[0]); });
+  canvas.addEventListener('touchend', stopDraw);
+
+  function startDraw(e) { if(!isPenActive) return; drawing = true; ctx.beginPath(); ctx.moveTo(e.clientX, e.clientY); }
+  function draw(e) { if(!drawing || !isPenActive) return; ctx.lineTo(e.clientX, e.clientY); ctx.stroke(); }
+  function stopDraw() { drawing = false; }
+
+  // --- Remote Key Listeners ---
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.key === 'ArrowRight' || e.key === 'PageDown') {
+      e.preventDefault(); playMedia();
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault(); loadNextWord();
+    }
+  });
+
+  // --- Audio & Speed ---
+  function playLetterSound(letter) {
+    const audio = new Audio(`../sounds/${letter.toLowerCase()}.mp3`);
+    audio.volume = document.getElementById('volumeControl').value;
+    audio.play().catch(()=>{});
+  }
+
+  function toggleMusic() {
+    const bg = document.getElementById('bgMusic');
+    if (bg.paused) { bg.play(); document.getElementById('btnMusic').classList.add('active'); }
+    else { bg.pause(); document.getElementById('btnMusic').classList.remove('active'); }
+  }
+
+  function changeSpeed() {
+    const speed = document.getElementById('speedSelect').value;
+    const video = document.getElementById('mainVideo');
+    video.playbackRate = parseFloat(speed);
+  }
+
+  function playMedia() {
+    const v = document.getElementById('mainVideo');
+    const a = document.getElementById('mainAudio');
+    v.currentTime = 0; a.currentTime = 0;
+    v.play().catch(()=>{}); a.play().catch(()=>{});
+  }
+
+  function loadNextWord() {
+    if (usedWords.length === words.length) usedWords = [];
+    let next;
+    do { next = words[Math.floor(Math.random() * words.length)]; } while (usedWords.includes(next) && words.length > 1);
+    usedWords.push(next);
+    currentWord = next.word.replace(/\s+/g, '');
+    
+    document.getElementById('mainVideo').src = `../videos/${next.video}`;
+    document.getElementById('mainAudio').src = `../sounds/${next.sound.toLowerCase()}`;
+    
+    changeSpeed();
+    playMedia();
+    setupGame(currentWord);
+  }
+
+  function setupGame(word) {
+    const dz = document.getElementById('dropZone');
+    const lts = document.getElementById('letters');
+    dz.innerHTML = ''; lts.innerHTML = ''; 
+    moveHistory = [];
+    selectedLetterElement = null; // Reset chữ đang chọn
+    
+    for(let char of word) {
+      const box = document.createElement('div');
+      box.className = 'drop-box has-placeholder';
+      box.setAttribute('data-placeholder', char);
+      
+      // SỰ KIỆN CHẠM VÀO Ô TRỐNG ĐỂ ĐIỀN CHỮ
+      box.onclick = () => handleBoxClick(box);
+      
+      dz.appendChild(box);
+    }
+
+    const shuffled = word.split('').sort(() => 0.5 - Math.random());
+    shuffled.forEach(char => {
+      const lb = document.createElement('div');
+      lb.className = 'letter-box';
+      lb.textContent = char;
+      
+      // SỰ KIỆN CHẠM VÀO CHỮ CÁI ĐỂ CHỌN
+      lb.onclick = () => handleLetterClick(lb);
+      
+      lts.appendChild(lb);
+    });
+  }
+
+  // LOGIC CLICK/TOUCH ĐỂ CHỌN CHỮ
+  function handleLetterClick(lb) {
+    if(isPenActive) return; // Nếu đang vẽ thì không bấm được
+    
+    // Phát âm thanh
+    playLetterSound(lb.textContent);
+
+    // Hủy chọn chữ cũ (nếu có)
+    if(selectedLetterElement) {
+        selectedLetterElement.classList.remove('selected');
+    }
+
+    // Nếu bấm lại chữ đang chọn -> Hủy chọn
+    if(selectedLetterElement === lb) {
+        selectedLetterElement = null;
+        updateDropBoxesReadyState(false);
+        return;
+    }
+
+    // Đánh dấu chữ mới được chọn
+    selectedLetterElement = lb;
+    lb.classList.add('selected');
+    
+    // Bật hiệu ứng nhấp nháy cho các ô trống để nhắc bé
+    updateDropBoxesReadyState(true);
+  }
+
+  // LOGIC CLICK/TOUCH ĐỂ ĐIỀN VÀO Ô TRỐNG
+  function handleBoxClick(box) {
+    if(isPenActive) return;
+    
+    // Chỉ xử lý nếu có chữ đang được chọn và ô đó đang trống
+    if(selectedLetterElement && box.textContent === '') {
+        const char = selectedLetterElement.textContent;
+        
+        // Điền vào ô
+        fillBox(box, char);
+        
+        // Xóa chữ khỏi danh sách bên dưới
+        selectedLetterElement.remove();
+        selectedLetterElement = null;
+        
+        // Tắt hiệu ứng nhấp nháy ô trống
+        updateDropBoxesReadyState(false);
+    }
+  }
+
+  // Tắt/bật CSS báo hiệu ô trống sẵn sàng
+  function updateDropBoxesReadyState(isReady) {
+      const boxes = document.querySelectorAll('.drop-box');
+      boxes.forEach(b => {
+          if(b.textContent === '') {
+              if(isReady) b.classList.add('ready-to-receive');
+              else b.classList.remove('ready-to-receive');
+          }
+      });
+  }
+
+  function fillBox(box, char) {
+    box.textContent = char;
+    moveHistory.push({ letter: char, box: box });
+    checkResult();
+  }
+
+  function checkResult() {
+    const boxes = document.querySelectorAll('.drop-box');
+    const attempt = Array.from(boxes).map(b => b.textContent).join('');
+    
+    if (attempt.length === currentWord.length) {
+      if (attempt === currentWord) {
+        correctCount++;
+        document.getElementById('correctCount').textContent = correctCount;
+        new Audio('../sounds/win.mp3').play();
+        setTimeout(loadNextWord, 1200);
+      } else {
+        wrongCount++;
+        document.getElementById('wrongCount').textContent = wrongCount;
+        new Audio('../sounds/wrong.mp3').play();
+      }
+    }
+  }
+
+  function undoMove() {
+    if (moveHistory.length === 0) return;
+    
+    // Lấy nước đi cuối cùng
+    const last = moveHistory.pop();
+    last.box.textContent = ''; // Làm trống ô
+    
+    // Tái tạo lại chữ cái xuống bảng bên dưới
+    const lb = document.createElement('div');
+    lb.className = 'letter-box';
+    lb.textContent = last.letter;
+    
+    // Cấp lại sự kiện click cho chữ vừa undo
+    lb.onclick = () => handleLetterClick(lb);
+    
+    document.getElementById('letters').appendChild(lb);
+    
+    // Nếu có chữ đang chọn, cập nhật lại trạng thái các ô
+    if(selectedLetterElement) {
+        updateDropBoxesReadyState(true);
+    }
+  }
+
+  function showFinish() {
+    document.getElementById('finishModal').style.display = 'flex';
+    document.getElementById('finalTime').textContent = `Thời gian: ${document.getElementById('timer').textContent}`;
+    document.getElementById('finalCorrect').textContent = `Câu đúng: ${correctCount}`;
+    document.getElementById('finalWrong').textContent = `Câu sai: ${wrongCount}`;
+  }
+
+  // --- Timer ---
+  setInterval(() => {
+    seconds++;
+    const m = String(Math.floor(seconds/60)).padStart(2,'0');
+    const s = String(seconds%60).padStart(2,'0');
+    document.getElementById('timer').textContent = `⏰ ${m}:${s}`;
+  }, 1000);
+
+  // --- Volume Sync ---
+  document.getElementById('volumeControl').oninput = (e) => {
+    const v = e.target.value;
+    document.getElementById('mainAudio').volume = v;
+    document.getElementById('bgMusic').volume = v;
+  };
+
+  window.onload = () => { initCanvas(); loadNextWord(); };
+  window.onresize = initCanvas;
+</script>
+  
+</body>
+</html>

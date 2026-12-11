@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chatbot – Mun Mun Idle & Clips + Caption</title>
+  <style>
+    :root{--bg:#fff;--ink:#111827;--muted:#6b7280;--stroke:#e5e7eb}
+    *{box-sizing:border-box}
+    body{
+      margin:0;background:var(--bg);color:var(--ink);
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,"Helvetica Neue",sans-serif;
+      min-height:100dvh;display:grid;place-items:center;
+    }
+    .wrap{width:min(1100px,96vw);padding:12px}
+
+    .header{
+      background:#ffffff;border:1px solid var(--stroke);border-radius:12px;
+      padding:8px 12px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;user-select:none
+    }
+    .hgroup{display:flex;align-items:center;gap:10px}
+    .hlabel{font-weight:700;font-size:14px}
+    input[type="range"]{width:180px}
+    .clock{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:800}
+
+    .board{margin-top:12px;display:flex;flex-direction:column;gap:14px;align-items:center}
+    .stage{
+      position:relative;aspect-ratio:16/9;width:min(800px, 100%);
+      border-radius:14px;overflow:hidden;background:#ffffff;
+      border:1px solid var(--stroke);
+      display:flex;align-items:center;justify-content:center;
+    }
+    video#player{
+      width:100%;height:100%;object-fit:contain;background:#ffffff;
+      -webkit-media-controls:none !important;
+    }
+    video#player::-webkit-media-controls-enclosure,
+    video#player::-webkit-media-controls{display:none !important}
+
+    /* CAPTION */
+    .caption{
+      font-size:42px;
+      font-weight:800;
+      color:#d40000;
+      text-align:center;
+      min-height:60px;
+      padding:10px 0;
+      user-select:none;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app">
+
+    <div class="header" id="header">
+      <div class="hgroup">
+        <span class="hlabel">Speed</span>
+        <input id="speed" type="range" min="0.5" max="2" value="1" step="0.1" />
+        <span id="speedVal">1.0×</span>
+      </div>
+      <div class="hgroup">
+        <span class="hlabel">Volume</span>
+        <input id="volume" type="range" min="0" max="1" value="1" step="0.01" />
+        <span id="volVal">100%</span>
+      </div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+
+    <div class="board">
+      <div class="stage" id="stage">
+        <video id="player" playsinline preload="auto">
+          <source id="source" src="videos/mun%20mun%20idle.mp4" type="video/mp4">
+        </video>
+      </div>
+
+      <!-- CAPTION (dùng cho idle & clips) -->
+      <div id="caption" class="caption"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // ===== CẤU HÌNH VIDEO =====
+    const idleVideo = "videos/felix%20idle.mp4";
+
+    // danh sách clip + lời thoại tương ứng
+    const clips = [
+      {
+        file: "videos/My name's  Felix and you.mp4",
+        text: "My name's  Felix and you?"
+      },
+      {
+        file: "videos/nice to meet you alice.mp4",
+        text: "Nice to meet you!"
+      }
+    ];
+
+    let clipIndex = 0;
+    let mode = "idle";
+
+    const header   = document.getElementById("header");
+    const player   = document.getElementById("player");
+    const sourceEl = document.getElementById("source");
+    const caption  = document.getElementById("caption");
+
+    const speed    = document.getElementById("speed");
+    const speedVal = document.getElementById("speedVal");
+    const volume   = document.getElementById("volume");
+    const volVal   = document.getElementById("volVal");
+    const clockEl  = document.getElementById("clock");
+
+    player.removeAttribute("controls");
+
+    function applyAV(){
+      player.playbackRate = parseFloat(speed.value);
+      speedVal.textContent = parseFloat(speed.value).toFixed(1) + "×";
+
+      player.volume = parseFloat(volume.value);
+      volVal.textContent = Math.round(parseFloat(volume.value) * 100) + "%";
+    }
+
+    // ===== PHÁT IDLE =====
+    function playIdle(){
+      mode = "idle";
+      caption.innerHTML = "What's your name?";   // chỉ hiện ở idle
+      sourceEl.src = idleVideo;
+      player.loop = true;
+      player.load();
+      applyAV();
+      player.play().catch(()=>{});
+    }
+
+    // ===== PHÁT CLIP =====
+    function playClip(){
+      mode = "playing";
+
+      const item = clips[clipIndex];
+      sourceEl.src = item.file;
+      caption.innerHTML = item.text;   // hiện câu tiếng Anh của clip
+
+      player.loop = false;
+      player.load();
+      applyAV();
+      player.play().catch(()=>{});
+    }
+
+    // ===== KHI CLIP KẾT THÚC =====
+    player.addEventListener("ended", () => {
+      if (mode === "playing") {
+        // về idle
+        playIdle();
+        // chuẩn bị clip kế tiếp
+        clipIndex = (clipIndex + 1) % clips.length;
+      }
+    });
+
+    // ===== CLICK / TOUCH / REMOTE =====
+    document.addEventListener("pointerdown", (e) => {
+      if (e.composedPath().includes(header)) return;
+      if (mode === "idle") playClip();
+    });
+
+    window.addEventListener("keydown", () => {
+      if (mode === "idle") playClip();
+    });
+
+    speed.addEventListener("input", applyAV);
+    volume.addEventListener("input", applyAV);
+
+    // ===== CLOCK =====
+    function updateClock(){
+      const now = new Date();
+      const pad = n => String(n).padStart(2,"0");
+      clockEl.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+    updateClock();
+    setInterval(updateClock,1000);
+
+    // KHỞI ĐỘNG BẰNG IDLE
+    playIdle();
+  </script>
+</body>
+</html>

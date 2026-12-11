@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>VIDEO QUIZ 4</title>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('UTM Avo.ttf') format('truetype');
+      font-weight: bold;
+      font-style: normal;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'UTM Avo', 'Comic Sans MS', sans-serif; }
+    
+    body { 
+      background: #fff5f7; 
+      text-align: center; 
+      font-weight: bold; 
+      height: 100vh; 
+      display: flex; 
+      flex-direction: column; 
+      overflow: hidden;
+    }
+
+    /* HEADER */
+    .header { 
+      display: flex; 
+      justify-content: space-around; 
+      padding: 10px 15px; 
+      background: white; 
+      border-bottom: 3px solid #ffeef2; 
+      align-items: center;
+      z-index: 1300; 
+    }
+    .score-box { font-size: 20px; color: #ff6b81; min-width: 150px; }
+    .quiz-nav, .tools { display: flex; gap: 8px; }
+    .btn-tool { 
+      background: white; border: 2px solid #ff6b81; color: #ff6b81; 
+      border-radius: 15px; padding: 6px 15px; cursor: pointer; 
+      font-weight: bold; font-size: 14px; transition: 0.3s;
+    }
+    .btn-tool.active { background: #ff6b81 !important; color: white !important; }
+
+    /* LAYOUT CHÍNH */
+    #main-layout { display: flex; flex: 1; overflow: hidden; }
+
+    /* SIDEBAR */
+    #level-sidebar {
+      width: 130px; background: #fff9fa; border-right: 3px solid #ffeef2;
+      display: flex; flex-direction: column; gap: 15px; padding: 20px 10px;
+    }
+    .level-btn {
+      padding: 15px 5px; border-radius: 20px; border: 3px solid #ff9ff3;
+      background: white; color: #f368e0; cursor: pointer; font-size: 13px;
+      font-weight: bold; transition: 0.3s; box-shadow: 0 4px 0 #ff9ff3;
+    }
+    .level-btn.active { background: #ff9ff3; color: white; transform: translateY(2px); box-shadow: 0 2px 0 #ff9ff3; }
+
+    #main-container { flex: 1; position: relative; padding: 20px; display: flex; flex-direction: column; align-items: center; overflow-y: auto; }
+    #game-area { 
+      width: 500px; position: relative; background: white; 
+      padding: 15px; border-radius: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); 
+    }
+    video#vPlayer { width: 100%; border-radius: 30px; background: #000; display: block; cursor: pointer; }
+
+    #video-mask {
+      position: absolute; top: 33%; right: 5%; width: 220px; height: 180px;
+      background-color: #9b59b6; border-radius: 25px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 90px; z-index: 10; border: 5px solid white;
+      pointer-events: none;
+    }
+
+    #subtitle {
+      position: absolute; top: 5px; width: 100%; text-align: center;
+      color: red; font-size: 35px; z-index: 11; display: none; text-shadow: 2px 2px white;
+    }
+
+    /* OPTIONS */
+    .options { 
+      display: flex; 
+      justify-content: center;
+      gap: 15px; 
+      width: 100%; 
+      margin-top: 30px;
+    }
+    .option {
+      flex: 1; 
+      max-width: 220px;
+      height: 220px;
+      background: white; border: 5px solid #fab1a0; border-radius: 35px;
+      cursor: pointer; transition: 0.3s; opacity: 0; transform: scale(0.8);
+      overflow: hidden; box-shadow: 0 10px 0 #fab1a0;
+      display: flex; flex-direction: column;
+    }
+    .option.show { opacity: 1; transform: scale(1); }
+    .option video { width: 100%; height: 65%; object-fit: contain; padding: 10px; background-color: #fff; pointer-events: none; }
+    .option .label { 
+      width: 100%; height: 35%; display: flex; align-items: center; justify-content: center;
+      font-size: 30px; color: #ff7675; font-weight: bold; text-transform: lowercase;
+      border-top: 2px solid #fff0f3;
+    }
+    
+    .correct { background: #55efc4 !important; border-color: #00b894 !important; box-shadow: 0 10px 0 #00b894 !important; }
+    .wrong { background: #ff7675 !important; border-color: #d63031 !important; box-shadow: 0 10px 0 #d63031 !important; }
+    .correct .label, .wrong .label { background: transparent; color: white; }
+
+    #drawing-canvas { position: fixed; top: 0; left: 0; z-index: 1200; pointer-events: none; }
+    #drawing-canvas.active { pointer-events: auto; }
+
+    #win-popup { 
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+      display: none; z-index: 2000; background: white; padding: 30px; 
+      border-radius: 30px; border: 8px solid #ff6b81; box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    }
+    #overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1500; display: none; background: rgba(0,0,0,0.01); }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="score-box">Correct: <span id="correct">0</span> / <span id="wrong">0</span></div>
+  <div class="quiz-nav">
+    <button class="btn-tool" onclick="location.href='07-VOCABULARY VIDEO QUIZ.html'">🌟 Quiz 1</button>
+  <button class="btn-tool" onclick="location.href='07-VOCABULARY VIDEO QUIZ 2.html'">🌟 Quiz 2</button>
+  <button class="btn-tool" onclick="location.href='07-VOCABULARY VIDEO QUIZ 3.html'">🌟 Quiz 3</button>
+  <button class="btn-tool active" onclick="location.href='07-VOCABULARY VIDEO QUIZ 4.html'">🚀 Quiz 4</button>
+
+  </div>
+  <div class="tools">
+    <button class="btn-tool" onclick="toggleMusic()">🎵 Music</button>
+    <button class="btn-tool" id="pen-btn" onclick="togglePen()">✏️ Pen</button>
+    <button class="btn-tool" onclick="clearCanvas()">🗑️ Clear</button>
+    <button class="btn-tool" onclick="finishQuiz()">🏁 Finish</button>
+  </div>
+  <div id="clock">00:00:00</div>
+</div>
+
+<div id="main-layout">
+  <div id="level-sidebar">
+    <button class="level-btn active" onclick="changeLevel(1, this)">LEVEL 1</button>
+    <button class="level-btn" onclick="changeLevel(2, this)">LEVEL 2</button>
+    <button class="level-btn" onclick="changeLevel(3, this)">LEVEL 3</button>
+  </div>
+
+  <div id="main-container">
+    <canvas id="drawing-canvas"></canvas>
+    <div id="overlay"></div>
+    <div id="game-area">
+      <video id="vPlayer" playsinline onclick="replayVideoOnly()"></video>
+      <div id="video-mask">?</div>
+      <div id="subtitle">No, I don't. Yucky! 🤢</div>
+    </div>
+    <div class="options" id="options-box"></div>
+    <div id="win-popup">
+      <h2>QUIZ REPORT</h2>
+      <div id="report-stats" style="font-size: 20px; margin: 20px 0;"></div>
+      <button class="btn-tool" style="background:#ff6b81; color:white;" onclick="location.reload()">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<audio id="bgMusic" src="sounds/funny kids.mp3" loop></audio>
+<div id="footer-controls" style="display: flex; justify-content: center; gap: 30px; padding: 5px; background: white; border-top: 3px solid #ffeef2; position: sticky; bottom: 0; z-index: 1300;">
+  <div class="control-item">
+    <span style="color: #ff6b81;">🔊 Volume: </span>
+    <input type="range" min="0" max="1" step="0.1" value="0.5" style="vertical-align: middle; cursor: pointer;" oninput="updateVolume(this.value)">
+  </div>
+
+ <div class="control-item">
+    <span style="color: #ff6b81;">⚡ Speed: </span>
+    <select onchange="changeSpeed(this.value)" style="border: 2px solid #ff6b81; border-radius: 10px; padding: 2px 10px; font-weight: bold; color: #ff6b81; cursor: pointer;">
+      <option value="0.5">0.5x</option>
+      <option value="0.75">0.75x</option>
+      <option value="1" selected>1.0x (Normal)</option>
+      <option value="1.25">1.25x</option>
+      <option value="1.5">1.5x</option>
+      <option value="2">2.0x</option>
+    </select>
+  </div>
+</div>
+<script>
+// Hàm cập nhật âm lượng cho cả Video và Nhạc nền
+function updateVolume(val) {
+    const bgMusic = document.getElementById('bgMusic');
+    const vPlayer = document.getElementById('vPlayer');
+    
+    if (bgMusic) bgMusic.volume = val;
+    if (vPlayer) vPlayer.volume = val;
+}
+
+// Hàm thay đổi tốc độ phát video
+function changeSpeed(val) {
+    const vPlayer = document.getElementById('vPlayer');
+    if (vPlayer) {
+        vPlayer.playbackRate = parseFloat(val);
+     }
+}
+
+
+
+const allWords = ['broccoli', 'donuts', 'ice cream', 'juice', 'pizza', 'popcorn', 'soup', 'bananas'];
+const originalRounds = [
+  { question: 'banana soup.mp4', ans: ['bananas', 'soup'], win: 'no banana soup.mp4' },
+  { question: 'broccoli ice cream.mp4', ans: ['broccoli', 'ice cream'], win: 'no broccoli ice cream.mp4' },
+  { question: 'popcorn pizza.mp4', ans: ['pizza', 'popcorn'], win: 'no pizza popcorn.mp4' },
+  { question: 'donut juice.mp4', ans: ['donuts', 'juice'], win: 'no juice donut.mp4' }
+];
+
+let rounds = [], currentIdx = 0, score = 0, wrongScore = 0, selectedCorrect = [], currentLevel = 1;
+const vPlayer = document.getElementById('vPlayer');
+const mask = document.getElementById('video-mask');
+const subEl = document.getElementById('subtitle');
+const optBox = document.getElementById('options-box');
+const overlay = document.getElementById('overlay');
+
+function shuffleRounds() { rounds = [...originalRounds].sort(() => Math.random() - 0.5); }
+
+function nextRound() {
+  vPlayer.onended = null;
+  optBox.innerHTML = ''; 
+  overlay.style.display = 'none'; 
+  subEl.style.display = 'none';
+  mask.style.display = 'flex'; 
+  selectedCorrect = [];
+  
+  if (currentIdx >= rounds.length) { currentIdx = 0; shuffleRounds(); }
+  vPlayer.src = 'videos/' + rounds[currentIdx].question;
+  vPlayer.play().catch(e => console.log("Video Play Error:", e));
+  vPlayer.onended = () => showOptions(rounds[currentIdx]);
+}
+
+async function showOptions(data) {
+  optBox.innerHTML = '';
+  let numOptions = currentLevel === 1 ? 3 : (currentLevel === 2 ? 4 : 5);
+  let correctOnes = data.ans;
+  let wrongPool = allWords.filter(w => !correctOnes.includes(w));
+  let wrongOnes = wrongPool.sort(() => 0.5 - Math.random()).slice(0, numOptions - 2);
+  let choices = [...correctOnes, ...wrongOnes].sort(() => 0.5 - Math.random());
+
+  for (const word of choices) {
+    const btn = document.createElement('div');
+    btn.className = 'option';
+    btn.innerHTML = `<video src="videos/${word}.mp4" autoplay loop muted playsinline></video><div class="label">${word}</div>`;
+    btn.onclick = () => { if(!penActive) handleChoice(word, data, btn); };
+    optBox.appendChild(btn);
+    setTimeout(() => btn.classList.add('show'), 50);
+    await playSoundSync(word);
+    await new Promise(r => setTimeout(r, 300));
+  }
+}
+
+function handleChoice(selected, data, btn) {
+  overlay.style.display = 'block';
+  vPlayer.onended = null;
+
+  if (data.ans.includes(selected)) {
+    btn.classList.add('correct');
+    selectedCorrect.push(selected);
+    vPlayer.src = 'videos/' + selected + '.mp4';
+    vPlayer.play().catch(()=>{});
+
+    vPlayer.onended = () => {
+      if (selectedCorrect.length === 2) {
+        score++;
+        document.getElementById('correct').textContent = score;
+        mask.style.display = 'none';
+        vPlayer.onended = null;
+        vPlayer.src = 'videos/' + data.win;
+        vPlayer.play().catch(()=>{});
+        subEl.style.display = 'block';
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        
+        vPlayer.onended = async () => {
+          await playSoundSync('yucky');
+          currentIdx++; 
+          setTimeout(nextRound, 800);
+        };
+      } else {
+        overlay.style.display = 'none';
+      }
+    };
+  } else {
+    btn.classList.add('wrong');
+    wrongScore++;
+    document.getElementById('wrong').textContent = wrongScore;
+    new Audio('sounds/wrong.wav').play().catch(()=>{});
+    setTimeout(() => {
+      btn.classList.remove('wrong');
+      overlay.style.display = 'none';
+    }, 1000);
+  }
+}
+
+function playSoundSync(word) {
+  return new Promise((resolve) => {
+    const audio = new Audio(`sounds/${word}.mp3`);
+    audio.onended = resolve; audio.onerror = resolve; audio.play().catch(resolve);
+  });
+}
+
+function replayVideoOnly() { 
+  vPlayer.onended = null;
+  vPlayer.currentTime = 0; 
+  vPlayer.play().catch(()=>{});
+  vPlayer.onended = () => {
+     if (optBox.children.length === 0) showOptions(rounds[currentIdx]);
+  };
+}
+
+window.addEventListener('keydown', (e) => {
+    if (e.code === "Space") { e.preventDefault(); vPlayer.paused ? vPlayer.play() : vPlayer.pause(); }
+    if (e.key === "ArrowRight") { replayVideoOnly(); }
+});
+
+// PEN SYSTEM
+const canvas = document.getElementById('drawing-canvas');
+const ctx = canvas.getContext('2d');
+let drawing = false, penActive = false;
+function setupCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.onresize = setupCanvas; setupCanvas();
+function togglePen() { penActive = !penActive; canvas.classList.toggle('active'); document.getElementById('pen-btn').classList.toggle('active'); }
+function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  if (e.touches) return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+canvas.addEventListener('mousedown', (e) => { if(!penActive) return; drawing = true; ctx.beginPath(); const p = getPos(e); ctx.moveTo(p.x, p.y); });
+canvas.addEventListener('mousemove', (e) => { if(!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.lineWidth = 5; ctx.strokeStyle = 'red'; ctx.stroke(); });
+canvas.addEventListener('mouseup', () => drawing = false);
+canvas.addEventListener('touchstart', (e) => { e.preventDefault(); if(!penActive) return; drawing = true; ctx.beginPath(); const p = getPos(e); ctx.moveTo(p.x, p.y); }, {passive: false});
+canvas.addEventListener('touchmove', (e) => { e.preventDefault(); if(!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.lineWidth = 5; ctx.strokeStyle = 'red'; ctx.stroke(); }, {passive: false});
+canvas.addEventListener('touchend', () => drawing = false);
+
+function changeLevel(lv, btn) { currentLevel = lv; document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); currentIdx = 0; nextRound(); }
+function finishQuiz() { document.getElementById('report-stats').innerHTML = `✅ Correct: ${score} <br> ❌ Wrong: ${wrongScore}`; document.getElementById('win-popup').style.display = 'block'; overlay.style.display = 'block'; }
+setInterval(() => { document.getElementById('clock').textContent = new Date().toTimeString().split(' ')[0]; }, 1000);
+window.onload = () => { shuffleRounds(); nextRound(); };
+function toggleMusic() {
+    const m = document.getElementById('bgMusic');
+    const btn = document.querySelector('button[onclick="toggleMusic()"]');
+    
+    if (m.paused) {
+        m.play().catch(e => console.log("Music play error:", e));
+        btn.classList.add('active'); // Làm nút sáng lên khi nhạc bật
+    } else {
+        m.pause();
+        btn.classList.remove('active'); // Làm nút bình thường khi nhạc tắt
+    }
+}
+</script>
+</body>
+</html>

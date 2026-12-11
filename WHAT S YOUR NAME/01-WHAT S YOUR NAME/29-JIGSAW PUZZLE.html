@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>JIGSAW PUZZLE</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Utm Avo, sans-serif;
+    background: #f2f2f2;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .left {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    position: relative;
+    padding-left: 0;
+  }
+
+  .main-row {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 10px;
+    gap: 20px;
+  }
+
+  .container {
+    display: grid;
+    grid-template-columns: repeat(3, 170px);
+    grid-template-rows: repeat(3, 170px);
+    gap: 3px;
+    position: relative;
+  }
+
+  .puzzle-piece {
+    width: 170px;
+    height: 170px;
+    background-size: 540px 540px; /* giữ nguyên như bản gốc */
+  }
+
+  .puzzle-piece.dragging { opacity: 0.7; border: 2px dashed #333; }
+  .puzzle-piece.drag-over { outline: 2px dashed orange; }
+
+  #popup { position: absolute; bottom: 20px; left: 20px; display: none; }
+  #popup img { width: 100px; }
+
+  .right {
+    width: 150px;
+    padding: 10px;
+    border-left: 1px solid #ccc;
+    background: #fff;
+  }
+  .right h3 { margin-top: 0; font-size: 18px; }
+  .right ul { list-style: none; padding: 0; }
+  .right li { margin: 5px 0; cursor: pointer; padding: 4px 6px; border-radius: 4px; }
+  .right li:hover { background: #eee; }
+
+  button { padding: 6px 12px; font-size: 14px; cursor: pointer; margin-top: 10px; }
+  audio { display: none; }
+
+  h2#title {
+    font-size: 40px;
+    margin: 0px 0 0 0px;
+    color: red;
+    text-align: left;
+    font-weight: bold;
+    letter-spacing: 2px;
+  }
+
+  #reference-image { margin-left: 20px; margin-right: 150px; padding-left: 20px; align-self: flex-start; }
+  #sample-image { width: 130px; border: 2px solid #ccc; display: none; }
+</style>
+</head>
+<body>
+<div class="left">
+  <h2 id="title">👧 Alice</h2>
+
+  <div class="main-row">
+    <div id="reference-image">
+      <img id="sample-image" src="" alt="Sample">
+      <button onclick="toggleSampleImage()">👁️ Show/Hide</button>
+    </div>
+
+    <div class="container" id="puzzle-container"></div>
+  </div>
+
+  <div id="popup"><img src="images/win.gif" alt="You Win!"></div>
+</div>
+
+<div class="right">
+  <h3>select image:</h3>
+  <ul id="animal-list">
+    <!-- danh sách sẽ được sinh bằng JS để tránh lặp code -->
+  </ul>
+  <button onclick="resetPuzzle()">🔁 Restart</button>
+  <button onclick="toggleMusic()">🔇 Toggle Music</button>
+</div>
+
+<audio id="bg-music" src="sounds/funny kids.mp3" autoplay loop></audio>
+<audio id="voice" src="sounds/Alice.mp3"></audio>
+<audio id="win-sound" src="sounds/win.mp3"></audio>
+
+<script>
+/* ====== Cấu hình tên & emoji (ảnh PNG, âm thanh MP3) ====== */
+const IMG_EXT = 'png'; // nếu ảnh bạn là .jpg thì đổi thành 'jpg'
+const ANIMALS = [
+  { name: 'Alice',   emoji: '👧' },
+  { name: 'Smith',   emoji: '🧑' },
+  { name: 'Mun mun', emoji: '🐱' },
+  { name: 'Mi mi',   emoji: '🐭' },
+  { name: 'Suzy',    emoji: '🦊' },
+  { name: 'Felix',   emoji: '🐼' },
+];
+
+const container = document.getElementById("puzzle-container");
+const title = document.getElementById("title");
+const popup = document.getElementById("popup");
+const bgMusic = document.getElementById("bg-music");
+const voice = document.getElementById("voice");
+const winSound = document.getElementById("win-sound");
+const listEl = document.getElementById("animal-list");
+
+let currentAnimal = ANIMALS[0].name; // 'Alice'
+let completed = false;
+let musicOn = true;
+
+/* ============ build danh sách bên phải (UI giữ nguyên) ============ */
+(function buildList(){
+  listEl.innerHTML = '';
+  ANIMALS.forEach(a=>{
+    const li = document.createElement('li');
+    li.textContent = `${a.emoji} ${a.name}`;
+    li.onclick = ()=> loadAnimal(a.name);
+    listEl.appendChild(li);
+  });
+})();
+
+function imageFile(baseName){ return `images/${baseName}.${IMG_EXT}`; }
+function soundFile(baseName){ return `sounds/${baseName}.mp3`; }
+
+function createPuzzle(imageBase) {
+  container.innerHTML = '';
+  const positions = [];
+  for (let y = 0; y < 3; y++) {
+    for (let x = 0; x < 3; x++) {
+      positions.push({ x: -x * 180, y: -y * 180 }); // giữ logic gốc
+    }
+  }
+  const shuffled = [...positions].sort(() => Math.random() - 0.5);
+
+  shuffled.forEach((pos, index) => {
+    const piece = document.createElement("div");
+    piece.className = "puzzle-piece";
+    piece.style.backgroundImage = `url(${imageFile(imageBase)})`;
+    piece.style.backgroundPosition = `${pos.x}px ${pos.y}px`;
+    piece.dataset.correct = `${positions[index].x},${positions[index].y}`;
+    piece.dataset.current = `${pos.x},${pos.y}`;
+    piece.setAttribute("draggable", true);
+    container.appendChild(piece);
+  });
+  enableDragAndDrop();
+}
+
+function enableDragAndDrop() {
+  const pieces = document.querySelectorAll(".puzzle-piece");
+  let dragged = null;
+
+  pieces.forEach(piece => {
+    // MOUSE DRAG
+    piece.addEventListener("dragstart", e => {
+      dragged = e.target;
+      playAnimalSound(currentAnimal);
+    });
+    piece.addEventListener("dragover", e => e.preventDefault());
+    piece.addEventListener("drop", e => {
+      if (dragged && dragged !== e.target) swapPieces(dragged, e.target);
+    });
+
+    // TOUCH DRAG
+    piece.addEventListener("touchstart", e => {
+      dragged = e.target;
+      dragged.classList.add("dragging");
+      playAnimalSound(currentAnimal);
+    });
+    piece.addEventListener("touchmove", e => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const el = document.elementFromPoint(touch.clientX, touch.clientY);
+      pieces.forEach(p => p.classList.remove("drag-over"));
+      if (el && el.classList.contains("puzzle-piece") && el !== dragged) {
+        el.classList.add("drag-over");
+      }
+    }, {passive:false});
+    piece.addEventListener("touchend", e => {
+      const touch = e.changedTouches[0];
+      const el = document.elementFromPoint(touch.clientX, touch.clientY);
+      if (dragged && el && el.classList.contains("puzzle-piece") && el !== dragged) {
+        swapPieces(dragged, el);
+      }
+      pieces.forEach(p => p.classList.remove("drag-over"));
+      if (dragged) dragged.classList.remove("dragging");
+      dragged = null;
+    });
+  });
+}
+
+function swapPieces(a,b){
+  const tempPos = a.style.backgroundPosition;
+  const tempData = a.dataset.current;
+  a.style.backgroundPosition = b.style.backgroundPosition;
+  a.dataset.current = b.dataset.current;
+  b.style.backgroundPosition = tempPos;
+  b.dataset.current = tempData;
+  checkWin();
+}
+
+function checkWin(){
+  const all = document.querySelectorAll(".puzzle-piece");
+  const isWin = [...all].every(p=>p.dataset.current===p.dataset.correct);
+  if(isWin && !completed){
+    completed = true;
+    popup.style.display='block';
+    winSound.play();
+  }
+}
+
+function resetPuzzle(){
+  completed=false;
+  popup.style.display='none';
+  createPuzzle(currentAnimal);
+}
+
+function loadAnimal(name){
+  currentAnimal = name;
+  const found = ANIMALS.find(a=>a.name===name);
+  title.innerHTML = `${found ? found.emoji : '🧩'} ${name}`;
+  voice.src = soundFile(name);
+  voice.play().catch(()=>{});
+  resetPuzzle();
+
+  const img=document.getElementById("sample-image");
+  img.src = imageFile(name);
+}
+
+function playAnimalSound(name){
+  const audio = new Audio(soundFile(name));
+  audio.play().catch(()=>{});
+}
+
+function toggleSampleImage(){
+  const img = document.getElementById("sample-image");
+  img.style.display=(img.style.display==="block")?"none":"block";
+}
+
+function toggleMusic(){
+  const btn = event.target;
+  musicOn=!musicOn;
+  if(musicOn){
+    bgMusic.play();
+    btn.textContent="🔊 Music Off";
+  }else{
+    bgMusic.pause();
+    btn.textContent="🔊 Music On";
+  }
+}
+
+/* Khởi động với 'Alice' như tiêu đề */
+window.addEventListener("load",()=>{
+  loadAnimal(currentAnimal);
+  voice.play().catch(()=>{});
+});
+document.addEventListener("click",()=>{
+  if(bgMusic.paused && musicOn) bgMusic.play();
+  if(voice.paused) voice.play();
+});
+</script>
+</body>
+</html>

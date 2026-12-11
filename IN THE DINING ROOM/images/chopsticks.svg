@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <!-- Chopstick Rest (Gối kê đũa) -->
+  <path id="rest-shadow" fill="white" stroke="#2c3e50" stroke-width="4" d="M160,370 Q250,390 340,370 Q250,380 160,370 Z" />
+  <path id="rest-base" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M170,335 C170,335 180,380 200,380 L300,380 C320,380 330,335 330,335 C300,350 200,350 170,335 Z" />
+  <ellipse id="rest-top" cx="250" cy="335" rx="80" ry="22" fill="white" stroke="#2c3e50" stroke-width="5" />
+
+  <!-- Left Chopstick (Đũa trái) -->
+  <polygon id="cs-left-cap" points="160,40 185,46 182,75 157,69" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" />
+  <polygon id="cs-left-band1" points="157,69 182,75 180,95 155,89" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" />
+  <polygon id="cs-left-band2" points="155,89 180,95 178,115 153,109" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" />
+  <polygon id="cs-left-upper" points="153,109 178,115 171,240 148,235" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" />
+  <polygon id="cs-left-lower" points="148,235 171,240 165,360 144,357" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" />
+  <polygon id="cs-left-tip" points="144,357 165,360 160,460 143,458" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" />
+
+  <!-- Right Chopstick (Đũa phải) -->
+  <polygon id="cs-right-cap" points="315,46 340,40 343,69 318,75" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" />
+  <polygon id="cs-right-band1" points="318,75 343,69 345,89 320,95" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" />
+  <polygon id="cs-right-band2" points="320,95 345,89 347,109 322,115" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" />
+  <polygon id="cs-right-upper" points="322,115 347,109 352,235 329,240" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" />
+  <polygon id="cs-right-lower" points="329,240 352,235 356,357 335,360" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" />
+  <polygon id="cs-right-tip" points="335,360 356,357 357,458 340,460" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" />
+</svg>

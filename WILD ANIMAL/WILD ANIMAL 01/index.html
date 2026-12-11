@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WILD ANIMAL 01</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+      background: #f4f6f8;
+      color: #1f2937;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      color: #dc2626;
+      letter-spacing: 0.4px;
+    }
+
+    #reset-btn {
+      padding: 6px 12px;
+      background: #d9534f;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    #reset-btn:hover { background: #c9302c; }
+
+    .icon-container {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .icon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      text-decoration: none;
+      color: #111827;
+      background: #ffffff;
+      border: 2.5px solid #16a34a;
+      border-radius: 12px;
+      padding: 8px 6px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon:hover {
+      transform: translateY(-2px);
+    }
+
+    .icon.visited {
+      border-color: #dc2626;
+      background: #fff8f8;
+    }
+
+    .icon img {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      border-radius: 8px;
+      margin-bottom: 5px;
+    }
+
+    .icon-name {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    @media (max-width: 900px) {
+      .icon-container {
+        grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>WILD ANIMAL 01</h1>
+    <button id="reset-btn" type="button">🔄 Reset trạng thái đã click</button>
+  </div>
+
+  <div class="icon-container">
+    <a class="icon" href="01-VOCABULARY.html" target="_blank" rel="noopener">
+      <img src="images/VOCABULARY.png" alt="01-VOCABULARY" />
+      <div class="icon-name">01-VOCABULARY</div>
+    </a>
+    <a class="icon" href="03-QUIZ GAME.html" target="_blank" rel="noopener">
+      <img src="images/QUIZ GAME.png" alt="03-QUIZ GAME" />
+      <div class="icon-name">03-QUIZ GAME</div>
+    </a>
+    <a class="icon" href="04-MATCHING GAME.html" target="_blank" rel="noopener">
+      <img src="images/matching 1.png" alt="04-MATCHING GAME" />
+      <div class="icon-name">04-MATCHING GAME</div>
+    </a>
+    <a class="icon" href="05-MEMORY GAME.html" target="_blank" rel="noopener">
+      <img src="images/brainstorm.png" alt="05-MEMORY GAME" />
+      <div class="icon-name">05-MEMORY GAME</div>
+    </a>
+    <a class="icon" href="06-SPIN WHEEL 1.html" target="_blank" rel="noopener">
+      <img src="images/SPIN WHEEL.png" alt="06-SPIN WHEEL 1" />
+      <div class="icon-name">06-SPIN WHEEL 1</div>
+    </a>
+    <a class="icon" href="06-SPIN WHEEL 2.html" target="_blank" rel="noopener">
+      <img src="images/SPIN WHEEL.png" alt="06-SPIN WHEEL 2" />
+      <div class="icon-name">06-SPIN WHEEL 2</div>
+    </a>
+    <a class="icon" href="08-TYPE IT RIGHT.html" target="_blank" rel="noopener">
+      <img src="images/KEYBOARD.png" alt="08-TYPE IT RIGHT" />
+      <div class="icon-name">08-TYPE IT RIGHT</div>
+    </a>
+    <a class="icon" href="08-TYPE IT RIGHT L2.html" target="_blank" rel="noopener">
+      <img src="images/KEYBOARD.png" alt="08-TYPE IT RIGHT L2" />
+      <div class="icon-name">08-TYPE IT RIGHT L2</div>
+    </a>
+    <a class="icon" href="10-HIDDEN PICTURE.html" target="_blank" rel="noopener">
+      <img src="images/hidden.png" alt="10-HIDDEN PICTURE" />
+      <div class="icon-name">10-HIDDEN PICTURE</div>
+    </a>
+    <a class="icon" href="11-DRAG & DROP.html" target="_blank" rel="noopener">
+      <img src="images/dragimage2.png" alt="11-DRAG & DROP" />
+      <div class="icon-name">11-DRAG &amp; DROP</div>
+    </a>
+    <a class="icon" href="11-DRAG AND DROP GAME.html" target="_blank" rel="noopener">
+      <img src="images/dragimage.png" alt="11-DRAG AND DROP GAME" />
+      <div class="icon-name">11-DRAG AND DROP GAME</div>
+    </a>
+    <a class="icon" href="11-DRAG & DROP LETTERS.html" target="_blank" rel="noopener">
+      <img src="images/move.png" alt="11-DRAG & DROP LETTERS" />
+      <div class="icon-name">11-DRAG &amp; DROP LETTERS</div>
+    </a>
+    <a class="icon" href="12-REVIEW WORDS.html" target="_blank" rel="noopener">
+      <img src="images/review.png" alt="12-REVIEW WORDS" />
+      <div class="icon-name">12-REVIEW WORDS</div>
+    </a>
+    <a class="icon" href="13-DRAG & DROP SENTENCE.html" target="_blank" rel="noopener">
+      <img src="images/Jumbled Sentences.png" alt="13-DRAG & DROP SENTENCE" />
+      <div class="icon-name">13-DRAG &amp; DROP SENTENCE</div>
+    </a>
+    <a class="icon" href="14-COLOR  LEARN WORDS.html" target="_blank" rel="noopener">
+      <img src="images/paniter.png" alt="14-COLOR LEARN WORDS" />
+      <div class="icon-name">14-COLOR LEARN WORDS</div>
+    </a>
+    <a class="icon" href="14-FLASHCARD MEMORY PAIR.html" target="_blank" rel="noopener">
+      <img src="images/FLASHCARD PAIR.png" alt="14-FLASHCARD MEMORY PAIR" />
+      <div class="icon-name">14-FLASHCARD MEMORY PAIR</div>
+    </a>
+    <a class="icon" href="15-MISSING IMAGE.html" target="_blank" rel="noopener">
+      <img src="images/missing.png" alt="15-MISSING IMAGE" />
+      <div class="icon-name">15-MISSING IMAGE</div>
+    </a>
+    <a class="icon" href="15-MISSING PICTURE.html" target="_blank" rel="noopener">
+      <img src="images/missing2.png" alt="15-MISSING PICTURE" />
+      <div class="icon-name">15-MISSING PICTURE</div>
+    </a>
+    <a class="icon" href="15-MISSING LETTER.html" target="_blank" rel="noopener">
+      <img src="images/MISSING LETTER.png" alt="15-MISSING LETTER" />
+      <div class="icon-name">15-MISSING LETTER</div>
+    </a>
+    <a class="icon" href="15-MISSING LETTER L1.html" target="_blank" rel="noopener">
+      <img src="images/MISSING LETTER.png" alt="15-MISSING LETTER L1" />
+      <div class="icon-name">15-MISSING LETTER L1</div>
+    </a>
+    <a class="icon" href="24-PRONUNCIATION CHALLENGE.html" target="_blank" rel="noopener">
+      <img src="images/mic on.gif" alt="24-PRONUNCIATION CHALLENGE" />
+      <div class="icon-name">24-PRONUNCIATION CHALLENGE</div>
+    </a>
+    <a class="icon" href="29-JIGSAW PUZZLE.html" target="_blank" rel="noopener">
+      <img src="images/JIGSAW PUZZLE.png" alt="29-JIGSAW PUZZLE" />
+      <div class="icon-name">29-JIGSAW PUZZLE</div>
+    </a>
+    <a class="icon" href="30-CHATBOT BOY.html" target="_blank" rel="noopener">
+      <img src="images/CHATBOT.png" alt="30-CHATBOT BOY" />
+      <div class="icon-name">30-CHATBOT BOY</div>
+    </a>
+    <a class="icon" href="30-CHATBOT GIRL.html" target="_blank" rel="noopener">
+      <img src="images/girl.gif" alt="30-CHATBOT GIRL" />
+      <div class="icon-name">30-CHATBOT GIRL</div>
+    </a>
+    <a class="icon" href="SAFARI TREASURE HUNT.html" target="_blank" rel="noopener">
+      <img src="images/SAFARI_TREASURE_HUNT.png" alt="SAFARI TREASURE HUNT" />
+      <div class="icon-name">SAFARI TREASURE HUNT</div>
+    </a>
+    <a class="icon" href="FIND 5 TIGERS.html" target="_blank" rel="noopener">
+      <img src="images/tiger.png" alt="FIND 5 TIGERS!" />
+      <div class="icon-name">FIND 5 TIGERS!</div>
+    </a>
+    <a class="icon" href="FIND 5 LIONS.html" target="_blank" rel="noopener">
+      <img src="images/lion.png" alt="FIND 5 LIONS!" />
+      <div class="icon-name">FIND 5 LIONS!</div>
+    </a>
+    <a class="icon" href="FIND 5 BEARS.html" target="_blank" rel="noopener">
+      <img src="images/bear.png" alt="FIND 5 BEARS!" />
+      <div class="icon-name">FIND 5 BEARS!</div>
+    </a>
+    <a class="icon" href="FIND 5 ELEPHANTS.html" target="_blank" rel="noopener">
+      <img src="images/elephant.png" alt="FIND 5 ELEPHANTS!" />
+      <div class="icon-name">FIND 5 ELEPHANTS!</div>
+    </a>
+    <a class="icon" href="FIND 5 SNAKES.html" target="_blank" rel="noopener">
+      <img src="images/snake.png" alt="FIND 5 SNAKES!" />
+      <div class="icon-name">FIND 5 SNAKES!</div>
+    </a>
+    <a class="icon" href="WILD-ANIMAL 1 SONG.html" target="_blank" rel="noopener">
+      <img src="images/SONGS.png" alt="WILD-ANIMAL 1 SONG" />
+      <div class="icon-name">WILD-ANIMAL 1 SONG</div>
+    </a>
+  </div>
+
+  <script>
+    const icons = document.querySelectorAll('.icon');
+    const visitedPages = JSON.parse(localStorage.getItem('visitedPages') || '[]');
+
+    icons.forEach((icon) => {
+      const href = icon.getAttribute('href');
+      if (visitedPages.includes(href)) {
+        icon.classList.add('visited');
+      }
+      icon.addEventListener('click', () => {
+        if (!visitedPages.includes(href)) {
+          visitedPages.push(href);
+          localStorage.setItem('visitedPages', JSON.stringify(visitedPages));
+        }
+        icon.classList.add('visited');
+      });
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      localStorage.removeItem('visitedPages');
+      visitedPages.length = 0;
+      icons.forEach((icon) => icon.classList.remove('visited'));
+    });
+  </script>
+
+  <style id="back-to-main-home-style">
+    #back-to-main-home-btn {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 999999;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5253);
+      color: #ffffff !important;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none !important;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    #back-to-main-home-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+      filter: brightness(1.06);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    #back-to-main-home-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+  </style>
+  <a id="back-to-main-home-btn" href="../../HOME.html" title="Về trang chủ tổng (HOME)">🏠 HOME</a>
+</body>
+</html>

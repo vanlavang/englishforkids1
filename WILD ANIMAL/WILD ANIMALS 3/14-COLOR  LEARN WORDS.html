@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Color Game - Wild Animals</title>
+ <style>
+    @font-face {
+      font-family: 'Impact';
+      src: url('fonts/utm avo.ttf') format('truetype');
+      font-weight: bold;
+    }
+    body { font-family: 'Impact', sans-serif; margin: 0; display: flex; height: 100vh; }
+    .left, .right { width: 20%; padding: 10px; box-sizing: border-box; }
+    .center { flex-grow: 1; padding: 10px; position: relative; display: flex; align-items: flex-end; justify-content: center; }
+    canvas { background: #edf7f7; border: 2px solid #ccc; display: block; width: 100%; height: 100%; }
+    .color-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .color-cell { width: 80px; height: 80px; cursor: pointer; border-radius: 50%; }
+    .color-cell[style*="background-color: white"] { border: 1px solid #ccc; }
+    .audio-select { width: 100%; margin-bottom: 100px; }
+    .image-select, .controls { text-align: center; margin-top: 50px; }
+    .image-select img { width: 80px; cursor: pointer; margin-bottom: 30px; margin-top: 30px}
+    .button { margin: 5px; padding: 10px 20px; background: #4a6edb; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    #timer { color: red; font-size: 18px; text-align: center; margin-bottom: 10px; }
+    #winPopup { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 99; }
+    #winPopup img { width: 200px; }
+    #colorName { text-align: center; margin-top: 10px; font-weight: bold; font-size: 20px; font-family: 'utm avo'; }
+
+  
+    .fil0 { fill: white; stroke: black; stroke-width: 12px; cursor: pointer; }
+    .str0 { stroke: black; stroke-width: 12px; cursor: pointer; }
+
+  </style>
+</head>
+<body>
+<div class="left">
+  <div id="timer">⏰Time: 00:00:00</div>
+  <select id="bgMusic" class="audio-select">
+    <option value="">-- Tắt nhạc --</option>
+    <option value="sounds/funny-kids.mp3">Funny Kids</option>
+  </select>
+  <div class="color-grid" id="colorPalette"></div>
+  <div id="colorName"></div>
+  <!-- Thanh điều hướng SVG nằm ngang -->
+  <div id="svgNav" style="text-align: center; margin-top: 10px;">
+    <div style="display: flex; justify-content: center; gap: 5px; flex-wrap: wrap;">
+      <button onclick="moveSVG(0, -10)">⬆️</button>
+      <button onclick="moveSVG(-10, 0)">⬅️</button>
+      <button onclick="moveSVG(10, 0)">➡️</button>
+      <button onclick="moveSVG(0, 10)">⬇️</button>
+      <button onclick="resetSVG()">🔄 Reset</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="center">
+ <div id="svgContainer" style="position:absolute; top:0; left:0; right:0; bottom:0; pointer-events: none; z-index: 5;"></div>
+<canvas id="drawingCanvas"></canvas>
+
+
+  <div id="winPopup"><img src="images/win.gif" alt="Win!"></div>
+
+</div>
+
+<div class="right">
+  <div class="image-select">
+    <select id="imageSelector">
+      <option value="hippo">🦛 Hippo</option>
+      <option value="panda">🐼 Panda</option>
+      <option value="crocodile">🐊 Crocodile</option>
+      <option value="zebra">🦓 Zebra</option>
+      <option value="giraffe">🦒 Giraffe</option>
+      <option value="monkey">🐵 Monkey</option>
+    </select>
+    <br>
+<img id="sampleImage" src="images/hippo.png" alt="Sample" style="width: 200px; height: auto;">
+  </div>
+
+  <div class="controls">
+    <button class="button" id="replayBtn">REPLAY</button>
+    <button class="button" id="finishBtn">FINISH</button>
+  </div>
+
+  
+<!-- 👇 Thêm thanh điều chỉnh spacing -->
+<div style="text-align: center; margin-top: 5px;">
+  <label for="letterSpacing">🔠 Letter Spacing:</label><br>
+  <input type="range" id="letterSpacing" min="0.1" max="2" step="0.1" value="1">
+</div>
+
+<!-- 👇 Thêm thanh điều chỉnh Zoom -->
+<div style="text-align: center; margin-top: 10px;">
+  <label for="zoomSlider">🔍 Zoom:</label><br>
+  <input type="range" id="zoomSlider" min="0.5" max="2" step="0.1" value="1">
+</div>
+</div>
+<script>
+const colors = ["black", "brown", "orange", "purple", "white", "yellow", "blue", "green", "grey", "pink", "red", "violet"];
+const colorPalette = document.getElementById('colorPalette');
+const colorName = document.getElementById('colorName');
+const canvas = document.getElementById('drawingCanvas');
+const ctx = canvas.getContext('2d');
+const sampleImage = document.getElementById('sampleImage');
+const imageSelector = document.getElementById('imageSelector');
+const bgMusic = document.getElementById('bgMusic');
+const finishBtn = document.getElementById('finishBtn');
+const replayBtn = document.getElementById('replayBtn');
+const timerEl = document.getElementById('timer');
+const winPopup = document.getElementById('winPopup');
+const spacingSlider = document.getElementById('letterSpacing');
+
+let startTime, timerInterval;
+let selectedColor = 'black';
+let currentWord = 'hippo';
+let audio = new Audio();
+let music = new Audio();
+let paintedLetters = {};
+let spacingFactor = 1;
+let svgImage = new Image();
+let svgDrawn = false;
+
+canvas.width = window.innerWidth * 0.6;
+canvas.height = window.innerHeight * 0.9;
+
+spacingSlider.addEventListener('input', () => {
+  spacingFactor = parseFloat(spacingSlider.value);
+  drawWord(currentWord);
+  svgDrawn = false;
+  loadAndDrawSVG(imageSelector.value);
+loadAndDisplaySVG(imageSelector.value);
+
+});
+
+function drawWord(word) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const isdog = word === 'dog';
+  const fontSize = isdog ? Math.floor(canvas.height * 0.25) : Math.floor(canvas.height * 0.3);
+ctx.font = `bold ${150 * zoomFactor}px utm avo`; <!-- chữ trong canvas -->
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+
+  const letters = word.split('');
+  const spacing = (canvas.width / (letters.length + 1)) * spacingFactor;
+
+  letters.forEach((char, i) => {
+    const cx = spacing * (i + 1);
+    const cy = canvas.height - 30;
+    ctx.lineWidth = 0.5;
+    ctx.strokeStyle = 'black';
+    ctx.strokeText(char, cx, cy);
+    if (paintedLetters[i]) {
+      ctx.fillStyle = paintedLetters[i];
+      ctx.fillText(char, cx, cy);
+    }
+  });
+
+  // Vẽ SVG phía trên chữ nếu có
+  if (svgDrawn) {
+    const svgW = canvas.width * 0.4;
+    const svgH = canvas.height * 0.4;
+    const svgX = (canvas.width - svgW) / 2;
+    const svgY = (canvas.height - svgH) / 2 - 100;
+    ctx.drawImage(svgImage, svgX, svgY, svgW, svgH);
+  }
+}
+
+function startTimer() {
+  if (timerInterval) return;
+  startTime = Date.now();
+  timerInterval = setInterval(() => {
+    const elapsed = Date.now() - startTime;
+    const sec = Math.floor(elapsed / 1000);
+    const min = Math.floor(sec / 60);
+    const hrs = Math.floor(min / 60);
+    timerEl.innerText = `⏰Time: ${String(hrs).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  }, 1000);
+}
+
+function playSound(file) {
+  audio.src = file;
+  audio.play();
+}
+
+
+function updateCursor(color) {
+  // Tạo icon cọ sơn SVG với màu tương ứng
+  const brushColor = color === 'white' ? '#f0f0f0' : color;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+    <path d="M4,28 l12,-12 a4,4 0 0,0 -6,-6 l-12,12 a4,4 0 0,0 6,6 z" fill="#e0b888" stroke="#000" stroke-width="1.5"/>
+    <path d="M16,16 a4,4 0 0,0 -6,-6 c8,-12 20,-8 20,-8 c0,0 -4,12 -14,14 z" fill="${brushColor}" stroke="#000" stroke-width="1.5"/>
+    <polygon points="4,28 10,22 2,32" fill="#444" stroke="#000" stroke-width="1"/>
+  </svg>`;
+  const encoded = encodeURIComponent(svg);
+  window.currentCursorStyle = `url("data:image/svg+xml;utf8,${encoded}") 2 32, auto`;
+  
+  // Áp dụng cho các container
+  document.getElementById('svgContainer').style.cursor = window.currentCursorStyle;
+  
+  // Áp dụng cho các phần tử bên trong SVG nếu đã được vẽ
+  const svgEl = document.querySelector("#svgContainer svg");
+  if (svgEl) {
+    svgEl.querySelectorAll("path, circle, ellipse, polygon, rect").forEach(el => {
+      // Chỉ đổi con trỏ cho các hình tô được
+      if (el.getAttribute("fill") !== "none" || el.id.includes("tail")) {
+        el.style.cursor = window.currentCursorStyle;
+      }
+    });
+  }
+}
+
+function setupColors() {
+  colors.forEach(color => {
+    const div = document.createElement('div');
+    div.className = 'color-cell';
+    div.style.backgroundColor = color;
+    if (color === 'white') div.style.border = '1px solid #ccc';
+    div.addEventListener('click', () => {
+      selectedColor = color;
+      colorName.innerText = color;
+      playSound(`sounds/${color}.mp3`);
+      document.querySelectorAll('.color-cell').forEach(cell => cell.classList.remove('selected'));
+      div.classList.add('selected');
+      updateCursor(color);
+    });
+    colorPalette.appendChild(div);
+  });
+
+  // Vẽ SVG phía trên chữ nếu có
+  if (svgDrawn) {
+    const svgW = canvas.width * 0.4;
+    const svgH = canvas.height * 0.4;
+    const svgX = (canvas.width - svgW) / 2;
+    const svgY = (canvas.height - svgH) / 2 - 100;
+    ctx.drawImage(svgImage, svgX, svgY, svgW, svgH);
+  }
+}
+
+canvas.addEventListener('click', e => {
+  const letters = currentWord.split('');
+  const spacing = (canvas.width / (letters.length + 1)) * spacingFactor;
+  const x = e.offsetX;
+  const index = letters.findIndex((_, i) => {
+    const cx = spacing * (i + 1);
+    return Math.abs(x - cx) < spacing / 2;
+  });
+  if (index !== -1) {
+    paintedLetters[index] = selectedColor;
+    drawWord(currentWord);
+  svgDrawn = false;
+  loadAndDrawSVG(imageSelector.value);
+    const letter = letters[index].toLowerCase();
+    if (/[a-z]/.test(letter)) playSound(`sounds/${letter}.mp3`);
+    if (Object.keys(paintedLetters).length === letters.filter(l => l !== ' ').length) {
+      setTimeout(() => playSound(`sounds/${currentWord.replace(/ /g, '-')}.mp3`), 500);
+    }
+  }
+  startTimer();
+});
+
+
+sampleImage.onerror = function() {
+  if (this.src.endsWith('1.png')) {
+    this.src = this.src.replace('1.png', '.png');
+  }
+};
+
+sampleImage.addEventListener('click', () => {
+  playSound(`sounds/${imageSelector.value}.mp3`);
+});
+
+imageSelector.addEventListener('change', () => {
+  currentWord = imageSelector.value.replace('-', ' ');
+  sampleImage.src = `images/${imageSelector.value}.png`;
+  paintedLetters = {};
+  drawWord(currentWord);
+  svgDrawn = false;
+  loadAndDrawSVG(imageSelector.value);
+loadAndDisplaySVG(imageSelector.value);
+  playSound(`sounds/${imageSelector.value}.mp3`);
+});
+
+bgMusic.addEventListener('change', () => {
+  music.pause();
+  if (bgMusic.value) {
+    music.src = bgMusic.value;
+    music.loop = true;
+    music.play();
+  }
+});
+
+finishBtn.addEventListener('click', () => {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  playSound('sounds/win.mp3');
+  winPopup.style.display = 'block';
+  setTimeout(() => { winPopup.style.display = 'none'; }, 3000);
+});
+
+replayBtn.addEventListener('click', () => {
+  paintedLetters = {};
+  drawWord(currentWord);
+  loadAndDisplaySVG(imageSelector.value);
+});
+
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth * 0.6;
+  canvas.height = window.innerHeight * 0.9;
+  drawWord(currentWord);
+  svgDrawn = false;
+  loadAndDrawSVG(imageSelector.value);
+});
+
+// Xử lý zoom hình ảnh SVG (không zoom chữ)
+const zoomSlider = document.getElementById('zoomSlider');
+let zoomFactor = 1;
+
+zoomSlider.addEventListener('input', () => {
+  zoomFactor = parseFloat(zoomSlider.value);
+  const svgEl = document.querySelector("#svgContainer svg");
+  const zoomableWords = ["hippo", "panda", "crocodile", "zebra", "giraffe", "monkey"]; // thêm từ tại đây
+  if (svgEl && zoomableWords.includes(currentWord)) {
+    svgEl.style.transform = `scale(${zoomFactor})`;
+    svgEl.style.transformOrigin = "center center";
+  }
+});
+
+setupColors();
+updateCursor(selectedColor);
+
+function loadAndDrawSVG(word) {
+  const svgFile = `${word}.svg`;
+
+  fetch(`images/${svgFile}`)
+    .then(response => response.text())
+    .then(svgText => {
+      const blob = new Blob([svgText], { type: "image/svg+xml" });
+      const url = URL.createObjectURL(blob);
+      svgImage.onload = () => {
+        svgDrawn = true;
+        drawWord(currentWord);
+  svgDrawn = false;
+  loadAndDrawSVG(imageSelector.value);
+        URL.revokeObjectURL(url);
+      };
+      svgImage.src = url;
+    });
+
+  // Vẽ SVG phía trên chữ nếu có
+  if (svgDrawn) {
+    const svgW = canvas.width * 0.4;
+    const svgH = canvas.height * 0.4;
+    const svgX = (canvas.width - svgW) / 2;
+    const svgY = (canvas.height - svgH) / 2 - 100;
+    ctx.drawImage(svgImage, svgX, svgY, svgW, svgH);
+  }
+}
+
+drawWord(currentWord);
+  svgDrawn = false;
+  loadAndDrawSVG(imageSelector.value);
+</script>
+<script>
+    const SVGS = {
+    'hippo': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <!-- Hippo -->
+  <!-- Ears -->
+  <path id="h_ear_l" d="M 170 140 C 140 100, 120 140, 155 170 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <path id="h_ear_l_in" d="M 163 142 C 145 120, 135 142, 153 162 Z" fill="white" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+  <path id="h_ear_r" d="M 330 140 C 360 100, 380 140, 345 170 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <path id="h_ear_r_in" d="M 337 142 C 355 120, 365 142, 347 162 Z" fill="white" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Body -->
+  <ellipse id="h_body" cx="250" cy="340" rx="145" ry="115" fill="white" stroke="#222" stroke-width="4"/>
+  <ellipse id="h_belly" cx="250" cy="355" rx="100" ry="80" fill="white" stroke="#222" stroke-width="3"/>
+  <path id="h_tail" d="M 385 340 C 420 330, 435 370, 420 385 C 405 380, 395 365, 385 355 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Back feet -->
+  <ellipse id="h_foot_bl" cx="135" cy="405" rx="35" ry="25" fill="white" stroke="#222" stroke-width="4"/>
+  <ellipse id="h_foot_br" cx="365" cy="405" rx="35" ry="25" fill="white" stroke="#222" stroke-width="4"/>
+  <!-- Front legs -->
+  <path id="h_leg_fl" d="M 180 340 L 175 435 C 175 448, 225 448, 225 435 L 220 340 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse id="h_toe_fl1" cx="187" cy="442" rx="7" ry="5" fill="white" stroke="#222" stroke-width="2"/>
+  <ellipse id="h_toe_fl2" cx="200" cy="443" rx="7" ry="5" fill="white" stroke="#222" stroke-width="2"/>
+  <ellipse id="h_toe_fl3" cx="213" cy="442" rx="7" ry="5" fill="white" stroke="#222" stroke-width="2"/>
+  <path id="h_leg_fr" d="M 280 340 L 275 435 C 275 448, 325 448, 325 435 L 320 340 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse id="h_toe_fr1" cx="287" cy="442" rx="7" ry="5" fill="white" stroke="#222" stroke-width="2"/>
+  <ellipse id="h_toe_fr2" cx="300" cy="443" rx="7" ry="5" fill="white" stroke="#222" stroke-width="2"/>
+  <ellipse id="h_toe_fr3" cx="313" cy="442" rx="7" ry="5" fill="white" stroke="#222" stroke-width="2"/>
+  <!-- Head -->
+  <ellipse id="h_head" cx="250" cy="190" rx="95" ry="75" fill="white" stroke="#222" stroke-width="4"/>
+  <!-- Eyes -->
+  <circle id="h_eye_l" cx="215" cy="175" r="16" fill="white" stroke="#222" stroke-width="3"/>
+  <circle id="h_pupil_l" cx="215" cy="175" r="8" fill="#222" stroke="#222" stroke-width="1"/>
+  <circle cx="212" cy="172" r="3" fill="white" stroke="none"/>
+  <circle id="h_eye_r" cx="285" cy="175" r="16" fill="white" stroke="#222" stroke-width="3"/>
+  <circle id="h_pupil_r" cx="285" cy="175" r="8" fill="#222" stroke="#222" stroke-width="1"/>
+  <circle cx="282" cy="172" r="3" fill="white" stroke="none"/>
+  <path d="M 200 155 Q 215 145 230 155" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 270 155 Q 285 145 300 155" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+  <!-- Snout / Muzzle -->
+  <path id="h_snout" d="M 155 240 C 155 200, 200 195, 250 195 C 300 195, 345 200, 345 240 C 345 288, 310 298, 250 298 C 190 298, 155 288, 155 240 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Nostrils -->
+  <ellipse id="h_nos_l" cx="210" cy="235" rx="15" ry="11" fill="white" stroke="#222" stroke-width="3"/>
+  <ellipse id="h_nos_r" cx="290" cy="235" rx="15" ry="11" fill="white" stroke="#222" stroke-width="3"/>
+  <!-- Teeth -->
+  <path id="h_tooth_l" d="M 205 295 L 205 312 C 205 318, 218 318, 218 312 L 218 295 Z" fill="white" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+  <path id="h_tooth_r" d="M 282 295 L 282 312 C 282 318, 295 318, 295 312 L 295 295 Z" fill="white" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Smile -->
+  <path d="M 225 275 Q 250 288 275 275" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+  <!-- Cheeks -->
+  <ellipse id="h_chk_l" cx="178" cy="230" rx="12" ry="8" fill="white" stroke="#222" stroke-width="2"/>
+  <ellipse id="h_chk_r" cx="322" cy="230" rx="12" ry="8" fill="white" stroke="#222" stroke-width="2"/>
+</svg>`,
+    'panda': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <!-- Panda -->
+  <!-- Ears -->
+  <circle id="p_ear_l" cx="160" cy="125" r="40" fill="white" stroke="#222" stroke-width="4"/>
+  <circle id="p_ear_r" cx="340" cy="125" r="40" fill="white" stroke="#222" stroke-width="4"/>
+  <!-- Body -->
+  <ellipse id="p_body" cx="250" cy="335" rx="125" ry="110" fill="white" stroke="#222" stroke-width="4"/>
+  <!-- Back/Chest vest band -->
+  <path id="p_chest" d="M 135 255 C 180 275, 320 275, 365 255 C 380 290, 380 325, 365 345 C 320 315, 180 315, 135 345 C 120 325, 120 290, 135 255 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Belly -->
+  <ellipse id="p_belly" cx="250" cy="365" rx="85" ry="65" fill="white" stroke="#222" stroke-width="3"/>
+  <!-- Hind legs -->
+  <ellipse id="p_leg_l" cx="160" cy="395" rx="45" ry="50" fill="white" stroke="#222" stroke-width="4"/>
+  <ellipse id="p_pad_l" cx="160" cy="410" rx="24" ry="18" fill="white" stroke="#222" stroke-width="3"/>
+  <circle id="p_toe_l1" cx="145" cy="385" r="6" fill="white" stroke="#222" stroke-width="2"/>
+  <circle id="p_toe_l2" cx="160" cy="380" r="6" fill="white" stroke="#222" stroke-width="2"/>
+  <circle id="p_toe_l3" cx="175" cy="385" r="6" fill="white" stroke="#222" stroke-width="2"/>
+  <ellipse id="p_leg_r" cx="340" cy="395" rx="45" ry="50" fill="white" stroke="#222" stroke-width="4"/>
+  <ellipse id="p_pad_r" cx="340" cy="410" rx="24" ry="18" fill="white" stroke="#222" stroke-width="3"/>
+  <circle id="p_toe_r1" cx="325" cy="385" r="6" fill="white" stroke="#222" stroke-width="2"/>
+  <circle id="p_toe_r2" cx="340" cy="380" r="6" fill="white" stroke="#222" stroke-width="2"/>
+  <circle id="p_toe_r3" cx="355" cy="385" r="6" fill="white" stroke="#222" stroke-width="2"/>
+  <!-- Arms -->
+  <ellipse id="p_arm_l" cx="135" cy="285" rx="35" ry="55" transform="rotate(20 135 285)" fill="white" stroke="#222" stroke-width="4"/>
+  <circle id="p_paw_l" cx="125" cy="318" r="15" fill="white" stroke="#222" stroke-width="2"/>
+  <ellipse id="p_arm_r" cx="365" cy="285" rx="35" ry="55" transform="rotate(-20 365 285)" fill="white" stroke="#222" stroke-width="4"/>
+  <circle id="p_paw_r" cx="375" cy="318" r="15" fill="white" stroke="#222" stroke-width="2"/>
+  <!-- Bamboo shoot -->
+  <rect id="p_bamboo1" x="390" y="195" width="14" height="60" rx="3" fill="white" stroke="#222" stroke-width="3"/>
+  <rect id="p_bamboo2" x="390" y="260" width="14" height="60" rx="3" fill="white" stroke="#222" stroke-width="3"/>
+  <path id="p_leaf1" d="M 400 205 C 425 185, 450 195, 455 200 C 445 210, 420 215, 400 210 Z" fill="white" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+  <path id="p_leaf2" d="M 390 245 C 365 230, 345 240, 340 245 C 350 255, 370 255, 390 250 Z" fill="white" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Head -->
+  <ellipse id="p_head" cx="250" cy="185" rx="110" ry="92" fill="white" stroke="#222" stroke-width="4"/>
+  <!-- Eye patches -->
+  <ellipse id="p_patch_l" cx="202" cy="175" rx="26" ry="32" transform="rotate(-15 202 175)" fill="white" stroke="#222" stroke-width="3"/>
+  <ellipse id="p_patch_r" cx="298" cy="175" rx="26" ry="32" transform="rotate(15 298 175)" fill="white" stroke="#222" stroke-width="3"/>
+  <!-- Eyes -->
+  <circle id="p_eye_l" cx="206" cy="175" r="12" fill="white" stroke="#222" stroke-width="2"/>
+  <circle id="p_pupil_l" cx="208" cy="175" r="6" fill="#222" stroke="#222"/>
+  <circle cx="206" cy="173" r="2" fill="white" stroke="none"/>
+  <circle id="p_eye_r" cx="294" cy="175" r="12" fill="white" stroke="#222" stroke-width="2"/>
+  <circle id="p_pupil_r" cx="292" cy="175" r="6" fill="#222" stroke="#222"/>
+  <circle cx="290" cy="173" r="2" fill="white" stroke="none"/>
+  <!-- Muzzle -->
+  <ellipse id="p_muzzle" cx="250" cy="215" rx="38" ry="26" fill="white" stroke="#222" stroke-width="3"/>
+  <!-- Nose -->
+  <path id="p_nose" d="M 240 205 Q 250 200 260 205 Q 250 218 240 205 Z" fill="white" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Mouth -->
+  <path d="M 240 222 Q 250 230 260 222" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+  <!-- Cheeks -->
+  <ellipse id="p_chk_l" cx="165" cy="205" rx="12" ry="7" fill="white" stroke="#222" stroke-width="2"/>
+  <ellipse id="p_chk_r" cx="335" cy="205" rx="12" ry="7" fill="white" stroke="#222" stroke-width="2"/>
+</svg>`,
+    'crocodile': `<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="100%" height="100%" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd"
+viewBox="0 0 3508 2480.4"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ xmlns:xodm="http://www.corel.com/coreldraw/odm/2003">
+ 
+ <g id="Layer_x0020_1">
+  
+  <path fill="white" stroke="#222" stroke-width="15" stroke-linejoin="round" d="M2168.7 866.54c79.96,4.34 135.88,-18.75 223.56,-1.73 257.11,49.93 253.02,337.2 57.71,358.99 -136.87,15.27 -223.33,-93.23 -379.41,-87.75 -144.33,5.06 -223.02,67.8 -409.77,55.52 7.52,119.02 -49.23,185.83 -121.71,230.16 51.04,40.9 165.48,71.47 171.73,82.37 3.51,20.7 -2.55,31.56 0.9,52.54 5.73,34.84 37.72,56.73 -1.3,114.94 -41.89,62.49 -71.81,28.11 -151.09,44.76l-12.25 30.73c76.12,3.71 25.2,28.98 61.09,30.75 110.15,5.4 94.39,-20.34 107.29,-42.84 17.97,-31.35 64.21,2.19 90.66,-59.23 14.55,-33.79 25.37,-84.62 24.37,-127.35 -2.03,-86.85 -49.04,-64.03 -31.61,-108.98 58.15,-18.03 57.18,61.79 75.97,93.33 58.76,8.9 141.96,9.82 202.15,5.44 10.92,-53.96 15.94,-73.97 44.07,-110.18 13.03,-16.78 62.89,-68.28 92.68,-56.15 27.44,22.76 -8.44,37.44 -25.11,48.82 -50.35,34.36 -100.76,117.25 -37.43,184.75 15.2,16.2 31.8,30.04 52.76,43.17 18.72,11.72 96.42,34.26 64.85,64.49 -18.06,17.29 -49.51,-6.66 -116.85,12.28l-11.01 30.52c55.99,1.26 47.35,32.55 49.13,27.54 0.21,-0.62 0.84,1.95 1.44,2.82 56.11,-0.39 98.67,5.6 110.85,-26.93 15.45,-41.27 48,-30.18 55.63,-77.98 16.3,-102.01 -123.39,-140.45 -78.98,-174.83 25.08,-13.01 52.65,26.58 65.84,36.07 51.83,-20.21 35.78,-44.15 54.82,-60.97 4.57,-4.04 71.21,-20.38 86.2,-26.19 82.15,-31.83 118.14,-63.92 170.77,-112.53 11.87,-10.96 16.17,-19.52 26.51,-31.98 52.72,-63.53 103.58,-149.15 92.82,-238.12 -8.42,-69.67 -30.19,-117.43 -63.28,-166.18 -95.3,-140.36 -321.79,-71.1 -496.26,-49.63 -15.92,1.96 -35.26,1.74 -47.74,9.56z"/>
+  <path fill="white" stroke="#222" stroke-width="15" stroke-linejoin="round" d="M913.9 1162.52c-27.85,8.29 -29.36,-1.44 -34.32,-6.2 -65.78,-63.2 57.95,-63.42 34.32,6.2zm444.87 -68.08c-52.9,13.4 -33.67,-45.45 -13.73,-63.24 24.89,-22.2 69.3,-18.35 88.1,4.87 32.02,39.53 2.05,81.76 -20.55,54.01 -12.41,-15.23 -3.77,-35.7 -28.71,-32.67 -19.39,2.35 -17.48,22.63 -25.11,37.03zm-152.94 22.4c54.5,37.76 19.1,86.9 -10.96,49.1 -27.9,-35.09 -78.42,-42.88 -106.01,-25.74 6.24,20.25 14.93,27.25 7.54,50.97 -41.21,16 -33.48,-19.93 -54.2,-43.31 -16.48,-18.59 -39.52,-29.15 -74.75,-26.46 -62.14,4.73 -26.12,-19.38 -66.62,-32.32 -38.45,-12.28 -47.61,15.56 -67.7,27.7 -28.67,-0.22 -50.08,-8.46 -74.14,7.58 -69.1,46.04 -3.08,100.3 57.18,120.4 53.05,17.69 94.87,1.2 150.3,1.44 132.15,0.59 124.95,54.11 277.6,25.72 55.9,-10.4 73.85,15.38 129.06,-29.18 51.81,-41.82 166.43,2.79 162.31,127.42 13.59,-5.45 2.62,0.63 14.78,-8.72 2.6,-2 6.19,-5.56 8.69,-8 45.42,-44.34 69.83,-97.68 56.33,-165.96 -21.07,-106.57 -103.77,-123.58 -121.32,-149.72 -22.62,-33.69 -22.45,-56.76 -62.68,-74.83 -36.76,-16.52 -75.98,-11.38 -103.78,9.01 -68.51,50.27 -10.79,90.06 -82.55,117.4 -21.07,8.02 -26.52,16.18 -39.08,27.5z"/>
+  <path fill="white" stroke="#222" stroke-width="15" stroke-linejoin="round" d="M829.32 1369.59c-11.45,29.89 19.81,56.99 37.99,69.76 90.39,63.49 196.57,0.84 286.45,-3.98 75.54,-4.06 143.28,10.28 216.83,14.51 40.05,2.3 73.59,1.66 96.89,-21.16 17.2,-16.85 29.56,-50.56 26.16,-83.23 -3.38,-32.34 -22.2,-57.09 -46.45,-69.37 -39.9,-20.2 -52.67,8.2 -78.54,20.4 -38.28,18.05 -59.38,13.5 -102.05,15.26 -50.57,2.08 -114.17,50.69 -161.51,67.01 -176.09,60.68 -240.69,-20.94 -275.77,-9.2z"/>
+  <path fill="white" stroke="#222" stroke-width="15" stroke-linejoin="round" d="M1358.77 1094.44c7.63,-14.4 5.72,-34.68 25.11,-37.03 24.94,-3.03 16.3,17.44 28.71,32.67 22.6,27.75 52.57,-14.48 20.55,-54.01 -18.8,-23.22 -63.21,-27.07 -88.1,-4.87 -19.94,17.79 -39.17,76.64 13.73,63.24z"/>
+  <path fill="white" stroke="#222" stroke-width="15" stroke-linejoin="round" d="M913.9 1162.52c23.63,-69.62 -100.1,-69.4 -34.32,-6.2 4.96,4.76 6.47,14.49 34.32,6.2z"/>
+ </g>
+</svg>`,
+    'zebra': `<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="100%" height="100%" version="1.1" style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd"
+viewBox="0 0 3508 2480.4"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ xmlns:xodm="http://www.corel.com/coreldraw/odm/2003">
+ 
+ <g id="Layer_x0020_1">
+  
+  <g id="_1411562670400">
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1873.71 1910.58l14.92 -44.95c80.48,10.74 91.15,15.85 166.82,-14.94 -14.39,51.95 -13.01,64.56 -65.09,77.98 -34.61,8.92 -92.43,3.46 -116.65,-18.09zm202.79 -60.4c13.5,-45.71 8.63,-39.15 23.77,-44.16l76.22 -29.31c-2.63,40.96 1.52,45.75 -28.92,59.12 -21.67,9.51 -44.99,14.81 -71.07,14.35zm-143.34 -102.79c50.3,31 66.98,48.85 144.35,37.76 -4.14,21.99 -8.89,40.03 -18.23,55.85 -54,0.01 -103.54,-30.92 -143.56,-47.34l17.44 -46.27zm-338.19 81.14c3.27,-53.16 8.41,-31.3 50.07,-44.28 26.71,-8.32 41.62,-21.67 57.88,-30.15 3.07,68.23 -17.45,63.22 -107.95,74.43zm-205.33 80.84l11.32 -45.5c43.33,3.26 89.54,18.97 141.6,-7.29 16.05,-8.09 25.86,-13.21 25.54,-29.33 -38.7,-9.67 -75.83,1.67 -136.86,-30.32l18.58 -59.36c27.67,4.7 56.2,41.61 138.03,26.45 -2.6,27.52 -23.68,128.04 -42.03,141.58 -13.12,9.67 -53.37,19.05 -73.95,19.86 -37.84,1.48 -50.61,-8.86 -82.23,-16.09zm788.2 -198.9l-1.83 55.87 -74.8 -6.54 8.14 -44.5 68.49 -4.83zm-474.33 27.87c-23.71,4.44 -50.22,12 -79.53,6.92 -25.93,-4.49 -14.65,-10.67 -20.22,-73.75 36.92,10.48 48.92,12.91 90.07,18.64l9.68 48.19zm248.04 -47.5c94.68,-3.31 107,-40.53 141.58,-53.44l-2.73 70c-33.68,24.23 -99.4,35.77 -149.13,30.49l10.28 -47.05zm-489.46 -36.16c74.74,3.15 74.23,0.51 133.97,-25.02l-9.94 57.51c-32.22,22.33 -87.01,35.69 -132.34,39.86l8.31 -72.35zm162.05 -58.66c77.98,-15.25 25.31,-4.89 78.65,-23.64l-12.3 65.06c-22.77,12.96 -48.39,15.86 -77.06,10.63 -1.09,-16.49 5.24,-34.85 10.71,-52.05zm483.83 18.05c45.67,-23.68 33.8,-22.11 59.16,-37.37 -9.73,42.79 -15.4,28.74 -5.25,75.54 -11.74,8.93 -34.52,16.8 -51.42,18.11l-2.49 -56.28zm-679.88 -70.17c12.02,-14.81 39.23,-30.03 56.17,-39.2 21.74,10.68 36.39,23.04 61.99,35.79 19.75,9.83 51.32,19 66.22,28.59l-11.54 40.72c-43.67,8.05 -103.73,-16.9 -143.3,-35.15 -22.45,-10.35 -22.9,-4.86 -29.54,-30.75zm214.91 -30.01l69.84 16.85 -5.68 23.96c-17.05,2.18 -50.13,0.34 -70.19,-11.01l6.03 -29.8zm442.86 3.18c41.51,-3.19 65.17,-10.86 100.98,-23.92l-12.49 55.67 -81.76 2.63 -6.73 -34.38zm-689.17 -89.84c17.51,-13.73 34.43,-34.17 49.56,-54.7l42.18 -63.43c12.23,18.08 19.88,36.67 30.16,54.44 50.68,87.59 58.92,78.76 110.23,140.02 -48.56,-11.83 -130.42,-80.99 -152.89,-86.66 -21.23,15.97 -37.79,50.9 -70.94,59.69l-8.3 -49.36zm484.37 65.72c-36.42,0.3 -80.48,46.43 -195.1,15.54 -44.37,-11.96 -41.86,-12.62 -61.76,-50.11 -41.73,-78.64 -69.36,-179.6 -70.79,-272.82 -0.74,-47.88 9.41,-160.52 35.91,-191.17 27.44,27.16 13.27,12.2 40.85,32.83 -1.29,35.64 -13.95,82.53 -16.03,125.79 -5.37,111.71 18.16,255.3 64.95,348.67 4.92,-6.14 4.9,-7.37 2.73,-25.58 -8.94,-74.98 -10.91,-129.33 -8.13,-207.21 2.52,-70.51 14.62,-148.65 36.4,-211.68 14.88,0.02 30.39,1.84 42.18,7.51 -4.89,33.07 -16.66,68.75 -22.52,104.4 -12.52,76.18 -25.03,286.92 4.52,338.13 6.62,-10.1 6.36,-21.87 7.77,-34.18 11.24,-97.98 44.77,-263.8 82.49,-347.47 7.61,-16.89 17.38,-38.75 26.98,-52.19 12.4,-17.34 22.34,-15.36 58.47,-19.53 -11.45,36.15 -30.33,68.7 -42.97,106.06 -33.99,100.39 -57.95,174.61 -72.39,282.39l-2.01 59.9c4.19,-6.59 78.24,-198.94 108.32,-258.75 21.67,-43.1 41.53,-79 66.51,-116.51 18.88,-28.36 58.98,-92.09 99.11,-66.42 -0.8,2.18 -181.15,262.01 -203.55,366.83 10.18,-4.54 125.84,-157.43 137.5,-171.41 12.25,-14.69 24.36,-29.72 36.09,-43.19 20.54,-23.58 90.91,-91.66 118.53,-106.89 14.52,10.18 21.88,17.53 31.5,29.66 -9.61,19.5 -77.51,80.69 -98.83,103.47l-122.66 144.17c-10.34,13.75 -21.08,23.31 -27.42,41.7 19.6,-5.93 58.69,-40.82 76.96,-54.63l214.17 -159.21c8.19,41.28 13.84,30.79 -10,55.03l-284.12 223.32c53.42,-6.05 111.56,-31.16 156.87,-50.59 30.9,-13.24 109.21,-59.94 124.09,-79.53 -10.52,58.55 -78.15,107.6 -123.06,134.38 -26.98,16.09 -55.15,31.02 -89.84,39.2 -24.67,5.82 -96.7,11.98 -110.13,19.38 32.76,36.21 138.16,35 192.18,31.35l4.1 43.65c-37.53,9 -121.72,5.29 -161.61,-6.11 -19.5,-5.58 -17.48,-4.06 -25.28,-19.83 -22.91,-46.35 -17.8,-62.8 -20.98,-108.35zm-959.71 -456.77c5.64,-21.61 22.57,-46.32 43.66,-31.43 -2.48,18.57 -22.22,24.56 -43.66,31.43zm126.61 -533.98c27.65,-13.79 96.12,23.94 114.58,38.4 19.43,15.21 29.16,23.14 42.32,40.82 28.06,37.67 25.94,19.55 44.2,35.5 38.09,33.28 22.97,234.61 19.98,292.03 1.08,-0.86 2.26,-2.03 3,-2.85l14.19 -27.26c3.16,-10.12 6.01,-18.22 9.35,-28.23 16.23,-48.67 41.34,-131.62 47.53,-179.59 12.98,5.82 38.68,23.45 43.74,30.3 -3.41,52.8 -22.28,125.73 -35.34,176.92l-45.3 160.52c25.97,-8.43 136.27,-225.11 148.55,-270.97 12.88,5.98 28.24,20.17 27.02,36.61 -1.61,21.67 -44.06,122.88 -53.12,142.49 -12.94,28.01 -80.95,162.06 -82.83,175.54 27.43,-9.91 88.3,-89.09 103.83,-113.27l80.44 -136.04c1.71,1.86 2.6,2.74 5.41,6.87 1.69,2.48 3.34,5.48 4.62,7.72 2.73,4.8 4.68,8.45 7.44,13.5 7.7,14.09 10.42,14.92 6.12,32.32 -4.7,19.03 -44.12,111.55 -63.02,187.72 -12.37,49.85 -68.19,209.08 -104.48,225.38 -13.77,-121.46 -2.48,-57.18 44.3,-160.69 19.89,-44.01 44.18,-110.15 53,-159.52 -9.01,3.44 -5.75,2.06 -11.77,9.19 -13.59,16.1 -73.42,128.75 -124.96,141.32 -20.81,-18.67 -25.05,-32.72 -53.91,-46.1 -41.47,-19.23 -22.23,-10.22 -41.58,-53.89 -11.19,-25.24 -53.43,-106.54 -81.06,-113.77 6.73,39.71 36.72,51.92 33.08,178.29l-64.18 34.53c-39.27,-128.87 -73.12,-171.63 -172.62,-248.78 0.75,-0.74 1.86,-1.63 2.4,-2.04 13.6,-10.51 21.24,-15.58 35.56,-10 11.39,4.43 23.18,14.96 32.64,21.86 39.39,28.75 77.46,80.25 98.65,125.83l23.02 60.36c8.5,17.77 -2.12,7.75 15.08,14.23 1.96,-84.58 -75.54,-245.72 -120.69,-275.51 2,-5.87 28.09,-54.73 31.73,-59.17 10.8,-13.15 45.36,-12.31 62.16,-20.71 62.25,-31.11 99.55,-119.04 32.35,-158.48 -26.79,-15.72 -23.66,-19.95 -39.43,-43.66 -19.89,-29.9 -65.58,-58.06 -92,-77.72zm189.98 25.83c-21.58,-50.31 -60.78,-73.36 -70.36,-92.29 47.6,12.69 59.24,33.33 80.83,52.41 9.69,8.55 12.15,10.22 21.33,23.43l-31.8 16.45zm-97.06 -105.07l27.16 97.79c-44.62,-29.05 -189.8,-78.7 -138.79,2.98 8.53,13.66 12.46,20.93 20.93,33.22 14.24,20.66 28.38,47.67 35.85,76.36 -51.67,32.87 -10.11,96.26 -78.68,97.47 7.88,27.6 37.53,30.62 64.75,22.64 -17.3,14.74 -47.67,18.49 -76.35,18.52 4.74,11.85 5.66,12.65 30.6,17.84 12.85,2.68 26.02,4.52 39.69,5.99 -4.4,21.53 -42.2,73.36 -55.42,82.89 -54.82,39.5 -121.8,43.17 -147.69,140.33 -33.77,126.69 100.77,230.35 207.37,206.54 66.85,-14.93 164.34,-95.01 197.71,-85.97 32.59,8.82 60.82,38.71 73.95,67.42 41.43,90.56 9.66,205.1 74.4,358.62 19.92,47.22 33.75,51.83 26.99,115.7 -6.36,60.08 -31.78,110.2 -53.57,164.46 -7.91,19.71 -11.29,37.96 -19.11,55.36 -11.3,25.15 -39.85,78.71 -44.2,101.13 46.49,67.06 185.69,67.49 223.04,-18.33 2.5,-5.73 3.96,-11.42 6.48,-18.39 12.77,-35.28 23.62,-11.97 68.95,-25.95 63.32,-19.52 81.12,-60.74 91.79,-134.67 16.17,-112.12 -35.25,-119.32 13.35,-268.82 70.83,0 73.3,-3.61 134.49,-19.96 0.13,58.79 16.18,84.33 39.13,129.04 31.02,60.42 43.15,29.51 3.05,121.54 -18.36,42.12 -30.31,84.51 -44.85,121.16 -6.81,17.15 -53.61,110.54 -52.32,118.55 19.78,32.76 74.3,58.42 129.01,46.61 73.22,-15.82 81.89,-33.77 101.68,-83.42 109.91,-12.58 116.83,-19.45 143.03,-122.93 34.78,-137.39 -16.54,-202.08 -7.68,-236.8 9.58,-37.55 18.02,-69.63 26.37,-107.11 7.43,-33.37 12.53,-84.48 22.39,-114.84 11.95,-36.74 24.29,-56.09 28.9,-103.92 5.39,-55.84 -11,-72.33 -19.78,-114.78 163.54,31.91 141.08,158.88 168.62,252.3 12.66,42.95 31.19,62.45 32.91,69.91 6.24,27.15 -15.48,43.3 17.05,84.53 22.78,28.87 62.66,51.63 103.23,55.93 6.32,0.67 18.79,1.24 24.97,0.61 15.81,-1.61 13.51,-1.26 21.5,-9.44 -7.56,-18.6 -10.67,-6.4 -26.73,-20.31 21.88,2.22 69.39,8.91 75.4,-17.19 -25.11,-20.25 -51.99,-2.68 -88.12,-69.42 -19.62,-36.22 -40.98,-64.11 -98.19,-52.53 -65.36,-103.88 -7.89,-218.97 -140.61,-300.89 -42.93,-26.49 -63.95,-24.35 -113.47,-36.96 -29.37,-7.49 -52.31,-80.45 -201.03,-95.51 -92.37,-9.36 -174.79,30.65 -274.76,11.26 -5.49,-14.09 3.37,-54.48 -25.54,-79.78 13.21,-26.72 27.34,-5.4 -7.74,-76.19l6.39 -6.54c8.84,-12.91 7.73,-13.88 -5.08,-44.87 -9.37,-22.66 -12.04,-34.56 -30.35,-48.77 3.41,-7.2 19.17,-10.61 -2.65,-42.87 -10.47,-15.47 -17.82,-22.87 -30.83,-31.79l9.22 -8.09c4.9,-5.44 3.76,-2.75 6.71,-9.68 -12.8,-20.98 -48.74,-47.18 -72.37,-59.55 -26.12,-13.67 -11.41,-0.9 -22.61,-23.2 -14.77,-29.39 -57.35,-41.81 -88.16,-45.67 -27.04,-3.39 -15.22,-0.19 -22.92,-21.76 -95.32,-16.35 -45.28,-7.12 -68.96,-23.19 -21.07,-14.3 -66.48,-15.55 -90.96,-13.54 -23.4,-22.99 -106.62,-110.93 -147.54,-83.07z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1881.06 1492.95c3.18,45.55 -1.93,62 20.98,108.35 7.8,15.77 5.78,14.25 25.28,19.83 39.89,11.4 124.08,15.11 161.61,6.11l-4.1 -43.65c-54.02,3.65 -159.42,4.86 -192.18,-31.35 13.43,-7.4 85.46,-13.56 110.13,-19.38 34.69,-8.18 62.86,-23.11 89.84,-39.2 44.91,-26.78 112.54,-75.83 123.06,-134.38 -14.88,19.59 -93.19,66.29 -124.09,79.53 -45.31,19.43 -103.45,44.54 -156.87,50.59l284.12 -223.32c23.84,-24.24 18.19,-13.75 10,-55.03l-214.17 159.21c-18.27,13.81 -57.36,48.7 -76.96,54.63 6.34,-18.39 17.08,-27.95 27.42,-41.7l122.66 -144.17c21.32,-22.78 89.22,-83.97 98.83,-103.47 -9.62,-12.13 -16.98,-19.48 -31.5,-29.66 -27.62,15.23 -97.99,83.31 -118.53,106.89 -11.73,13.47 -23.84,28.5 -36.09,43.19 -11.66,13.98 -127.32,166.87 -137.5,171.41 22.4,-104.82 202.75,-364.65 203.55,-366.83 -40.13,-25.67 -80.23,38.06 -99.11,66.42 -24.98,37.51 -44.84,73.41 -66.51,116.51 -30.08,59.81 -104.13,252.16 -108.32,258.75l2.01 -59.9c14.44,-107.78 38.4,-182 72.39,-282.39 12.64,-37.36 31.52,-69.91 42.97,-106.06 -36.13,4.17 -46.07,2.19 -58.47,19.53 -9.6,13.44 -19.37,35.3 -26.98,52.19 -37.72,83.67 -71.25,249.49 -82.49,347.47 -1.41,12.31 -1.15,24.08 -7.77,34.18 -29.55,-51.21 -17.04,-261.95 -4.52,-338.13 5.86,-35.65 17.63,-71.33 22.52,-104.4 -11.79,-5.67 -27.3,-7.49 -42.18,-7.51 -21.78,63.03 -33.88,141.17 -36.4,211.68 -2.78,77.88 -0.81,132.23 8.13,207.21 2.17,18.21 2.19,19.44 -2.73,25.58 -46.79,-93.37 -70.32,-236.96 -64.95,-348.67 2.08,-43.26 14.74,-90.15 16.03,-125.79 -27.58,-20.63 -13.41,-5.67 -40.85,-32.83 -26.5,30.65 -36.65,143.29 -35.91,191.17 1.43,93.22 29.06,194.18 70.79,272.82 19.9,37.49 17.39,38.15 61.76,50.11 114.62,30.89 158.68,-15.24 195.1,-15.54z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1158.08 829.01c57.45,-27.74 84.96,65.64 39.69,87.21 -56.09,26.73 -94.93,-60.55 -39.69,-87.21zm-110.12 -326.81c26.42,19.66 72.11,47.82 92,77.72 15.77,23.71 12.64,27.94 39.43,43.66 67.2,39.44 29.9,127.37 -32.35,158.48 -16.8,8.4 -51.36,7.56 -62.16,20.71 -3.64,4.44 -29.73,53.3 -31.73,59.17 45.15,29.79 122.65,190.93 120.69,275.51 -17.2,-6.48 -6.58,3.54 -15.08,-14.23l-23.02 -60.36c-21.19,-45.58 -59.26,-97.08 -98.65,-125.83 -9.46,-6.9 -21.25,-17.43 -32.64,-21.86 -14.32,-5.58 -21.96,-0.51 -35.56,10 -0.54,0.41 -1.65,1.3 -2.4,2.04 99.5,77.15 133.35,119.91 172.62,248.78l64.18 -34.53c3.64,-126.37 -26.35,-138.58 -33.08,-178.29 27.63,7.23 69.87,88.53 81.06,113.77 19.35,43.67 0.11,34.66 41.58,53.89 28.86,13.38 33.1,27.43 53.91,46.1 51.54,-12.57 111.37,-125.22 124.96,-141.32 6.02,-7.13 2.76,-5.75 11.77,-9.19 -8.82,49.37 -33.11,115.51 -53,159.52 -46.78,103.51 -58.07,39.23 -44.3,160.69 36.29,-16.3 92.11,-175.53 104.48,-225.38 18.9,-76.17 58.32,-168.69 63.02,-187.72 4.3,-17.4 1.58,-18.23 -6.12,-32.32 -2.76,-5.05 -4.71,-8.7 -7.44,-13.5 -1.28,-2.24 -2.93,-5.24 -4.62,-7.72 -2.81,-4.13 -3.7,-5.01 -5.41,-6.87l-80.44 136.04c-15.53,24.18 -76.4,103.36 -103.83,113.27 1.88,-13.48 69.89,-147.53 82.83,-175.54 9.06,-19.61 51.51,-120.82 53.12,-142.49 1.22,-16.44 -14.14,-30.63 -27.02,-36.61 -12.28,45.86 -122.58,262.54 -148.55,270.97l45.3 -160.52c13.06,-51.19 31.93,-124.12 35.34,-176.92 -5.06,-6.85 -30.76,-24.48 -43.74,-30.3 -6.19,47.97 -31.3,130.92 -47.53,179.59 -3.34,10.01 -6.19,18.11 -9.35,28.23l-14.19 27.26c-0.74,0.82 -1.92,1.99 -3,2.85 2.99,-57.42 18.11,-258.75 -19.98,-292.03 -18.26,-15.95 -16.14,2.17 -44.2,-35.5 -13.16,-17.68 -22.89,-25.61 -42.32,-40.82 -18.46,-14.46 -86.93,-52.19 -114.58,-38.4z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1389.64 1909.37c31.62,7.23 44.39,17.57 82.23,16.09 20.58,-0.81 60.83,-10.19 73.95,-19.86 18.35,-13.54 39.43,-114.06 42.03,-141.58 -81.83,15.16 -110.36,-21.75 -138.03,-26.45l-18.58 59.36c61.03,31.99 98.16,20.65 136.86,30.32 0.32,16.12 -9.49,21.24 -25.54,29.33 -52.06,26.26 -98.27,10.55 -141.6,7.29l-11.32 45.5z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1396.69 1427.23l8.3 49.36c33.15,-8.79 49.71,-43.72 70.94,-59.69 22.47,5.67 104.33,74.83 152.89,86.66 -51.31,-61.26 -59.55,-52.43 -110.23,-140.02 -10.28,-17.77 -17.93,-36.36 -30.16,-54.44l-42.18 63.43c-15.13,20.53 -32.05,40.97 -49.56,54.7z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1428.09 1543.9c6.64,25.89 7.09,20.4 29.54,30.75 39.57,18.25 99.63,43.2 143.3,35.15l11.54 -40.72c-14.9,-9.59 -46.47,-18.76 -66.22,-28.59 -25.6,-12.75 -40.25,-25.11 -61.99,-35.79 -16.94,9.17 -44.15,24.39 -56.17,39.2z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1873.71 1910.58c24.22,21.55 82.04,27.01 116.65,18.09 52.08,-13.42 50.7,-26.03 65.09,-77.98 -75.67,30.79 -86.34,25.68 -166.82,14.94l-14.92 44.95z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1951.55 1690.84l-10.28 47.05c49.73,5.28 115.45,-6.26 149.13,-30.49l2.73 -70c-34.58,12.91 -46.9,50.13 -141.58,53.44z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1462.09 1654.68l-8.31 72.35c45.33,-4.17 100.12,-17.53 132.34,-39.86l9.94 -57.51c-59.74,25.53 -59.23,28.17 -133.97,25.02z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1915.72 1793.66c40.02,16.42 89.56,47.35 143.56,47.34 9.34,-15.82 14.09,-33.86 18.23,-55.85 -77.37,11.09 -94.05,-6.76 -144.35,-37.76l-17.44 46.27z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1158.08 829.01c-55.24,26.66 -16.4,113.94 39.69,87.21 45.27,-21.57 17.76,-114.95 -39.69,-87.21z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1703.51 1738.34l-9.68 -48.19c-41.15,-5.73 -53.15,-8.16 -90.07,-18.64 5.57,63.08 -5.71,69.26 20.22,73.75 29.31,5.08 55.82,-2.48 79.53,-6.92z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1624.14 1596.02c-5.47,17.2 -11.8,35.56 -10.71,52.05 28.67,5.23 54.29,2.33 77.06,-10.63l12.3 -65.06c-53.34,18.75 -0.67,8.39 -78.65,23.64z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1594.97 1828.53c90.5,-11.21 111.02,-6.2 107.95,-74.43 -16.26,8.48 -31.17,21.83 -57.88,30.15 -41.66,12.98 -46.8,-8.88 -50.07,44.28z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M2076.5 1850.18c26.08,0.46 49.4,-4.84 71.07,-14.35 30.44,-13.37 26.29,-18.16 28.92,-59.12l-76.22 29.31c-15.14,5.01 -10.27,-1.55 -23.77,44.16z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M2085.86 1517.07l6.73 34.38 81.76 -2.63 12.49 -55.67c-35.81,13.06 -59.47,20.73 -100.98,23.92z"/>
+   <polygon fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" points="2109.35,1715.3 2101.21,1759.8 2176.01,1766.34 2177.84,1710.47 "/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M2107.97 1614.07l2.49 56.28c16.9,-1.31 39.68,-9.18 51.42,-18.11 -10.15,-46.8 -4.48,-32.75 5.25,-75.54 -25.36,15.26 -13.49,13.69 -59.16,37.37z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1237.94 528.03l31.8 -16.45c-9.18,-13.21 -11.64,-14.88 -21.33,-23.43 -21.59,-19.08 -33.23,-39.72 -80.83,-52.41 9.58,18.93 48.78,41.98 70.36,92.29z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M1636.97 1543.69c20.06,11.35 53.14,13.19 70.19,11.01l5.68 -23.96 -69.84 -16.85 -6.03 29.8z"/>
+   <path fill="white" stroke="#222" stroke-width="12" stroke-linejoin="round" d="M921.35 1036.18c21.44,-6.87 41.18,-12.86 43.66,-31.43 -21.09,-14.89 -38.02,9.82 -43.66,31.43z"/>
+  </g>
+ </g>
+</svg>`,
+    'giraffe': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <!-- Giraffe -->
+  <!-- Ossicones (Horns) -->
+  <path d="M 218 95 L 214 65" stroke="#222" stroke-width="5" stroke-linecap="round"/>
+  <circle id="g_horn_l" cx="213" cy="60" r="9" fill="white" stroke="#222" stroke-width="3"/>
+  <path d="M 262 95 L 266 65" stroke="#222" stroke-width="5" stroke-linecap="round"/>
+  <circle id="g_horn_r" cx="267" cy="60" r="9" fill="white" stroke="#222" stroke-width="3"/>
+  <!-- Ears -->
+  <path id="g_ear_l" d="M 195 110 C 150 100, 160 135, 190 125 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <path id="g_ear_l_in" d="M 188 112 C 160 106, 168 128, 185 122 Z" fill="white" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+  <path id="g_ear_r" d="M 285 110 C 330 100, 320 135, 290 125 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <path id="g_ear_r_in" d="M 292 112 C 320 106, 312 128, 295 122 Z" fill="white" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Neck Mane -->
+  <path id="g_mane1" d="M 255 160 Q 275 170 260 185" fill="white" stroke="#222" stroke-width="3"/>
+  <path id="g_mane2" d="M 258 190 Q 278 200 263 215" fill="white" stroke="#222" stroke-width="3"/>
+  <path id="g_mane3" d="M 261 220 Q 281 230 266 245" fill="white" stroke="#222" stroke-width="3"/>
+  <path id="g_mane4" d="M 264 250 Q 284 260 269 275" fill="white" stroke="#222" stroke-width="3"/>
+  <path id="g_mane5" d="M 267 280 Q 287 290 272 305" fill="white" stroke="#222" stroke-width="3"/>
+  <!-- Long Neck -->
+  <path id="g_neck" d="M 220 160 L 210 320 L 275 320 L 260 160 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Body -->
+  <path id="g_body" d="M 190 310 C 180 290, 330 290, 340 330 C 350 370, 310 400, 240 400 C 180 400, 180 340, 190 310 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Tail -->
+  <path id="g_tail" d="M 335 340 C 360 360, 365 390, 360 420 C 355 410, 350 380, 330 360 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse id="g_tail_tuft" cx="360" cy="425" rx="8" ry="12" fill="white" stroke="#222" stroke-width="3"/>
+  <!-- Legs & Hooves -->
+  <rect id="g_leg_fl" x="210" y="375" width="18" height="85" rx="4" fill="white" stroke="#222" stroke-width="4"/>
+  <rect id="g_hoof_fl" x="208" y="450" width="22" height="15" rx="3" fill="white" stroke="#222" stroke-width="3"/>
+  <rect id="g_leg_fr" x="240" y="375" width="18" height="85" rx="4" fill="white" stroke="#222" stroke-width="4"/>
+  <rect id="g_hoof_fr" x="238" y="450" width="22" height="15" rx="3" fill="white" stroke="#222" stroke-width="3"/>
+  <rect id="g_leg_bl" x="280" y="375" width="18" height="85" rx="4" fill="white" stroke="#222" stroke-width="4"/>
+  <rect id="g_hoof_bl" x="278" y="450" width="22" height="15" rx="3" fill="white" stroke="#222" stroke-width="3"/>
+  <rect id="g_leg_br" x="310" y="370" width="18" height="90" rx="4" fill="white" stroke="#222" stroke-width="4"/>
+  <rect id="g_hoof_br" x="308" y="450" width="22" height="15" rx="3" fill="white" stroke="#222" stroke-width="3"/>
+  <!-- Spots on Neck & Body -->
+  <polygon id="g_spot1" points="230,180 248,175 245,195 228,198" fill="white" stroke="#222" stroke-width="3"/>
+  <polygon id="g_spot2" points="225,215 242,210 240,230 222,232" fill="white" stroke="#222" stroke-width="3"/>
+  <polygon id="g_spot3" points="235,245 255,240 252,265 232,268" fill="white" stroke="#222" stroke-width="3"/>
+  <polygon id="g_spot4" points="220,285 240,280 238,305 218,308" fill="white" stroke="#222" stroke-width="3"/>
+  <polygon id="g_spot5" points="248,285 268,280 266,305 246,308" fill="white" stroke="#222" stroke-width="3"/>
+  <polygon id="g_spot6" points="265,325 290,320 285,345 260,348" fill="white" stroke="#222" stroke-width="3"/>
+  <polygon id="g_spot7" points="300,330 325,325 320,350 295,355" fill="white" stroke="#222" stroke-width="3"/>
+  <polygon id="g_spot8" points="240,350 265,345 260,370 235,372" fill="white" stroke="#222" stroke-width="3"/>
+  <!-- Head -->
+  <ellipse id="g_head" cx="240" cy="125" rx="50" ry="40" fill="white" stroke="#222" stroke-width="4"/>
+  <!-- Snout -->
+  <ellipse id="g_snout" cx="240" cy="155" rx="36" ry="24" fill="white" stroke="#222" stroke-width="4"/>
+  <ellipse id="g_nos_l" cx="225" cy="150" rx="5" ry="4" fill="white" stroke="#222" stroke-width="2"/>
+  <ellipse id="g_nos_r" cx="255" cy="150" rx="5" ry="4" fill="white" stroke="#222" stroke-width="2"/>
+  <path d="M 228 165 Q 240 173 252 165" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+  <!-- Eyes -->
+  <circle id="g_eye_l" cx="215" cy="120" r="12" fill="white" stroke="#222" stroke-width="3"/>
+  <circle id="g_pupil_l" cx="215" cy="120" r="6" fill="#222" stroke="#222"/>
+  <circle cx="213" cy="118" r="2.5" fill="white" stroke="none"/>
+  <circle id="g_eye_r" cx="265" cy="120" r="12" fill="white" stroke="#222" stroke-width="3"/>
+  <circle id="g_pupil_r" cx="265" cy="120" r="6" fill="#222" stroke="#222"/>
+  <circle cx="263" cy="118" r="2.5" fill="white" stroke="none"/>
+  <!-- Cheeks -->
+  <circle id="g_chk_l" cx="198" cy="140" r="8" fill="white" stroke="#222" stroke-width="2"/>
+  <circle id="g_chk_r" cx="282" cy="140" r="8" fill="white" stroke="#222" stroke-width="2"/>
+</svg>`,
+    'monkey': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <!-- Monkey -->
+  <!-- Curly Tail -->
+  <path id="m_tail" d="M 165 360 C 110 380, 70 340, 80 290 C 88 250, 130 250, 130 280 C 130 300, 110 310, 100 295 C 95 285, 105 270, 115 275" fill="none" stroke="#222" stroke-width="16" stroke-linecap="round"/>
+  <!-- Ears -->
+  <circle id="m_ear_l" cx="150" cy="170" r="35" fill="white" stroke="#222" stroke-width="4"/>
+  <circle id="m_ear_l_in" cx="150" cy="170" r="20" fill="white" stroke="#222" stroke-width="2"/>
+  <circle id="m_ear_r" cx="350" cy="170" r="35" fill="white" stroke="#222" stroke-width="4"/>
+  <circle id="m_ear_r_in" cx="350" cy="170" r="20" fill="white" stroke="#222" stroke-width="2"/>
+  <!-- Body -->
+  <ellipse id="m_body" cx="250" cy="335" rx="88" ry="98" fill="white" stroke="#222" stroke-width="4"/>
+  <ellipse id="m_belly" cx="250" cy="345" rx="58" ry="68" fill="white" stroke="#222" stroke-width="3"/>
+  <!-- Hind legs -->
+  <ellipse id="m_leg_l" cx="190" cy="405" rx="35" ry="25" fill="white" stroke="#222" stroke-width="4"/>
+  <ellipse id="m_foot_l" cx="190" cy="410" rx="20" ry="12" fill="white" stroke="#222" stroke-width="2"/>
+  <ellipse id="m_leg_r" cx="310" cy="405" rx="35" ry="25" fill="white" stroke="#222" stroke-width="4"/>
+  <ellipse id="m_foot_r" cx="310" cy="410" rx="20" ry="12" fill="white" stroke="#222" stroke-width="2"/>
+  <!-- Arms -->
+  <path id="m_arm_l" d="M 175 275 C 130 285, 120 335, 140 365 C 150 375, 170 355, 165 335 C 160 315, 180 295, 190 285 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <circle id="m_hand_l" cx="145" cy="365" r="15" fill="white" stroke="#222" stroke-width="3"/>
+  <path id="m_arm_r" d="M 325 275 C 370 285, 380 325, 360 355 C 350 365, 335 350, 340 330 C 345 310, 325 295, 315 285 Z" fill="white" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+  <circle id="m_hand_r" cx="360" cy="350" r="15" fill="white" stroke="#222" stroke-width="3"/>
+  <!-- Banana -->
+  <path id="m_banana" d="M 360 368 C 390 368, 415 343, 420 313 C 410 323, 385 348, 355 343 Z" fill="white" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+  <polygon id="m_ban_tip" points="418,315 425,308 422,318" fill="white" stroke="#222" stroke-width="2"/>
+  <!-- Head -->
+  <circle id="m_head" cx="250" cy="180" r="86" fill="white" stroke="#222" stroke-width="4"/>
+  <!-- Face mask (heart/peach) -->
+  <path id="m_mask" d="M 250 145 C 220 120, 175 130, 180 180 C 185 225, 230 240, 250 240 C 270 240, 315 225, 320 180 C 325 130, 280 120, 250 145 Z" fill="white" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Eyes -->
+  <circle id="m_eye_l" cx="220" cy="170" r="14" fill="white" stroke="#222" stroke-width="3"/>
+  <circle id="m_pupil_l" cx="222" cy="170" r="7" fill="#222" stroke="#222"/>
+  <circle cx="220" cy="168" r="2.5" fill="white" stroke="none"/>
+  <circle id="m_eye_r" cx="280" cy="170" r="14" fill="white" stroke="#222" stroke-width="3"/>
+  <circle id="m_pupil_r" cx="278" cy="170" r="7" fill="#222" stroke="#222"/>
+  <circle cx="276" cy="168" r="2.5" fill="white" stroke="none"/>
+  <!-- Nostrils -->
+  <ellipse id="m_nos_l" cx="243" cy="195" rx="4" ry="3" fill="white" stroke="#222" stroke-width="2"/>
+  <ellipse id="m_nos_r" cx="257" cy="195" rx="4" ry="3" fill="white" stroke="#222" stroke-width="2"/>
+  <!-- Mouth / Smile -->
+  <path d="M 225 210 Q 250 228 275 210" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+  <!-- Cheeks -->
+  <ellipse id="m_chk_l" cx="195" cy="200" rx="10" ry="6" fill="white" stroke="#222" stroke-width="2"/>
+  <ellipse id="m_chk_r" cx="305" cy="200" rx="10" ry="6" fill="white" stroke="#222" stroke-width="2"/>
+</svg>`
+  };
+
+  loadAndDisplaySVG = function(word) {
+    const svgContainer = document.getElementById("svgContainer");
+    if (!svgContainer) return;
+
+    if (SVGS[word]) {
+      svgContainer.innerHTML = SVGS[word];
+    } else {
+      svgContainer.innerHTML = "";
+      return;
+    }
+
+    const svgElement = svgContainer.querySelector("svg");
+    if (!svgElement) return;
+
+    svgElement.style.width = "60%";
+    svgElement.style.height = "60%";
+    svgElement.style.position = "absolute";
+    svgElement.style.top = "10%";
+    svgElement.style.left = "20%";
+    svgElement.style.pointerEvents = "auto";
+
+    if (typeof zoomFactor !== 'undefined') {
+      svgElement.style.transform = `scale(${zoomFactor})`;
+      svgElement.style.transformOrigin = "center center";
+    }
+
+    svgElement.querySelectorAll("path, circle, ellipse, polygon, rect").forEach(el => {
+      // Skip transparent or stroke-only highlights if any
+      const currentFill = el.getAttribute("fill");
+      if (currentFill === "none" && !el.id.includes("tail")) return;
+
+      el.style.cursor = window.currentCursorStyle || "pointer";
+      el.addEventListener("click", e => {
+        e.stopPropagation();
+        el.setAttribute("fill", selectedColor);
+        playSound(`sounds/${imageSelector.value}.mp3`);
+      });
+    });
+  };
+
+  // Initial display
+  loadAndDisplaySVG(currentWord);
+
+function moveSVG(dx, dy) {
+  const svg = document.querySelector("#svgContainer svg");
+  if (!svg) return;
+
+  const top = svg.style.top || '10%';
+  const left = svg.style.left || '20%';
+
+  const extract = val => {
+    if (val.includes('%')) return parseFloat(val);
+    else if (val.includes('px')) return parseFloat(val) * 100 / window.innerHeight;
+    return parseFloat(val);
+  }
+
+  const newTop = extract(top) + (dy * 100 / window.innerHeight);
+  const newLeft = extract(left) + (dx * 100 / window.innerWidth);
+
+  svg.style.top = `${newTop}%`;
+  svg.style.left = `${newLeft}%`;
+}
+
+function resetSVG() {
+  const svg = document.querySelector("#svgContainer svg");
+  if (!svg) return;
+  svg.style.top = '10%';
+  svg.style.left = '20%';
+}
+/* === Patch tối thiểu: phát âm khi tô màu ===
+   - Không đụng vào UI hay logic tô màu sẵn có.
+   - Chỉ lắng nghe click vào vùng hình (path/rect/circle/ellipse/polygon)
+     trong #svgContainer để phát âm tên hình hiện tại.
+   - Cần có file âm thanh tương ứng trong thư mục sounds/: dog.mp3, goat.mp3, ...
+*/
+(function () {
+  var container = document.getElementById('svgContainer');
+  if (!container) return;
+
+  var audio = new Audio();
+  var lastPlay = 0;
+
+  function speak(word) {
+    var now = Date.now();
+    if (now - lastPlay < 600) return; // tránh phát chồng khi click nhanh
+    lastPlay = now;
+    try { audio.pause(); audio.currentTime = 0; } catch (e) {}
+    audio.src = 'sounds/' + word + '.mp3';
+    audio.play().catch(function(){ /* im lặng nếu bị chặn autoplay */ });
+  }
+
+  // Event delegation: không gắn handler vào từng shape → không ảnh hưởng code sẵn có
+  container.addEventListener('click', function (e) {
+    // Chỉ phản ứng khi click trúng vùng tô màu phổ biến
+    var target = e.target.closest('path,polygon,rect,circle,ellipse');
+    if (!target || !container.contains(target)) return;
+
+    // Lấy "từ vựng" hiện tại từ select (giữ nguyên cách bạn đang chọn hình)
+    var sel = document.getElementById('imageSelector');
+    var word = sel && sel.value ? sel.value : '';
+    if (word) speak(word);
+  }, { passive: true });
+})();
+</script>
+
+</body>
+</html>

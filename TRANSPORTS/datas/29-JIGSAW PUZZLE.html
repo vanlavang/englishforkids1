@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>JIGSAW PUZZLE</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Utm Avo, sans-serif;
+    background: #f2f2f2;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    box-sizing: border-box;
+    padding-bottom: 58px;
+  }
+
+  .left {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    position: relative;
+    padding-left: 0;
+  }
+
+  .main-row {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 10px;
+    gap: 20px;
+  }
+
+  .container {
+    display: grid;
+    grid-template-columns: repeat(3, 170px);
+    grid-template-rows: repeat(3, 170px);
+    gap: 3px;
+    position: relative;
+  }
+
+  .puzzle-piece {
+    width: 170px;
+    height: 170px;
+    background-size: 540px 540px; /* giữ nguyên như bản gốc */
+    cursor: pointer; /* Thêm cursor pointer để biết có thể click */
+  }
+
+  /* Tận dụng class này làm hiệu ứng cho mảnh đang được chọn */
+  .puzzle-piece.dragging { opacity: 0.7; outline: 2px dashed #333; z-index: 10; }
+  .puzzle-piece.drag-over { outline: 2px dashed orange; }
+
+  #popup { position: absolute; bottom: 20px; left: 20px; display: none; }
+  #popup img { width: 100px; }
+
+  .right {
+    width: 150px;
+    padding: 10px;
+    border-left: 1px solid #ccc;
+    background: #fff;
+  }
+  .right h3 { margin-top: 0; font-size: 18px; }
+  .right ul { list-style: none; padding: 0; }
+  .right li { margin: 5px 0; cursor: pointer; padding: 4px 6px; border-radius: 4px; }
+  .right li:hover { background: #eee; }
+
+  button { padding: 6px 12px; font-size: 14px; cursor: pointer; margin-top: 10px; }
+  audio { display: none; }
+
+  h2#title {
+    font-size: 40px;
+    margin: 0px 0 0 0px;
+    color: red;
+    text-align: left;
+    font-weight: bold;
+    letter-spacing: 2px;
+  }
+
+  #reference-image { margin-left: 20px; margin-right: 150px; padding-left: 20px; align-self: flex-start; }
+  #sample-image { width: 130px; border: 2px solid #ccc; display: none; }
+
+  .home-footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 16px;
+    box-sizing: border-box;
+    background: #fff;
+    border-top: 1px solid #ccc;
+    z-index: 2000;
+  }
+  #homeButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 16px;
+    border-radius: 8px;
+    background: #e53935;
+    color: #fff;
+    font: 700 15px/1 Arial, sans-serif;
+    text-decoration: none;
+    box-shadow: 0 2px 6px rgba(0,0,0,.25);
+  }
+  #homeButton:focus-visible { outline: 3px solid #333; outline-offset: 2px; }
+
+</style>
+</head>
+<body>
+<div class="left">
+  <h2 id="title">👧 Alice</h2>
+
+  <div class="main-row">
+    <div id="reference-image">
+      <img id="sample-image" src="" alt="Sample">
+      <button onclick="toggleSampleImage()">👁️ Show/Hide</button>
+    </div>
+
+    <div class="container" id="puzzle-container"></div>
+  </div>
+
+  <div id="popup"><img src="../images/win.gif" alt="You Win!"></div>
+</div>
+
+<div class="right">
+  <h3>select image:</h3>
+  <ul id="animal-list">
+    <!-- danh sách sẽ được sinh bằng JS để tránh lặp code -->
+  </ul>
+  <button onclick="resetPuzzle()">🔁 Restart</button>
+  <button onclick="toggleMusic()">🔇 Toggle Music</button>
+</div>
+
+<audio id="bg-music" src="../sounds/funny kids.mp3" autoplay loop></audio>
+<audio id="voice" src="../sounds/Alice.mp3"></audio>
+<audio id="win-sound" src="../sounds/win.mp3"></audio>
+
+<script>
+/* ====== Cấu hình tên & emoji (ảnh PNG, âm thanh MP3) ====== */
+const IMG_EXT = 'png'; 
+const ANIMALS = [
+  { name: 'bike',       emoji: '🚲' },
+  { name: 'boat',       emoji: '🚤' },
+  { name: 'bus',        emoji: '🚌' },
+  { name: 'helicopter', emoji: '🚁' },
+  { name: 'motorbike',   emoji: '🏍️' },
+  { name: 'plane',       emoji: '✈️' },
+  { name: 'police car',  emoji: '🚓' },
+  { name: 'ship',        emoji: '🚢' },
+  { name: 'train',       emoji: '🚆' },
+  { name: 'transport',   emoji: '🚦' },
+  { name: 'truck',      emoji: '🚚' },
+  { name: 'rocket',     emoji: '🚀' }
+];
+const container = document.getElementById("puzzle-container");
+const title = document.getElementById("title");
+const popup = document.getElementById("popup");
+const bgMusic = document.getElementById("bg-music");
+const voice = document.getElementById("voice");
+const winSound = document.getElementById("win-sound");
+const listEl = document.getElementById("animal-list");
+
+let currentAnimal = ANIMALS[0].name; 
+let completed = false;
+let musicOn = true;
+
+/* ============ build danh sách bên phải (UI giữ nguyên) ============ */
+(function buildList(){
+  listEl.innerHTML = '';
+  ANIMALS.forEach(a=>{
+    const li = document.createElement('li');
+    li.textContent = `${a.emoji} ${a.name}`;
+    li.onclick = ()=> loadAnimal(a.name);
+    listEl.appendChild(li);
+  });
+})();
+
+function imageFile(baseName){
+  const imageName = baseName === 'bike' ? 'bicycle' : baseName;
+  return `../images/${imageName}.${IMG_EXT}`;
+}
+function soundFile(baseName){ return baseName === "rocket" ? "../videos/rocket.mp4" : `../sounds/${baseName}.mp3`; }
+
+function createPuzzle(imageBase) {
+  container.innerHTML = '';
+  const positions = [];
+  for (let y = 0; y < 3; y++) {
+    for (let x = 0; x < 3; x++) {
+      positions.push({ x: -x * 180, y: -y * 180 }); 
+    }
+  }
+  const shuffled = [...positions].sort(() => Math.random() - 0.5);
+
+  shuffled.forEach((pos, index) => {
+    const piece = document.createElement("div");
+    piece.className = "puzzle-piece";
+    piece.style.backgroundImage = `url(${imageFile(imageBase)})`;
+    piece.style.backgroundPosition = `${pos.x}px ${pos.y}px`;
+    piece.dataset.correct = `${positions[index].x},${positions[index].y}`;
+    piece.dataset.current = `${pos.x},${pos.y}`;
+    
+    // Đã bỏ thuộc tính draggable="true"
+    container.appendChild(piece);
+  });
+  enableClickToSwap(); // Gọi hàm click thay vì kéo thả
+}
+
+// Biến lưu trữ mảnh ghép đang được chọn
+let selectedPiece = null;
+
+function enableClickToSwap() {
+  const pieces = document.querySelectorAll(".puzzle-piece");
+  selectedPiece = null; // Reset lại trạng thái chọn khi tạo bảng mới
+
+  pieces.forEach(piece => {
+    piece.addEventListener("click", function() {
+      // Nếu đã hoàn thành game thì không cho click nữa
+      if (completed) return;
+
+      if (!selectedPiece) {
+        // Lần chạm đầu tiên: Chọn mảnh ghép
+        selectedPiece = this;
+        this.classList.add("dragging"); // Thêm class để tạo hiệu ứng đánh dấu
+        playAnimalSound(currentAnimal);
+      } else if (selectedPiece === this) {
+        // Chạm lại chính mảnh đó: Bỏ chọn
+        this.classList.remove("dragging");
+        selectedPiece = null;
+      } else {
+        // Lần chạm thứ hai vào mảnh khác: Thực hiện đổi chỗ
+        swapPieces(selectedPiece, this);
+        
+        // Xóa trạng thái chọn
+        selectedPiece.classList.remove("dragging");
+        selectedPiece = null;
+      }
+    });
+  });
+}
+
+function swapPieces(a,b){
+  const tempPos = a.style.backgroundPosition;
+  const tempData = a.dataset.current;
+  a.style.backgroundPosition = b.style.backgroundPosition;
+  a.dataset.current = b.dataset.current;
+  b.style.backgroundPosition = tempPos;
+  b.dataset.current = tempData;
+  checkWin();
+}
+
+function checkWin(){
+  const all = document.querySelectorAll(".puzzle-piece");
+  const isWin = [...all].every(p=>p.dataset.current===p.dataset.correct);
+  if(isWin && !completed){
+    completed = true;
+    popup.style.display='block';
+    winSound.play();
+  }
+}
+
+function resetPuzzle(){
+  completed=false;
+  popup.style.display='none';
+  createPuzzle(currentAnimal);
+}
+
+function loadAnimal(name){
+  currentAnimal = name;
+  const found = ANIMALS.find(a=>a.name===name);
+  title.innerHTML = `${found ? found.emoji : '🧩'} ${name}`;
+  voice.src = soundFile(name);
+  voice.play().catch(()=>{});
+  resetPuzzle();
+
+  const img=document.getElementById("sample-image");
+  img.src = imageFile(name);
+}
+
+function playAnimalSound(name){
+  const audio = new Audio(soundFile(name));
+  audio.play().catch(()=>{});
+}
+
+function toggleSampleImage(){
+  const img = document.getElementById("sample-image");
+  img.style.display=(img.style.display==="block")?"none":"block";
+}
+
+function toggleMusic(){
+  const btn = event.target;
+  musicOn=!musicOn;
+  if(musicOn){
+    bgMusic.play();
+    btn.textContent="🔊 Music Off";
+  }else{
+    bgMusic.pause();
+    btn.textContent="🔊 Music On";
+  }
+}
+
+/* Khởi động với 'Alice' như tiêu đề */
+window.addEventListener("load",()=>{
+  loadAnimal(currentAnimal);
+  voice.play().catch(()=>{});
+});
+
+document.addEventListener("click",()=>{
+  if(bgMusic.paused && musicOn) bgMusic.play();
+  if(voice.paused) voice.play();
+}, { once: true }); // Chỉnh lại một chút thành once: true để không chạy liên tục mỗi lần click màn hình
+</script>
+
+<footer class="home-footer">
+  <a id="homeButton" href="../INDEX.html" title="HOME" aria-label="HOME - quay về INDEX.html">HOME</a>
+</footer>
+</body>
+</html>

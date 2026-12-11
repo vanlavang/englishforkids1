@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Memory Matching Game - Finish Stats</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --brand:#6c63ff;
+      --brand-2:#40c4ff;
+      --success:#22c55e;
+      --danger:#ef4444;
+      --shadow:0 15px 30px rgba(0,0,0,0.1);
+    }
+
+    * { box-sizing:border-box; }
+    html, body { height:100%; overflow: hidden; margin: 0; }
+    body {
+      font-family:"Poppins", sans-serif;
+      background: #f0f4f8;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 5px 10px;
+    }
+
+    /* --- Header --- */
+    header.appbar {
+      width: min(1200px, 100%);
+      background: white;
+      border-radius: 15px;
+      box-shadow: var(--shadow);
+      display: flex; 
+      align-items: center; 
+      justify-content: center;
+      padding: 12px 15px;
+      z-index: 1000; 
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+    .game-title {
+      font-size: 22px;
+      color: var(--brand);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin: 0;
+      font-weight: 800;
+    }
+
+    /* --- Footer (Controls) --- */
+    footer.appbar {
+      width: min(1200px, 100%);
+      background: white;
+      border-radius: 15px;
+      box-shadow: var(--shadow);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 15px; padding: 10px 15px;
+      z-index: 1000; margin-top: auto; margin-bottom: 5px;
+      flex-shrink: 0;
+    }
+
+    .brand-box { display: flex; align-items: center; gap: 10px; }
+    .clock-chip { background: #000; color: #39ff14; padding: 4px 10px; border-radius: 6px; font-family: monospace; font-size: 16px; text-shadow: 0 0 5px #39ff14; }
+
+    .level-tabs { display: flex; gap: 4px; background: #eee; padding: 4px; border-radius: 10px; }
+    .btn-lvl {
+      border: none; padding: 6px 10px; border-radius: 7px;
+      font-weight: 800; cursor: pointer; font-size: 10px;
+      background: transparent; color: #666; transition: 0.3s;
+    }
+    .btn-lvl.active { background: white; color: var(--brand); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+    .header-btns { display: flex; gap: 8px; }
+    #headerReplay, #headerFinish {
+      border: none; padding: 6px 12px; border-radius: 8px; 
+      cursor: pointer; font-weight: 800; font-size: 11px; transition: 0.3s;
+    }
+    #headerReplay { background: #333; color: white; }
+    #headerFinish { background: var(--danger); color: white; }
+    #headerReplay:hover, #headerFinish:hover { transform: scale(1.05); opacity: 0.9; }
+
+    .stat-row { display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: 13px; }
+    .ctrl-group { display: flex; align-items: center; gap: 10px; }
+    .slider-box { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+    input[type="range"] { width: 55px; accent-color: var(--brand); cursor: pointer; }
+
+    .pen-tools { display: flex; gap: 5px; border-left: 2px solid #eee; padding-left: 10px; }
+    .btn-pen { border: none; padding: 6px 10px; border-radius: 8px; font-weight: 800; font-size: 11px; cursor: pointer; }
+    #penToggle { background: #eee; }
+    #penToggle.active { background: var(--danger); color: white; }
+    #penClear { background: #333; color: white; }
+
+    /* --- Game Area --- */
+    .stage-container { 
+      position: relative; flex: 1; width: 100%; 
+      display: flex; justify-content: center; align-items: center; 
+      min-height: 0; 
+      overflow: auto; 
+    }
+    .stage {
+      display: grid; gap: 15px; padding: 10px;
+      grid-template-rows: repeat(2, auto); justify-content: center;
+      transition: background 0.5s ease;
+    }
+
+    .card { position: relative; perspective: 1000px; cursor: pointer; width: min(240px, 22vw, 28vh); aspect-ratio: 1/1; }
+    .stage.lvl-0 .card { width: min(280px, 28vw, 32vh); }
+    .stage.lvl-2 .card { width: min(180px, 18vw, 25vh); }
+    .stage.lvl-3 .card { width: min(190px, 15vw, 25vh); }
+
+    .card-inner { position: absolute; inset: 0; border-radius: 15px; transform-style: preserve-3d; transition: transform 0.6s; }
+    .card.is-flipped .card-inner { transform: rotateY(180deg); }
+    
+    .face {
+      position: absolute; inset: 0; border-radius: 15px;
+      backface-visibility: hidden; border: 2px solid #e0e0ff;
+      background: white; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+    .face.back::before {
+      content: "Flip"; position: absolute; top: 6px; right: 6px;
+      background: #eee; font-size: 9px; padding: 1px 5px; border-radius: 10px; font-weight: 800; color: #444;
+    }
+    .face.back .pattern {
+      width: 50%; height: 50%; border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, var(--brand) 0 10deg, var(--brand-2) 10deg 20deg);
+    }
+    .face.front { transform: rotateY(180deg); flex-direction: column; }
+    .front img { width: 75%; height: 60%; object-fit: contain; }
+    .front .label { font-weight: 800; color: red; margin-top: 3px; font-size: 1.2em; }
+
+    .card.matched .card-inner { transform: rotateY(180deg) scale(1.05); }
+    .card.matched .face.front { border-color: var(--success); background: #f0fff4; box-shadow: 0 0 15px var(--success); }
+
+    .sparkle {
+      position: absolute; width: 10px; height: 10px; border-radius: 50%;
+      background: radial-gradient(circle, #fff, #ff6ec7);
+      pointer-events: none; animation: sparkleAnim 1s ease-out forwards; z-index: 200;
+    }
+    @keyframes sparkleAnim { 0% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-100px) scale(0); opacity: 0; } }
+
+    #drawCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 100; pointer-events: none; touch-action: none; }
+    #drawCanvas.active { pointer-events: auto; cursor: crosshair; }
+
+    /* Modals */
+    .modal { position: fixed; inset: 0; display: none; place-items: center; background: rgba(0,0,0,0.6); z-index: 2000; backdrop-filter: blur(4px); }
+    .modal.open { display: grid; }
+    .dialog { position: relative; background: white; border-radius: 20px; padding: 30px; text-align: center; width: 350px; box-shadow: var(--shadow); }
+    
+    /* Nút Close cho bản Finish */
+    .close-icon {
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        font-size: 24px;
+        color: #999;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+    .close-icon:hover {
+        color: #e53935;
+        transform: scale(1.2);
+    }
+
+    .stats-card h2 { color: var(--brand); margin-bottom: 20px; }
+    .stat-box { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; font-weight: 600; }
+    .stat-box span:last-child { color: var(--brand); }
+  </style>
+</head>
+<body>
+
+  <header class="appbar">
+    <h2 class="game-title">🎲 Matching Game 🎲</h2>
+  </header>
+
+  <div class="stage-container">
+    <main class="stage" id="stage"></main>
+    <canvas id="drawCanvas"></canvas>
+  </div>
+
+  <footer class="appbar">
+    <div class="stat-row">
+      <div class="clock-chip" id="clock">00:00</div>
+      <span>⏱️ <span id="timer">0s</span></span>
+      <span>🧩 <span id="moves">0</span></span>
+    </div>
+
+    <div class="level-tabs">
+      <button class="btn-lvl" onclick="changeLevel(0, this)">Lvl 0 (3x2)</button>
+      <button class="btn-lvl active" onclick="changeLevel(1, this)">Lvl 1 (4x2)</button>
+      <button class="btn-lvl" onclick="changeLevel(2, this)">Lvl 2 (5x2)</button>
+      <button class="btn-lvl" onclick="changeLevel(3, this)">Lvl 3 (6x2)</button>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="slider-box">VOL <input id="volume" type="range" min="0" max="1" step="0.01" value="0.6"></div>
+      <div class="slider-box">SPD <input id="speed" type="range" min="0.5" max="2" step="0.1" value="1"></div>
+    </div>
+
+    <div class="pen-tools">
+      <button id="penToggle" class="btn-pen">PEN: OFF</button>
+      <button id="penClear" class="btn-pen">CLEAR</button>
+    </div>
+
+    <div class="header-btns">
+      <button id="headerReplay" onclick="init()">↻ Replay</button>
+      <button id="headerFinish" onclick="finishGame()">🏁 Finish</button>
+    </div>
+  </footer>
+
+  <section class="modal" id="winModal">
+    <div class="dialog stats-card">
+      <span class="close-icon" onclick="closeWinModal()">✖</span>
+      <h2 id="modalTitle">🎉 EXCELLENT!</h2>
+      <div class="stat-box"><span>Cấp độ:</span> <span id="statLevel">-</span></div>
+      <div class="stat-box"><span>Hoàn thành:</span> <span id="statMatches">-</span></div>
+      <div class="stat-box"><span>Số lượt mở:</span> <span id="statMoves">-</span></div>
+      <div class="stat-box"><span>Thời gian:</span> <span id="statTime">-</span></div>
+      <div class="stat-box"><span>Đánh giá:</span> <span id="statRank">-</span></div>
+      <button onclick="init()" style="margin-top: 20px; padding: 12px 25px; border: none; background: var(--brand); color: white; border-radius: 10px; cursor: pointer; font-weight: 800; width: 100%;">preplay</button>
+    </div>
+  </section>
+
+  <audio id="audioWin" src="sounds/win.mp3"></audio>
+  <audio id="audioFlip" src="sounds/flip.mp3"></audio>
+  <audio id="audioFirework" src="sounds/firework.mp3"></audio>
+  <audio id="bgMusic" src="sounds/funny kids.mp3" loop></audio>
+  <button id="musicBtn" style="position:fixed; bottom:95px; right:15px; z-index:1000; padding: 12px; border-radius: 50%; border: none; background: #ff4757; color: white; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">🎵</button>
+
+  <script>
+ const ALL_IMAGES = [
+     { name: 'apple',     src: 'images/apple.png',     sound: 'sounds/apple.mp3' },
+{ name: 'lemon',     src: 'images/lemon.png',     sound: 'sounds/lemon.mp3' },
+{ name: 'banana',    src: 'images/banana.png',    sound: 'sounds/banana.mp3' },
+{ name: 'durian',    src: 'images/durian.png',    sound: 'sounds/durian.mp3' },
+{ name: 'guava',     src: 'images/guava.png',     sound: 'sounds/guava.mp3' },
+{ name: 'jackfruit', src: 'images/jackfruit.png', sound: 'sounds/jackfruit.mp3' },
+{ name: 'mango',     src: 'images/mango.png',     sound: 'sounds/mango.mp3' },
+{ name: 'orange',    src: 'images/orange.png',    sound: 'sounds/orange.mp3' }
+    ];
+
+    let currentLevel = 1;
+    let first = null, second = null, locked = false, matches = 0, moves = 0, secs = 0, timerId = null, started = false;
+    const stage = document.getElementById('stage');
+    const volInp = document.getElementById('volume');
+    const spdInp = document.getElementById('speed');
+    const bgMusic = document.getElementById('bgMusic');
+
+    document.getElementById('musicBtn').onclick = () => { if(bgMusic.paused) { bgMusic.play(); bgMusic.volume = 0.3; } else bgMusic.pause(); };
+
+    // --- Pen System ---
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    const penToggle = document.getElementById('penToggle');
+    let isDrawing = false, isPenActive = false;
+
+    function resizeCanvas() { canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight; ctx.strokeStyle = "red"; ctx.lineWidth = 4; ctx.lineCap = "round"; }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    penToggle.onclick = () => {
+      isPenActive = !isPenActive;
+      penToggle.classList.toggle('active', isPenActive);
+      penToggle.textContent = isPenActive ? "PEN: ON" : "PEN: OFF";
+      canvas.classList.toggle('active', isPenActive);
+    };
+    document.getElementById('penClear').onclick = () => ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    const getPos = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    };
+    canvas.addEventListener('mousedown', (e) => { if(!isPenActive) return; isDrawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+    canvas.addEventListener('mousemove', (e) => { if(!isDrawing || !isPenActive) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+    canvas.addEventListener('mouseup', () => isDrawing = false);
+    canvas.addEventListener('touchstart', (e) => { if(!isPenActive) return; isDrawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, {passive: false});
+    canvas.addEventListener('touchmove', (e) => { if(!isDrawing || !isPenActive) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }, {passive: false});
+    canvas.addEventListener('touchend', () => isDrawing = false);
+
+    // --- Logic ---
+    function shuffle(array) { return array.sort(() => Math.random() - 0.5); }
+
+    function changeLevel(lvl, btn) {
+        currentLevel = lvl;
+        document.querySelectorAll('.btn-lvl').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        init();
+    }
+
+    function init() {
+      document.getElementById('winModal').classList.remove('open');
+      stage.innerHTML = '';
+      stage.className = "stage"; 
+      locked = false; // Đảm bảo mở khóa lật thẻ bài
+      first = null;
+      second = null;
+      
+      let pairCount = 4; 
+      if (currentLevel === 0) { pairCount = 3; stage.classList.add("lvl-0"); stage.style.gridTemplateColumns = "repeat(3, auto)"; }
+      else if (currentLevel === 1) { pairCount = 4; stage.style.gridTemplateColumns = "repeat(4, auto)"; }
+      else if (currentLevel === 2) { pairCount = 5; stage.style.gridTemplateColumns = "repeat(5, auto)"; }
+      else if (currentLevel === 3) { pairCount = 6; stage.classList.add("lvl-3"); stage.style.gridTemplateColumns = "repeat(6, auto)"; }
+
+      const selectedImages = shuffle([...ALL_IMAGES]).slice(0, pairCount);
+      const deck = shuffle([...selectedImages, ...selectedImages]);
+      
+      deck.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<div class="card-inner">
+          <div class="face back"><div class="pattern"></div></div>
+          <div class="face front"><img src="${item.src}"><div class="label">${item.name}</div></div>
+        </div>`;
+        card.onclick = () => onFlip(card, item);
+        stage.appendChild(card);
+      });
+
+      matches = 0; moves = 0; secs = 0; started = false; clearInterval(timerId);
+      document.getElementById('timer').textContent = '0s';
+      document.getElementById('moves').textContent = '0';
+      resizeCanvas();
+    }
+
+    function finishGame() {
+      // Loại bỏ điều kiện chặn click để người chơi có thể kết thúc game bất kỳ lúc nào
+      clearInterval(timerId);
+      locked = true; // Khóa bàn chơi, không cho lật thêm
+      
+      let pairTarget = 4;
+      if (currentLevel === 0) pairTarget = 3;
+      else if (currentLevel === 2) pairTarget = 5;
+      else if (currentLevel === 3) pairTarget = 6;
+
+      document.getElementById('modalTitle').textContent = matches === pairTarget ? "🎉FINISH!" : "🏁 FINISH";
+      document.getElementById('statLevel').textContent = "Level " + currentLevel;
+      document.getElementById('statMatches').textContent = matches + "/" + pairTarget + " cặp";
+      document.getElementById('statMoves').textContent = moves + " lượt";
+      document.getElementById('statTime').textContent = secs + " giây";
+      
+      // Đánh giá xếp hạng
+      let rank = "Cố gắng lên!";
+      if (matches === pairTarget) {
+          if (moves <= pairTarget + 3) rank = "🥇 Xuất sắc!";
+          else if (moves <= pairTarget + 6) rank = "🥈 Giỏi!";
+          else rank = "🥉 Khá!";
+      }
+
+      document.getElementById('statRank').textContent = rank;
+      document.getElementById('winModal').classList.add('open');
+      
+      // Chạy âm thanh nếu có user action
+      let winAudio = document.getElementById('audioWin');
+      winAudio.volume = volInp.value;
+      winAudio.play().catch(e => console.log("Audio play prevented before user interaction"));
+    }
+    
+    function closeWinModal() {
+        document.getElementById('winModal').classList.remove('open');
+    }
+
+    function spawnSparkles(x, y) {
+        for(let i=0; i<15; i++){
+            const s = document.createElement('div');
+            s.className = 'sparkle';
+            s.style.left = x + (Math.random()*100 - 50) + 'px';
+            s.style.top = y + (Math.random()*100 - 50) + 'px';
+            stage.appendChild(s);
+            setTimeout(() => s.remove(), 1000);
+        }
+    }
+
+    function onFlip(card, item) {
+      if(locked || isPenActive || card.classList.contains('is-flipped')) return;
+      if(!started) { started = true; timerId = setInterval(() => { secs++; document.getElementById('timer').textContent = secs+'s'; }, 1000); }
+      
+      card.classList.add('is-flipped');
+      const fSnd = document.getElementById('audioFlip'); fSnd.volume = volInp.value; fSnd.play();
+      const voice = new Audio(item.sound); voice.volume = volInp.value; voice.playbackRate = spdInp.value; voice.play();
+
+      if(!first) { first = {card, item}; return; }
+      second = {card, item}; locked = true; moves++; document.getElementById('moves').textContent = moves;
+
+      let pairTarget = (currentLevel === 0) ? 3 : (currentLevel === 1 ? 4 : (currentLevel === 2 ? 5 : 6));
+
+      if(first.item.name === second.item.name) {
+        matches++;
+        const fwSnd = document.getElementById('audioFirework'); fwSnd.volume = volInp.value; fwSnd.play();
+        stage.style.background = 'linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%)';
+        setTimeout(() => stage.style.background = 'transparent', 600);
+        spawnSparkles(first.card.offsetLeft + 50, first.card.offsetTop + 50);
+        spawnSparkles(second.card.offsetLeft + 50, second.card.offsetTop + 50);
+
+        first.card.classList.add('matched'); second.card.classList.add('matched');
+        first = second = null; locked = false;
+        
+        if(matches === pairTarget) { finishGame(); }
+      } else {
+        setTimeout(() => { first.card.classList.remove('is-flipped'); second.card.classList.remove('is-flipped'); first = second = null; locked = false; }, 800);
+      }
+    }
+
+    setInterval(() => { const now = new Date(); document.getElementById("clock").textContent = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"); }, 1000);
+    init();
+  </script>
+</body>
+</html>

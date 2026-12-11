@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Flashcard Memory Pair Game</title>
+  <style>
+/* ===== Footer Volume (luôn hiển thị) ===== */
+.footer-volume{
+  position:fixed; left:0; right:0; bottom:0;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  background:#fff; border-top:1px solid #ddd;
+  padding:10px 14px; z-index:9999;
+  box-shadow:0 -4px 12px rgba(0,0,0,.06);
+  font-weight:800;
+}
+.footer-volume input[type="range"]{ width:220px; }
+/* Chống footer che nội dung */
+.footer-spacer{ height:56px; }
+
+.chip.clock {
+  background: pink;
+  color: blue;
+  font-family: 'Courier New', monospace;
+  font-size:30px;
+  font-weight:1000;
+  text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14;
+}
+
+@font-face {
+  font-family: 'UTM Avo';
+  src: url('UTMAvoBold.ttf') format('truetype');
+  font-weight: bold;
+  font-style: normal;
+}
+
+body {
+  font-family: 'UTM Avo', Arial, sans-serif;
+  background: linear-gradient(135deg, #d9f7ff, #fce4ec);
+  margin: 0;
+  padding: 0x 20px 20px;  /* trên 5px, trái/phải 20px, dưới 20px */
+  text-align: center;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+h1 {
+  margin: 0px 0 0;   /* trên 5px, trái/phải 0, dưới 15px */
+  color: #e91e63;
+  text-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+}
+
+.game-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 15px;
+  width: 100%;
+  max-width: 1200px;
+  margin-top: 0px;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  perspective: 800px;
+  cursor: pointer;
+}
+
+.card-inner {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+  border-radius: 12px;
+}
+
+.card.flipped .card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-front, .card-back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+}
+
+.card-front img {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+}
+
+.card-front .text {
+  font-weight: bold;
+  font-size: 32px;
+  color: green;
+  text-transform: none;
+}
+
+.card-back {
+  background: #ffccbc;
+  transform: rotateY(180deg);
+}
+
+.popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  display: none;
+}
+
+.popup img {
+  width: 200px;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+}
+
+/* Confetti canvas */
+#confetti {
+  position: fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:2000;
+}
+
+/* Replay button */
+.controls {
+  margin-top: 20px;
+}
+
+.btn {
+  background: #2196F3;
+  color: #fff;
+  font-size: 18px;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  transition: background 0.3s ease, transform 0.2s;
+}
+.btn:hover {
+  background: #1976D2;
+  transform: scale(1.05);
+}
+  </style>
+</head>
+<body>
+<!-- Footer Volume -->
+<div class="footer-volume" role="group" aria-label="Điều chỉnh âm lượng">
+  <div class="chip clock" id="clock"><span>00:00</span></div>
+
+  <button id="musicToggle" class="btn">🎵 Music On</button>
+
+  <span>🔊 Volume</span>
+  <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4" aria-label="Volume slider">
+  <span id="volumeValue">40%</span>
+</div>
+<div class="footer-spacer" aria-hidden="true"></div>
+
+<h1>🐾 Flashcard Memory Pair Game 🐾</h1>
+
+<div class="game-board" id="gameBoard"></div>
+
+<div class="popup" id="popup">
+  <img id="popupImage" src="" alt="popup">
+</div>
+
+<canvas id="confetti"></canvas>
+
+<div class="controls">
+  <button class="btn" onclick="resetGame()">🔄 Replay</button>
+</div>
+
+<!-- Nhạc nền -->
+<audio id="bg-music" src="sounds/funny kids.mp3" loop></audio>
+
+<script>
+  const cardsData = [
+ { name: "My name's Alice", img: "images/Alice.png", sound: "sounds/My name's Alice.mp3" },
+  { name: "My name's Smith", img: "images/Smith.png", sound: "sounds/My name's Smith.mp3" },
+  { name: "My name's Mun mun", img: "images/Mun mun.png", sound: "sounds/My name's Mun mun.mp3" },
+  { name: "My name's Mi mi", img: "images/Mi mi.png", sound: "sounds/My name's Mi mi.mp3" },
+  { name: "My name's Suzy", img: "images/Suzy.png", sound: "sounds/My name's Suzy.mp3" },
+  { name: "My name's Felix", img: "images/Felix.png", sound: "sounds/My name's Felix.mp3" }
+
+];
+
+
+  let gameCards = [];
+  let flippedCards = [];
+  let matchedCards = [];
+
+  const gameBoard = document.getElementById('gameBoard');
+  const popup = document.getElementById('popup');
+  const popupImage = document.getElementById('popupImage');
+
+  function generateCards() {
+    gameCards = [];
+    cardsData.forEach(card => {
+      gameCards.push({ type: "image", name: card.name, img: card.img, sound: card.sound });
+      gameCards.push({ type: "text", name: card.name, text: card.name, sound: card.sound });
+    });
+    gameCards.sort(() => 0.5 - Math.random());
+  }
+function formatName(fullText) {
+  // fullText dạng: "My name's Alice"
+  const parts = fullText.split(" ");
+
+  // bỏ "My", "name's" → lấy phần tên phía sau
+  const name = parts.slice(2).join(" ");
+
+  return `
+    <span style="color:blue;">My name's</span>
+    <span style="color:red; font-weight:900;"> ${name}</span>
+  `;
+}
+
+  function createCard(cardData) {
+    const card = document.createElement('div');
+    card.classList.add('card');
+    card.dataset.name = cardData.name;
+    card.dataset.sound = cardData.sound;
+
+    let frontContent = cardData.type === "image" 
+      ? `<img src="${cardData.img}" alt="${cardData.name}">`
+      : `<div class="text">${formatName(cardData.text)}</div>`;
+
+
+    card.innerHTML = `
+      <div class="card-inner">
+        <div class="card-front">${frontContent}</div>
+        <div class="card-back"></div>
+      </div>
+    `;
+
+    card.addEventListener('click', () => {
+      if (card.classList.contains('flipped') || flippedCards.length === 2) return;
+      playSound(card.dataset.sound);
+      card.classList.add('flipped');
+      flippedCards.push(card);
+      if (flippedCards.length === 2) checkMatch();
+    });
+    return card;
+  }
+
+  function checkMatch() {
+    const [card1, card2] = flippedCards;
+    if (card1.dataset.name === card2.dataset.name) {
+      showPopup('images/win.gif');
+      playSound('sounds/win.mp3');
+      matchedCards.push(card1.dataset.name);
+      flippedCards = [];
+      if (matchedCards.length === cardsData.length) {
+        setTimeout(() => launchConfetti(), 500);
+      }
+    } else {
+      showPopup('images/wrong.gif');
+      playSound('sounds/wrong.mp3');
+      setTimeout(() => {
+        card1.classList.remove('flipped');
+        card2.classList.remove('flipped');
+        flippedCards = [];
+      }, 1000);
+    }
+  }
+
+  function playSound(source) {
+    const sound = new Audio(source);
+    sound.play();
+  }
+
+  function showPopup(imageSrc) {
+    popupImage.src = imageSrc;
+    popup.style.display = 'block';
+    setTimeout(() => { popup.style.display = 'none'; }, 1000);
+  }
+
+  function initGame() {
+    gameBoard.innerHTML = "";
+    generateCards();
+    flippedCards = [];
+    matchedCards = [];
+    gameCards.forEach(cardData => {
+      const card = createCard(cardData);
+      gameBoard.appendChild(card);
+    });
+  }
+
+  function resetGame() {
+    initGame();
+  }
+
+  /* Confetti Effect */
+  function launchConfetti() {
+    const canvas = document.getElementById("confetti");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const confettis = Array.from({length:150}, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height - canvas.height,
+      r: Math.random() * 6 + 4,
+      d: Math.random() * 0.5 + 0.5,
+      color: `hsl(${Math.random()*360},100%,50%)`
+    }));
+    function draw() {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      confettis.forEach(c=>{
+        ctx.beginPath();
+        ctx.arc(c.x,c.y,c.r,0,2*Math.PI);
+        ctx.fillStyle=c.color;
+        ctx.fill();
+      });
+      update();
+    }
+    function update() {
+      confettis.forEach(c=>{
+        c.y += c.d*4;
+        if(c.y>canvas.height){
+          c.y = -10; c.x=Math.random()*canvas.width;
+        }
+      });
+    }
+    let interval = setInterval(draw,20);
+    setTimeout(()=>{clearInterval(interval); ctx.clearRect(0,0,canvas.width,canvas.height);},5000);
+  }
+
+  // Start first game
+  initGame();
+
+  // Clock
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, "0");
+    const m = String(now.getMinutes()).padStart(2, "0");
+    document.getElementById("clock").textContent = `${h}:${m}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ===== Footer Volume =====
+  const volumeSlider = document.getElementById('volumeControl');
+  const volumeValue  = document.getElementById('volumeValue');
+  const bg = document.getElementById('bg-music');
+  const VOLUME_DEFAULT = 0.4;
+
+  function applyVolume(v){
+    try { bg.volume = v; } catch(e){}
+    volumeValue.textContent = Math.round(v*100) + '%';
+  }
+
+  volumeSlider.value = String(VOLUME_DEFAULT);
+  applyVolume(VOLUME_DEFAULT);
+
+  volumeSlider.addEventListener('input', ()=>{
+    const v = parseFloat(volumeSlider.value);
+    applyVolume(v);
+  });
+
+  // Monkey-patch Audio
+  (function(){
+    const _Audio = window.Audio;
+    window.Audio = function(src){
+      const a = new _Audio(src);
+      try {
+        a.volume = parseFloat(document.getElementById('volumeControl')?.value || '0.4');
+      } catch(e){}
+      return a;
+    };
+  })();
+
+  // ===== Music On/Off =====
+  const musicToggle = document.getElementById('musicToggle');
+  let musicOn = false;
+  musicToggle.addEventListener('click', ()=>{
+    if(musicOn){
+      bg.pause();
+      musicToggle.textContent = "🎵 Music On";
+    }else{
+      bg.play();
+      musicToggle.textContent = "🔇 Music Off";
+    }
+    musicOn = !musicOn;
+  });
+
+</script>
+</body>
+</html>

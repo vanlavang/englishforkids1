@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>JIGSAW PUZZLE - WILD ANIMALS</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+  @font-face {
+    font-family: 'UTM Avo';
+    src: local('UTM Avo'), url('fonts/UTMAvo.ttf') format('truetype');
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    margin: 0;
+    font-family: 'UTM Avo', Calibri, Arial, sans-serif;
+    background: #eef6ff;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .left {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 10px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .top-bar {
+    width: 100%;
+    max-width: 980px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  h2#title {
+    font-size: 40px;
+    margin: 0;
+    color: #e53935;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill-btn {
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 999px;
+    border: 2px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+
+  .pill-btn:hover {
+    border-color: #4285f4;
+    background: #f0f7ff;
+  }
+
+  .pill-btn.active {
+    background: #4285f4;
+    color: #ffffff;
+    border-color: #2b6cb0;
+  }
+
+  .pill-btn.level3.active {
+    background: #e53935;
+    border-color: #b71c1c;
+    color: #ffffff;
+  }
+
+  /* =====================================================================
+     LEVEL 1 & LEVEL 2: BẢNG SILHOUETTE MỜ + KHAY MẢNH GHÉP
+     ===================================================================== */
+  .workspace {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    flex: 1;
+    width: 100%;
+    max-width: 980px;
+  }
+
+  .board-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .board-label {
+    font-size: 15px;
+    font-weight: bold;
+    color: #475569;
+    background: #ffffff;
+    padding: 5px 16px;
+    border-radius: 999px;
+    border: 2px solid #cbd5e1;
+  }
+
+  .board {
+    position: relative;
+    width: 450px;
+    height: 450px;
+    background: #ffffff;
+    border: 6px solid #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+    overflow: hidden;
+  }
+
+  .silhouette-guide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+    z-index: 1;
+    filter: brightness(0) opacity(0.18);
+    transition: opacity 0.25s ease, filter 0.25s ease;
+  }
+
+  .silhouette-guide.color-hint {
+    filter: opacity(0.28);
+  }
+
+  .silhouette-guide.hidden {
+    opacity: 0;
+  }
+
+  .slots-grid {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    z-index: 2;
+  }
+
+  .puzzle-slot {
+    position: relative;
+    border: 2px dashed rgba(100, 116, 139, 0.45);
+    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .puzzle-slot.drag-over {
+    background: rgba(66, 133, 244, 0.22);
+    border: 3px solid #4285f4;
+  }
+
+  .puzzle-slot.hint-glow {
+    background: rgba(255, 193, 7, 0.35);
+    border: 4px solid #ff9800;
+    box-shadow: inset 0 0 18px rgba(255, 152, 0, 0.55);
+  }
+
+  .puzzle-slot.wrong-flash {
+    background: rgba(255, 71, 87, 0.25);
+    border: 3px solid #ff4757;
+    animation: shake 0.35s ease;
+  }
+
+  .puzzle-slot.filled,
+  .puzzle-slot.auto-filled {
+    border-color: transparent;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .board.completed .puzzle-slot {
+    border: none;
+  }
+
+  .slot-number {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    color: rgba(100, 116, 139, 0.55);
+    background: rgba(255, 255, 255, 0.75);
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .puzzle-slot.filled .slot-number {
+    display: none;
+  }
+
+  .placed-piece {
+    width: 100%;
+    height: 100%;
+    background-repeat: no-repeat;
+    animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .tray-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tray {
+    width: 340px;
+    min-height: 450px;
+    max-height: 470px;
+    background: #ffffff;
+    border: 3px dashed #94a3b8;
+    border-radius: 18px;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    align-content: center;
+    justify-items: center;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  }
+
+  .tray.grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .tray-piece {
+    border-radius: 10px;
+    border: 3px solid #cbd5e1;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+    cursor: grab;
+    background-repeat: no-repeat;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    touch-action: none;
+  }
+
+  .tray-piece:hover {
+    transform: scale(1.05);
+    border-color: #4285f4;
+  }
+
+  .tray-piece.selected {
+    border: 4px solid #ff9800;
+    transform: scale(1.07);
+    box-shadow: 0 0 0 4px rgba(255, 152, 0, 0.28), 0 8px 18px rgba(255, 152, 0, 0.35);
+  }
+
+  .tray-piece.placed {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .drag-ghost {
+    position: fixed;
+    pointer-events: none;
+    z-index: 5000;
+    border-radius: 10px;
+    border: 4px solid #ff9800;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+    transform: translate(-50%, -50%) scale(1.06);
+    background-repeat: no-repeat;
+  }
+
+  /* =====================================================================
+     LEVEL 3 (BẢN GỐC 29-JIGSAW PUZZLE): HOÁN ĐỔI 3x3 KHÔNG BÓNG MỜ
+     ===================================================================== */
+  .level3-workspace {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    gap: 10px;
+  }
+
+  .l3-container {
+    display: grid;
+    grid-template-columns: repeat(3, 170px);
+    grid-template-rows: repeat(3, 170px);
+    gap: 4px;
+    position: relative;
+    background: #ddd;
+    padding: 4px;
+    border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  }
+
+  .puzzle-piece {
+    width: 170px;
+    height: 170px;
+    background-size: 510px 510px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background-position 0.3s cubic-bezier(0.25, 0.1, 0.25, 1),
+                transform 0.2s ease,
+                box-shadow 0.2s ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    touch-action: manipulation;
+    box-sizing: border-box;
+    background-color: #fff;
+  }
+
+  .puzzle-piece.selected {
+    filter: brightness(1.2);
+    transform: scale(0.92);
+    border: 3px solid #ff9800;
+    box-shadow: 0 5px 15px rgba(255, 152, 0, 0.4);
+    z-index: 10;
+  }
+
+  /* POPUP CHIẾN THẮNG */
+  #popup {
+    position: fixed;
+    top: 50%;
+    left: 42%;
+    transform: translate(-50%, -50%);
+    display: none;
+    z-index: 2000;
+    text-align: center;
+  }
+
+  #popup img {
+    width: 280px;
+    border-radius: 20px;
+    box-shadow: 0 0 25px rgba(0, 0, 0, 0.3);
+  }
+
+  /* CỘT PHẢI: DANH SÁCH CON VẬT */
+  .right {
+    width: 290px;
+    padding: 8px 14px;
+    border-left: 2px solid #dbeafe;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+
+  .right h3 {
+    margin: 5px 0;
+    font-size: 18px;
+    color: #64748b;
+    text-align: center;
+  }
+
+  .right ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex-grow: 1;
+  }
+
+  .right li {
+    margin: 3px 0;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 32px;
+    line-height: 1.15;
+    transition: all 0.2s ease;
+    border: 3px solid transparent;
+    white-space: nowrap;
+  }
+
+  .right li:hover {
+    background: #f1f5f9;
+  }
+
+  .right li.active {
+    background: #fff5e6;
+    border-color: #ff9800;
+    font-weight: bold;
+    animation: sparkle 1.2s infinite;
+  }
+
+  .right button {
+    padding: 10px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 6px;
+    width: 100%;
+    border-radius: 10px;
+    background: #f1f5f9;
+    border: 2px solid #cbd5e1;
+    color: #334155;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+
+  .right button:hover {
+    background: #e2e8f0;
+  }
+
+  #sample-box {
+    display: none;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+
+  #sample-image {
+    width: 120px;
+    height: 120px;
+    object-fit: contain;
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  @keyframes sparkle {
+    0% { color: #ff0000; transform: scale(1.02); }
+    33% { color: #4caf50; }
+    66% { color: #2196f3; }
+    100% { color: #ff0000; transform: scale(1.02); }
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.75); opacity: 0.5; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="left">
+  <div class="top-bar">
+    <h2 id="title" title="Bấm để nghe phát âm" onclick="playAnimalSound(currentAnimal)">🦛 hippo</h2>
+    <div class="top-actions">
+      <button class="pill-btn active" id="btn-l1" onclick="setLevel(1)">⭐ Level 1 (2×2)</button>
+      <button class="pill-btn" id="btn-l2" onclick="setLevel(2)">⭐⭐ Level 2 (3×3)</button>
+      <button class="pill-btn level3" id="btn-l3" onclick="setLevel(3)">⭐⭐⭐ Level 3 (Khó)</button>
+      <button class="pill-btn active" id="btn-silhouette" onclick="cycleSilhouette()">👤 Bóng mờ: Đen</button>
+      <button class="pill-btn" id="btn-hint" onclick="showHint()">💡 Gợi ý</button>
+    </div>
+  </div>
+
+  <!-- LEVEL 1 & LEVEL 2: SILHOUETTE + KHAY MẢNH GHÉP -->
+  <div class="workspace" id="easy-workspace">
+    <div class="board-wrap">
+      <div class="board-label">🎯 Kéo hoặc chạm mảnh ghép vào đúng bóng mờ</div>
+      <div class="board" id="puzzle-board">
+        <img id="silhouette-img" class="silhouette-guide" src="" alt="Silhouette guide">
+        <div class="slots-grid" id="slots-grid"></div>
+      </div>
+    </div>
+
+    <div class="tray-wrap">
+      <div class="board-label">🧩 Chọn mảnh ghép (<span id="progress-text">0/4</span>)</div>
+      <div class="tray" id="pieces-tray"></div>
+    </div>
+  </div>
+
+  <!-- LEVEL 3: BẢN GỐC 29-JIGSAW PUZZLE (HOÁN ĐỔI 3x3) -->
+  <div class="level3-workspace" id="level3-workspace">
+    <div class="board-label">🔥 Chạm 2 mảnh bất kỳ để đổi vị trí cho nhau</div>
+    <div class="l3-container" id="l3-puzzle-container"></div>
+  </div>
+
+  <div id="popup"><img src="images/win.gif" alt="Great!"></div>
+</div>
+
+<div class="right">
+  <h3>DANH SÁCH:</h3>
+  <div id="sample-box">
+    <img id="sample-image" src="" alt="Sample" title="Bấm để nghe phát âm" onclick="playAnimalSound(currentAnimal)">
+  </div>
+  <ul id="animal-list"></ul>
+  <div class="controls">
+    <button onclick="toggleSampleImage()">🖼️ Xem hình mẫu</button>
+    <button onclick="resetPuzzle()">🔁 Chơi lại</button>
+    <button id="btn-music" onclick="toggleMusic()">🔊 Music: ON</button>
+  </div>
+</div>
+
+<audio id="bg-music" src="sounds/funny kids.mp3" loop></audio>
+<audio id="voice" src="sounds/hippo.mp3"></audio>
+<audio id="win-sound" src="sounds/win.mp3"></audio>
+<audio id="correct-sound" src="sounds/correct.mp3"></audio>
+<audio id="wrong-sound" src="sounds/incorrect.mp3"></audio>
+
+<script>
+const IMG_EXT = 'png';
+const BOARD_SIZE = 450;
+const ANIMALS = [
+  { name: 'hippo',     emoji: '🦛', empty3x3: [0, 8] },
+  { name: 'panda',     emoji: '🐼', empty3x3: [] },
+  { name: 'crocodile', emoji: '🐊', empty3x3: [] },
+  { name: 'zebra',     emoji: '🦓', empty3x3: [0, 5, 8] },
+  { name: 'giraffe',   emoji: '🦒', empty3x3: [5] },
+  { name: 'monkey',    emoji: '🐵', empty3x3: [8] }
+];
+
+const easyWorkspace = document.getElementById("easy-workspace");
+const level3Workspace = document.getElementById("level3-workspace");
+const l3Container = document.getElementById("l3-puzzle-container");
+
+const boardEl = document.getElementById("puzzle-board");
+const slotsGrid = document.getElementById("slots-grid");
+const trayEl = document.getElementById("pieces-tray");
+const silhouetteImg = document.getElementById("silhouette-img");
+const titleEl = document.getElementById("title");
+const popupEl = document.getElementById("popup");
+const progressText = document.getElementById("progress-text");
+const listEl = document.getElementById("animal-list");
+const btnSilhouette = document.getElementById("btn-silhouette");
+const btnHint = document.getElementById("btn-hint");
+
+const bgMusic = document.getElementById("bg-music");
+const voice = document.getElementById("voice");
+const winSound = document.getElementById("win-sound");
+const correctSound = document.getElementById("correct-sound");
+const wrongSound = document.getElementById("wrong-sound");
+
+let currentAnimal = ANIMALS[0].name;
+let currentLevel = 1; // 1: 2x2 bóng mờ | 2: 3x3 bóng mờ bỏ ô trống | 3: 3x3 hoán đổi (file 29)
+let silhouetteMode = 'dark'; // 'dark' | 'color' | 'off'
+let completed = false;
+let musicOn = true;
+let placedCount = 0;
+let activeTotal = 4;
+let selectedPieceEl = null;
+let l3SelectedPiece = null;
+
+function imageFile(baseName) { return `images/${baseName}.${IMG_EXT}`; }
+function soundFile(baseName) { return `sounds/${baseName}.mp3`; }
+
+function playSfx(audioEl) {
+  audioEl.pause();
+  audioEl.currentTime = 0;
+  audioEl.play().catch(() => {});
+}
+
+function playAnimalSound(name) {
+  voice.pause();
+  voice.currentTime = 0;
+  voice.src = soundFile(name);
+  voice.play().catch(() => {});
+}
+
+function buildList() {
+  listEl.innerHTML = '';
+  ANIMALS.forEach(a => {
+    const li = document.createElement('li');
+    li.id = `item-${a.name}`;
+    li.textContent = `${a.emoji} ${a.name}`;
+    li.onclick = () => loadAnimal(a.name);
+    listEl.appendChild(li);
+  });
+}
+
+function setLevel(level) {
+  currentLevel = level;
+  document.getElementById("btn-l1").classList.toggle("active", level === 1);
+  document.getElementById("btn-l2").classList.toggle("active", level === 2);
+  document.getElementById("btn-l3").classList.toggle("active", level === 3);
+
+  const isL3 = level === 3;
+  easyWorkspace.style.display = isL3 ? "none" : "flex";
+  level3Workspace.style.display = isL3 ? "flex" : "none";
+  btnSilhouette.style.display = isL3 ? "none" : "inline-block";
+  btnHint.style.display = isL3 ? "none" : "inline-block";
+
+  resetPuzzle();
+}
+
+function applySilhouetteMode() {
+  silhouetteImg.classList.remove("color-hint", "hidden");
+  if (silhouetteMode === 'dark') {
+    btnSilhouette.textContent = "👤 Bóng mờ: Đen";
+    btnSilhouette.classList.add("active");
+  } else if (silhouetteMode === 'color') {
+    silhouetteImg.classList.add("color-hint");
+    btnSilhouette.textContent = "🌈 Bóng mờ: Màu";
+    btnSilhouette.classList.add("active");
+  } else {
+    silhouetteImg.classList.add("hidden");
+    btnSilhouette.textContent = "🚫 Bóng mờ: Tắt";
+    btnSilhouette.classList.remove("active");
+  }
+}
+
+function cycleSilhouette() {
+  if (silhouetteMode === 'dark') silhouetteMode = 'color';
+  else if (silhouetteMode === 'color') silhouetteMode = 'off';
+  else silhouetteMode = 'dark';
+  applySilhouetteMode();
+}
+
+/* =====================================================================
+   LEVEL 1 & LEVEL 2 LOGIC
+   ===================================================================== */
+function createEasyPuzzle(imageBase, gridSize) {
+  slotsGrid.innerHTML = '';
+  trayEl.innerHTML = '';
+  boardEl.classList.remove('completed');
+  selectedPieceEl = null;
+  placedCount = 0;
+  completed = false;
+  popupEl.style.display = 'none';
+
+  const animalObj = ANIMALS.find(a => a.name === imageBase);
+  const skipSet = new Set(gridSize === 3 && animalObj && animalObj.empty3x3 ? animalObj.empty3x3 : []);
+
+  const pieceSize = BOARD_SIZE / gridSize;
+  const trayPieceSize = gridSize === 2 ? 145 : 98;
+  const trayBgSize = trayPieceSize * gridSize;
+
+  slotsGrid.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+  slotsGrid.style.gridTemplateRows = `repeat(${gridSize}, 1fr)`;
+  trayEl.classList.toggle("grid-3", gridSize === 3);
+
+  const imgUrl = imageFile(imageBase);
+  silhouetteImg.src = imgUrl;
+  applySilhouetteMode();
+
+  const piecesData = [];
+  let displayNumber = 0;
+
+  for (let row = 0; row < gridSize; row++) {
+    for (let col = 0; col < gridSize; col++) {
+      const idx = row * gridSize + col;
+      const isSkipped = skipSet.has(idx);
+
+      const slot = document.createElement("div");
+      slot.className = "puzzle-slot";
+      slot.dataset.index = idx;
+
+      if (isSkipped) {
+        slot.classList.add("auto-filled");
+        const autoTile = document.createElement("div");
+        autoTile.className = "placed-piece";
+        autoTile.style.animation = "none";
+        autoTile.style.backgroundImage = `url(${imgUrl})`;
+        autoTile.style.backgroundSize = `${BOARD_SIZE}px ${BOARD_SIZE}px`;
+        autoTile.style.backgroundPosition = `${-col * pieceSize}px ${-row * pieceSize}px`;
+        slot.appendChild(autoTile);
+      } else {
+        displayNumber++;
+        piecesData.push({ idx, row, col });
+        slot.innerHTML = `<span class="slot-number">${displayNumber}</span>`;
+        slot.addEventListener("click", () => {
+          if (completed) return;
+          if (selectedPieceEl) {
+            tryPlacePiece(selectedPieceEl, slot, gridSize);
+          } else {
+            playAnimalSound(currentAnimal);
+          }
+        });
+      }
+      slotsGrid.appendChild(slot);
+    }
+  }
+
+  activeTotal = piecesData.length;
+  progressText.textContent = `0/${activeTotal}`;
+
+  const shuffled = [...piecesData].sort(() => Math.random() - 0.5);
+  if (shuffled.length > 1 && shuffled.every((p, i) => p.idx === piecesData[i].idx)) {
+    [shuffled[0], shuffled[shuffled.length - 1]] = [shuffled[shuffled.length - 1], shuffled[0]];
+  }
+
+  shuffled.forEach(p => {
+    const piece = document.createElement("div");
+    piece.className = "tray-piece";
+    piece.dataset.index = p.idx;
+    piece.dataset.row = p.row;
+    piece.dataset.col = p.col;
+    piece.style.width = `${trayPieceSize}px`;
+    piece.style.height = `${trayPieceSize}px`;
+    piece.style.backgroundImage = `url(${imgUrl})`;
+    piece.style.backgroundSize = `${trayBgSize}px ${trayBgSize}px`;
+    piece.style.backgroundPosition = `${-p.col * trayPieceSize}px ${-p.row * trayPieceSize}px`;
+
+    setupPieceInteraction(piece, imgUrl, pieceSize, gridSize);
+    trayEl.appendChild(piece);
+  });
+}
+
+function setupPieceInteraction(piece, imgUrl, boardPieceSize, gridSize) {
+  piece.addEventListener("pointerdown", (e) => {
+    if (completed || piece.classList.contains("placed")) return;
+    e.preventDefault();
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    let moved = false;
+    let ghost = null;
+    let lastHoverSlot = null;
+
+    const onMove = (ev) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > 8) {
+        moved = true;
+        selectPiece(piece);
+        ghost = document.createElement("div");
+        ghost.className = "drag-ghost";
+        ghost.style.width = `${boardPieceSize}px`;
+        ghost.style.height = `${boardPieceSize}px`;
+        ghost.style.backgroundImage = `url(${imgUrl})`;
+        ghost.style.backgroundSize = `${BOARD_SIZE}px ${BOARD_SIZE}px`;
+        ghost.style.backgroundPosition = `${-piece.dataset.col * boardPieceSize}px ${-piece.dataset.row * boardPieceSize}px`;
+        document.body.appendChild(ghost);
+        piece.style.opacity = "0.35";
+      }
+
+      if (moved && ghost) {
+        ghost.style.left = `${ev.clientX}px`;
+        ghost.style.top = `${ev.clientY}px`;
+
+        const targetSlot = getSlotUnderPoint(ev.clientX, ev.clientY);
+        if (lastHoverSlot && lastHoverSlot !== targetSlot) {
+          lastHoverSlot.classList.remove("drag-over");
+        }
+        if (targetSlot && !targetSlot.classList.contains("filled")) {
+          targetSlot.classList.add("drag-over");
+          lastHoverSlot = targetSlot;
+        } else {
+          lastHoverSlot = null;
+        }
+      }
+    };
+
+    const onUp = (ev) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+
+      if (lastHoverSlot) lastHoverSlot.classList.remove("drag-over");
+      if (ghost) ghost.remove();
+      piece.style.opacity = "";
+
+      if (moved) {
+        const dropSlot = getSlotUnderPoint(ev.clientX, ev.clientY);
+        if (dropSlot) {
+          tryPlacePiece(piece, dropSlot, gridSize);
+        }
+      } else {
+        if (selectedPieceEl === piece) {
+          piece.classList.remove("selected");
+          selectedPieceEl = null;
+        } else {
+          selectPiece(piece);
+        }
+      }
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  });
+}
+
+function getSlotUnderPoint(x, y) {
+  const el = document.elementFromPoint(x, y);
+  return el ? el.closest(".puzzle-slot") : null;
+}
+
+function selectPiece(piece) {
+  document.querySelectorAll(".tray-piece.selected").forEach(p => p.classList.remove("selected"));
+  selectedPieceEl = piece;
+  piece.classList.add("selected");
+  playAnimalSound(currentAnimal);
+}
+
+function tryPlacePiece(piece, slot, gridSize) {
+  if (slot.classList.contains("filled") || slot.classList.contains("auto-filled")) return;
+
+  if (piece.dataset.index === slot.dataset.index) {
+    const pieceSize = BOARD_SIZE / gridSize;
+    const placed = document.createElement("div");
+    placed.className = "placed-piece";
+    placed.style.backgroundImage = `url(${imageFile(currentAnimal)})`;
+    placed.style.backgroundSize = `${BOARD_SIZE}px ${BOARD_SIZE}px`;
+    placed.style.backgroundPosition = `${-piece.dataset.col * pieceSize}px ${-piece.dataset.row * pieceSize}px`;
+
+    slot.appendChild(placed);
+    slot.classList.add("filled");
+    slot.classList.remove("hint-glow");
+
+    piece.classList.remove("selected");
+    piece.classList.add("placed");
+    selectedPieceEl = null;
+
+    placedCount++;
+    progressText.textContent = `${placedCount}/${activeTotal}`;
+    playSfx(correctSound);
+
+    if (placedCount === activeTotal) {
+      onWin();
+    } else {
+      setTimeout(() => playAnimalSound(currentAnimal), 300);
+    }
+  } else {
+    playSfx(wrongSound);
+    slot.classList.add("wrong-flash");
+    setTimeout(() => slot.classList.remove("wrong-flash"), 400);
+  }
+}
+
+function showHint() {
+  if (completed || currentLevel === 3) return;
+  let targetPiece = selectedPieceEl;
+  if (!targetPiece || targetPiece.classList.contains("placed")) {
+    targetPiece = document.querySelector(".tray-piece:not(.placed)");
+    if (!targetPiece) return;
+    selectPiece(targetPiece);
+  }
+
+  const targetSlot = slotsGrid.querySelector(`.puzzle-slot[data-index="${targetPiece.dataset.index}"]`);
+  if (targetSlot && !targetSlot.classList.contains("filled")) {
+    targetSlot.classList.add("hint-glow");
+    setTimeout(() => targetSlot.classList.remove("hint-glow"), 1400);
+  }
+}
+
+/* =====================================================================
+   LEVEL 3 LOGIC (GIỮ NGUYÊN BẢN GỐC 29-JIGSAW PUZZLE)
+   ===================================================================== */
+function createLevel3Puzzle(imageBase) {
+  l3Container.innerHTML = '';
+  l3SelectedPiece = null;
+  completed = false;
+  popupEl.style.display = 'none';
+
+  const positions = [];
+  for (let y = 0; y < 3; y++) {
+    for (let x = 0; x < 3; x++) {
+      positions.push({ x: -x * 170, y: -y * 170 });
+    }
+  }
+  const shuffled = [...positions].sort(() => Math.random() - 0.5);
+
+  shuffled.forEach((pos, index) => {
+    const piece = document.createElement("div");
+    piece.className = "puzzle-piece";
+    piece.style.backgroundImage = `url(${imageFile(imageBase)})`;
+    piece.style.backgroundPosition = `${pos.x}px ${pos.y}px`;
+    piece.dataset.correct = `${positions[index].x},${positions[index].y}`;
+    piece.dataset.current = `${pos.x},${pos.y}`;
+    piece.onclick = () => onLevel3PieceClick(piece);
+    l3Container.appendChild(piece);
+  });
+}
+
+function onLevel3PieceClick(piece) {
+  if (completed) return;
+
+  if (!l3SelectedPiece) {
+    l3SelectedPiece = piece;
+    piece.classList.add("selected");
+    playAnimalSound(currentAnimal);
+  } else if (l3SelectedPiece === piece) {
+    piece.classList.remove("selected");
+    l3SelectedPiece = null;
+  } else {
+    swapLevel3Pieces(l3SelectedPiece, piece);
+    l3SelectedPiece.classList.remove("selected");
+    l3SelectedPiece = null;
+  }
+}
+
+function swapLevel3Pieces(a, b) {
+  const tempPos = a.style.backgroundPosition;
+  const tempData = a.dataset.current;
+  a.style.backgroundPosition = b.style.backgroundPosition;
+  a.dataset.current = b.dataset.current;
+  b.style.backgroundPosition = tempPos;
+  b.dataset.current = tempData;
+  checkLevel3Win();
+}
+
+function checkLevel3Win() {
+  const all = l3Container.querySelectorAll(".puzzle-piece");
+  const isWin = [...all].every(p => p.dataset.current === p.dataset.correct);
+  if (isWin && !completed) {
+    onWin();
+  }
+}
+
+/* =====================================================================
+   CHIẾN THẮNG & ĐIỀU KHIỂN CHUNG
+   ===================================================================== */
+function onWin() {
+  completed = true;
+  boardEl.classList.add("completed");
+
+  const duration = 3500;
+  const animationEnd = Date.now() + duration;
+  const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 3000 };
+  const rand = (min, max) => Math.random() * (max - min) + min;
+
+  const interval = setInterval(() => {
+    const timeLeft = animationEnd - Date.now();
+    if (timeLeft <= 0) return clearInterval(interval);
+    const particleCount = 45 * (timeLeft / duration);
+    confetti(Object.assign({}, defaults, { particleCount, origin: { x: rand(0.1, 0.3), y: Math.random() - 0.2 } }));
+    confetti(Object.assign({}, defaults, { particleCount, origin: { x: rand(0.65, 0.85), y: Math.random() - 0.2 } }));
+  }, 250);
+
+  setTimeout(() => {
+    popupEl.style.display = 'block';
+    playSfx(winSound);
+    setTimeout(() => playAnimalSound(currentAnimal), 700);
+  }, 300);
+}
+
+function loadAnimal(name) {
+  currentAnimal = name;
+  const found = ANIMALS.find(a => a.name === name);
+  titleEl.innerHTML = `${found ? found.emoji : '🧩'} ${name}`;
+  document.querySelectorAll('#animal-list li').forEach(li => li.classList.remove('active'));
+  const activeLi = document.getElementById(`item-${name}`);
+  if (activeLi) activeLi.classList.add('active');
+
+  document.getElementById("sample-image").src = imageFile(name);
+  playAnimalSound(name);
+  resetPuzzle();
+}
+
+function resetPuzzle() {
+  if (currentLevel === 1) {
+    createEasyPuzzle(currentAnimal, 2);
+  } else if (currentLevel === 2) {
+    createEasyPuzzle(currentAnimal, 3);
+  } else {
+    createLevel3Puzzle(currentAnimal);
+  }
+}
+
+function toggleSampleImage() {
+  const box = document.getElementById("sample-box");
+  box.style.display = box.style.display === "block" ? "none" : "block";
+}
+
+function toggleMusic() {
+  musicOn = !musicOn;
+  const btn = document.getElementById("btn-music");
+  if (musicOn) {
+    bgMusic.play().catch(() => {});
+    btn.textContent = "🔊 Music: ON";
+  } else {
+    bgMusic.pause();
+    btn.textContent = "🔇 Music: OFF";
+  }
+}
+
+window.addEventListener("load", () => {
+  bgMusic.volume = 0.35;
+  buildList();
+  loadAnimal(currentAnimal);
+});
+
+document.addEventListener("click", () => {
+  if (bgMusic.paused && musicOn) bgMusic.play().catch(() => {});
+}, { once: true });
+</script>
+  <style id="floating-home-btn-style">
+    .floating-home-btn {
+      position: fixed;
+      bottom: 10px;
+      left: 12px;
+      z-index: 99999;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      background: #ff6b6b;
+      color: #ffffff !important;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none !important;
+      text-transform: none !important;
+      border-radius: 999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+    }
+    .floating-home-btn:hover {
+      background: #ff4757;
+      transform: translateY(-2px) scale(1.04);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+    }
+    .floating-home-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+  </style>
+  <a href="index.html" class="floating-home-btn" title="Về trang chủ">🏠 Home</a>
+</body>
+</html>

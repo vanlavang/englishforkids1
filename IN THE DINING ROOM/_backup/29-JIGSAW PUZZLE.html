@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>JIGSAW PUZZLE</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+  body {
+    margin: 0;
+    font-family: Utm Avo, sans-serif;
+    background: #f2f2f2;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .left {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    position: relative;
+    padding-left: 20px;
+  }
+
+  .main-row {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 5px;
+    gap: 15px;
+  }
+
+  .container {
+    display: grid;
+    grid-template-columns: repeat(3, 170px);
+    grid-template-rows: repeat(3, 170px);
+    gap: 4px;
+    position: relative;
+    background: #ddd;
+    padding: 4px;
+    border-radius: 8px;
+  }
+
+  .puzzle-piece {
+    width: 170px;
+    height: 170px;
+    background-size: 510px 510px;
+    cursor: grab;
+    border-radius: 4px;
+    transition: background-position 0.3s cubic-bezier(0.25, 0.1, 0.25, 1), 
+                transform 0.2s ease, 
+                box-shadow 0.2s ease;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    touch-action: none;
+  }
+
+  .puzzle-piece.dragging-source { 
+    opacity: 0.3; 
+  }
+
+  .drag-proxy {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1000;
+    width: 170px;
+    height: 170px;
+    background-size: 510px 510px;
+    border-radius: 4px;
+    box-shadow: 0 15px 30px rgba(0,0,0,0.4);
+    transform: scale(1.05);
+    opacity: 0.9;
+  }
+
+  .puzzle-piece.drag-over { 
+    filter: brightness(1.2);
+    transform: scale(0.95);
+    border: 2px solid #ff9800;
+  }
+
+  /* Căn giữa WIN GIF hoành tráng hơn */
+  #popup { 
+    position: fixed; 
+    top: 50%; 
+    left: 50%; 
+    transform: translate(-50%, -50%); 
+    display: none; 
+    z-index: 2000; 
+  }
+  #popup img { 
+    width: 300px; 
+    border-radius: 20px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.3);
+  }
+
+  .right {
+    width: 320px; 
+    padding: 5px 15px;
+    border-left: 2px solid #ddd;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  
+  .right h3 { margin: 5px 0; font-size: 18px; color: #666; text-align: center; }
+  
+  .right ul { 
+    list-style: none; padding: 0; margin: 0;
+    display: flex; flex-direction: column;
+    justify-content: center; flex-grow: 1;
+  }
+  
+  .right li { 
+    margin: 2px 0; cursor: pointer; padding: 2px 10px;
+    border-radius: 10px; font-size: 35px;
+    line-height: 1.1; transition: all 0.2s ease;
+    border: 3px solid transparent; white-space: nowrap;
+  }
+  
+  .right li.active {
+    background: #fff5e6; border-color: #ff9800;
+    font-weight: bold; animation: sparkle 1s infinite;
+  }
+
+  @keyframes sparkle {
+    0% { color: #ff0000; transform: scale(1.02); }
+    33% { color: #4caf50; }
+    66% { color: #2196f3; }
+    100% { color: #ff0000; transform: scale(1.02); }
+  }
+
+  .right button { 
+    padding: 10px; font-size: 16px; cursor: pointer; 
+    margin-top: 5px; width: 100%; border-radius: 8px; 
+    background: #eee; border: 1px solid #ccc;
+  }
+  
+  h2#title { font-size: 45px; margin: 5px 0; color: red; font-weight: bold; }
+  #sample-image { width: 140px; border: 2px solid #ccc; display: none; margin-bottom: 5px; }
+</style>
+</head>
+<body>
+<div class="left">
+  <h2 id="title">👧 Alice</h2>
+  <div class="main-row">
+    <div id="reference-image">
+      <img id="sample-image" src="" alt="Sample">
+      <button onclick="toggleSampleImage()" style="width: 140px; padding: 8px;">👁️ Xem mẫu</button>
+    </div>
+    <div class="container" id="puzzle-container"></div>
+  </div>
+  <div id="popup"><img src="images/win.gif" alt="Great!"></div>
+</div>
+
+<div class="right">
+  <h3>DANH SÁCH:</h3>
+  <ul id="animal-list"></ul>
+  <div class="controls">
+    <button onclick="resetPuzzle()">🔁 replay</button>
+    <button onclick="toggleMusic()">🔊 Music on/off</button>
+  </div>
+</div>
+
+<audio id="bg-music" src="sounds/funny kids.mp3" autoplay loop></audio>
+<audio id="voice" src="sounds/Alice.mp3"></audio>
+<audio id="win-sound" src="sounds/win.mp3"></audio>
+
+<script>
+const IMG_EXT = 'png';
+const ANIMALS = [
+  { name: 'broccoli', emoji: '🥦' },
+  { name: 'donut',    emoji: '🍩' },
+  { name: 'ice cream', emoji: '🍨' },
+  { name: 'juice',    emoji: '🧃' },
+  { name: 'pizza',    emoji: '🍕' },
+  { name: 'popcorn',  emoji: '🍿' },
+  { name: 'like',     emoji: '👍' },
+  { name: 'yucky',    emoji: '🤢' },
+  { name: 'soup',     emoji: '🍲' },
+  { name: 'banana',   emoji: '🍌' }
+];
+
+const container = document.getElementById("puzzle-container");
+const title = document.getElementById("title");
+const popup = document.getElementById("popup");
+const bgMusic = document.getElementById("bg-music");
+const voice = document.getElementById("voice");
+const winSound = document.getElementById("win-sound");
+const listEl = document.getElementById("animal-list");
+
+let currentAnimal = ANIMALS[0].name;
+let completed = false;
+let musicOn = true;
+
+let draggedEl = null;
+let proxyEl = null;
+
+function buildList(){
+  listEl.innerHTML = '';
+  ANIMALS.forEach(a=>{
+    const li = document.createElement('li');
+    li.id = `item-${a.name}`;
+    li.textContent = `${a.emoji} ${a.name}`;
+    li.onclick = ()=> loadAnimal(a.name);
+    listEl.appendChild(li);
+  });
+}
+
+function imageFile(baseName){ return `images/${baseName}.${IMG_EXT}`; }
+function soundFile(baseName){ return `sounds/${baseName}.mp3`; }
+
+function createPuzzle(imageBase) {
+  container.innerHTML = '';
+  const positions = [];
+  for (let y = 0; y < 3; y++) {
+    for (let x = 0; x < 3; x++) {
+      positions.push({ x: -x * 170, y: -y * 170 });
+    }
+  }
+  const shuffled = [...positions].sort(() => Math.random() - 0.5);
+
+  shuffled.forEach((pos, index) => {
+    const piece = document.createElement("div");
+    piece.className = "puzzle-piece";
+    piece.style.backgroundImage = `url(${imageFile(imageBase)})`;
+    piece.style.backgroundPosition = `${pos.x}px ${pos.y}px`;
+    piece.dataset.correct = `${positions[index].x},${positions[index].y}`;
+    piece.dataset.current = `${pos.x},${pos.y}`;
+    container.appendChild(piece);
+  });
+  enableProxyDrag();
+}
+
+function enableProxyDrag() {
+  const pieces = document.querySelectorAll(".puzzle-piece");
+  pieces.forEach(piece => {
+    piece.onmousedown = (e) => onStart(e, piece);
+    piece.addEventListener("touchstart", (e) => {
+      onStart(e.touches[0], piece);
+    }, { passive: false });
+  });
+}
+
+function onStart(e, piece) {
+  if (completed) return;
+  draggedEl = piece;
+  playAnimalSound(currentAnimal);
+  proxyEl = piece.cloneNode(true);
+  proxyEl.classList.add("drag-proxy");
+  proxyEl.classList.remove("puzzle-piece");
+  document.body.appendChild(proxyEl);
+  draggedEl.classList.add("dragging-source");
+  moveProxy(e.clientX, e.clientY);
+  document.onmousemove = onMove;
+  document.onmouseup = onEnd;
+  document.addEventListener("touchmove", onTouchMove, { passive: false });
+  document.addEventListener("touchend", onEnd);
+}
+
+function onMove(e) {
+  if (proxyEl) {
+    moveProxy(e.clientX, e.clientY);
+    updateDragOver(e.clientX, e.clientY);
+  }
+}
+
+function onTouchMove(e) {
+  e.preventDefault();
+  const touch = e.touches[0];
+  if (proxyEl) {
+    moveProxy(touch.clientX, touch.clientY);
+    updateDragOver(touch.clientX, touch.clientY);
+  }
+}
+
+function moveProxy(x, y) {
+  proxyEl.style.left = (x - 85) + "px";
+  proxyEl.style.top = (y - 85) + "px";
+}
+
+function updateDragOver(x, y) {
+  const pieces = document.querySelectorAll(".puzzle-piece");
+  pieces.forEach(p => p.classList.remove("drag-over"));
+  proxyEl.style.display = "none";
+  const target = document.elementFromPoint(x, y);
+  proxyEl.style.display = "block";
+  if (target && target.classList.contains("puzzle-piece") && target !== draggedEl) {
+    target.classList.add("drag-over");
+  }
+}
+
+function onEnd(e) {
+  const clientX = e.clientX || (e.changedTouches ? e.changedTouches[0].clientX : 0);
+  const clientY = e.clientY || (e.changedTouches ? e.changedTouches[0].clientY : 0);
+  if (proxyEl) {
+    proxyEl.style.display = "none";
+    const target = document.elementFromPoint(clientX, clientY);
+    if (target && target.classList.contains("puzzle-piece") && target !== draggedEl) {
+      swapPieces(draggedEl, target);
+    }
+    proxyEl.remove();
+  }
+  if (draggedEl) draggedEl.classList.remove("dragging-source");
+  document.querySelectorAll(".puzzle-piece").forEach(p => p.classList.remove("drag-over"));
+  proxyEl = null;
+  draggedEl = null;
+  document.onmousemove = null;
+  document.onmouseup = null;
+  document.removeEventListener("touchmove", onTouchMove);
+  document.removeEventListener("touchend", onEnd);
+}
+
+function swapPieces(a, b) {
+  const tempPos = a.style.backgroundPosition;
+  const tempData = a.dataset.current;
+  a.style.backgroundPosition = b.style.backgroundPosition;
+  a.dataset.current = b.dataset.current;
+  b.style.backgroundPosition = tempPos;
+  b.dataset.current = tempData;
+  checkWin();
+}
+
+// HÀM CHECK WIN VỚI PHÁO HOA
+function checkWin(){
+  const all = document.querySelectorAll(".puzzle-piece");
+  const isWin = [...all].every(p => p.dataset.current === p.dataset.correct);
+  if(isWin && !completed){
+    completed = true;
+
+    // Kích hoạt pháo hoa
+    var duration = 4 * 1000;
+    var animationEnd = Date.now() + duration;
+    var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 3000 };
+
+    function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+    var interval = setInterval(function() {
+      var timeLeft = animationEnd - Date.now();
+      if (timeLeft <= 0) return clearInterval(interval);
+      var particleCount = 50 * (timeLeft / duration);
+      confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+      confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+    }, 250);
+
+    // Hiện Win GIF
+    setTimeout(() => {
+      popup.style.display = 'block';
+      winSound.play();
+    }, 300);
+  }
+}
+
+function loadAnimal(name){
+  currentAnimal = name;
+  const found = ANIMALS.find(a=>a.name===name);
+  title.innerHTML = `${found ? found.emoji : '🧩'} ${name}`;
+  document.querySelectorAll('#animal-list li').forEach(li => li.classList.remove('active'));
+  const activeLi = document.getElementById(`item-${name}`);
+  if(activeLi) activeLi.classList.add('active');
+  voice.src = soundFile(name);
+  voice.play().catch(()=>{});
+  resetPuzzle();
+  const img=document.getElementById("sample-image");
+  img.src = imageFile(name);
+}
+
+function resetPuzzle(){ completed=false; popup.style.display='none'; createPuzzle(currentAnimal); }
+function playAnimalSound(name){ new Audio(soundFile(name)).play().catch(()=>{}); }
+function toggleSampleImage(){
+  const img = document.getElementById("sample-image");
+  img.style.display=(img.style.display==="block")?"none":"block";
+}
+function toggleMusic(){
+  musicOn=!musicOn;
+  musicOn ? bgMusic.play() : bgMusic.pause();
+}
+
+window.addEventListener("load",()=>{ buildList(); loadAnimal(currentAnimal); });
+document.addEventListener("click",()=>{ if(bgMusic.paused && musicOn) bgMusic.play(); });
+</script>
+</body>
+</html>

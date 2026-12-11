@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Name Video Quiz Game</title>
+  <style>
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('fonts/UTM-Avo.ttf') format('truetype');
+      font-weight: bold;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'UTM Avo', sans-serif;
+    }
+    body {
+      background: linear-gradient(135deg, #f0f9ff, #cbebff);
+      text-align: center;
+      font-weight: bold;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden; 
+      touch-action: none;
+      padding-bottom: 90px;
+    }
+
+    /* Lớp nền tối mờ khi video phóng to */
+    #video-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 900;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    #video-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .top-title {
+      text-align: center;
+      padding: 15px;
+      color: #0074D9;
+      font-size: 24px;
+      font-weight: bold;
+      text-transform: uppercase;
+      z-index: 1001;
+    }
+
+    footer.app-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.95);
+      border-top: 2px solid #ddd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      padding: 10px 20px;
+      z-index: 2005;
+      color: #0074D9;
+      box-shadow: 0 -4px 15px rgba(0,0,0,0.05);
+    }
+
+    .score { font-size: 18px; }
+    .media-controls { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+    .media-controls label { display: flex; align-items: center; gap: 5px; }
+    .media-controls input[type="range"] { width: 80px; cursor: pointer; }
+    #clock {
+      min-width: 65px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: #ffffffaa;
+      box-shadow: 0 0 5px rgba(0,0,0,0.15);
+      font-weight: 900;
+    }
+
+    .tool-btn {
+      padding: 6px 10px;
+      cursor: pointer;
+      border-radius: 5px;
+      border: 1px solid #0074D9;
+      background: white;
+      color: #0074D9;
+      font-weight: bold;
+      font-size: 12px;
+      transition: 0.2s;
+    }
+    .tool-btn:hover { background: #e8f7ff; }
+    .tool-btn.active { background: #0074D9; color: white; }
+    #finish-btn { background: #ff4136; color: white; border: none; }
+    #finish-btn:hover { background: #e7362c; color: white; }
+
+    .footer-tabs-inline { display: flex; gap: 10px; }
+    .tab-link {
+      text-decoration: none; color: #3c40c6; font-size: 13px; font-weight: bold;
+      padding: 6px 15px; border-radius: 20px; transition: all 0.3s;
+      display: flex; align-items: center; gap: 5px; border: 1px solid #3c40c6;
+    }
+    .tab-link:hover, .tab-link.active { background: #3c40c6; color: white; }
+
+    #paint-canvas {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 1000;
+    }
+    #paint-canvas.active { pointer-events: auto; cursor: crosshair; }
+
+    #game-area {
+      position: relative;
+      width: 400px;
+      max-width: 90%;
+      margin: 10px auto 0 auto;
+      z-index: 5;
+      transition: all 0.4s ease-in-out;
+    }
+
+    /* CSS cho dòng chữ "What is it?" hiện trên Video */
+    #video-question {
+      position: absolute;
+      top: 5%;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #FFEA00;
+      font-size: 28px;
+      font-weight: 900;
+      text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 4px 10px rgba(0,0,0,0.5);
+      z-index: 960;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, font-size 0.4s;
+    }
+    #video-question.show {
+      opacity: 1;
+    }
+
+    video {
+      width: 100%;
+      max-height: 280px;
+      border-radius: 15px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+      background: #ffffff;
+      transition: all 0.4s ease-in-out;
+    }
+
+    /* CLASS KÍCH HOẠT KHI PHÓNG TO VIDEO */
+    #game-area.video-expanded {
+      width: 800px;
+      max-width: 95vw;
+      margin-top: 3vh;
+      z-index: 950;
+    }
+    #game-area.video-expanded video {
+      max-height: 65vh;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+    }
+    #game-area.video-expanded #question-cover {
+      opacity: 0; 
+      pointer-events: none;
+    }
+    /* Chữ cũng phóng to theo video */
+    #game-area.video-expanded #video-question {
+      font-size: 45px;
+      top: 8%;
+    }
+
+    #question-cover {
+      font-size: 18px;
+      margin-top: 10px;
+      color: blue;
+      background: #e8f7ff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      min-height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.3s ease;
+    }
+
+    #win-popup, #wrong-popup, #finish-popup {
+      position: fixed;
+      top: 40%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 300px;
+      display: none;
+      z-index: 2000;
+      text-align: center;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin: 30px auto;
+      width: 90%;
+      max-width: 900px;
+      z-index: 5;
+    }
+    .option {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: flex-end;
+      cursor: pointer; padding: 12px; border-radius: 12px;
+      background-color: #fff; border: 3px solid #ddd;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      opacity: 0; transform: scale(0);
+      transition: all 0.5s ease;
+    }
+    .option.show { opacity: 1; transform: scale(1); }
+    .option img { width: 120px; height: 120px; object-fit: contain; }
+    .label { margin-top: 10px; font-size: 22px; color: #2c3e50; }
+    .correct { border: 5px solid #2ecc71; box-shadow: 0 0 15px #2ecc71; }
+    .wrong { border: 5px solid red; box-shadow: 0 0 15px red; }
+
+    #continue-button, .btn-retry {
+      margin-top: 20px; padding: 12px 25px;
+      font-size: 20px; background: #0074D9;
+      color: #fff; border: none; border-radius: 10px; cursor: pointer;
+    }
+
+    #finish-popup {
+      background: white; padding: 25px;
+      border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+
+<div id="video-overlay"></div>
+<canvas id="paint-canvas"></canvas>
+
+<header class="top-title">
+  <h2>🎬 Name Video Quiz 🎬</h2>
+</header>
+
+<div id="game-area">
+  <!-- Dòng chữ What is it hiện trên Video -->
+  <div id="video-question">What is it?</div>
+  <video id="video" controls></video>
+  <div id="question-cover"></div>
+</div>
+
+<img id="wrong-popup" src="images/wrong.gif" />
+<div id="win-popup">
+  <img src="images/win.gif" style="width: 200px;"><br>
+  <button id="continue-button">Continue</button>
+</div>
+
+<div id="finish-popup">
+  <h2 style="color:#0074D9">STATISTICS</h2>
+  <hr style="margin:10px 0">
+  <p style="font-size:22px">✅ Correct: <span id="final-correct">0</span></p>
+  <p style="font-size:22px">❌ Wrong: <span id="final-wrong">0</span></p>
+  <button class="btn-retry" onclick="location.reload()">Play Again</button>
+</div>
+
+<div class="options" id="options"></div>
+
+<footer class="app-footer">
+  <div class="score">
+    Correct: <span id="correct" style="color: green;">0</span> | Wrong: <span id="wrong" style="color: red;">0</span>
+  </div>
+
+  <div class="footer-tabs-inline">
+    <a href="07-VOCABULARY VIDEO QUIZ.html" class="tab-link" id="tab-quiz1">
+      🚀 Quiz 1 (Characters)
+    </a>
+    <a href="07-VOCABULARY VIDEO QUIZ 2.html" class="tab-link active" id="tab-quiz2">
+      🌟 Quiz 2 (Names)
+    </a>
+  </div>
+
+  <div class="media-controls">
+    <button id="music-btn" class="tool-btn">Music 🎵</button>
+    <button id="pen-btn" class="tool-btn">Pen ✏️</button>
+    <button id="clear-btn" class="tool-btn">Clear</button>
+    <button id="finish-btn" class="tool-btn">Finish</button>
+    
+    <label>Vol <input type="range" id="volume-slider" min="0" max="100" value="70"></label>
+    <label>Spd <input type="range" id="speed-slider" min="50" max="150" value="100"></label>
+    <span id="clock">00:00</span>
+  </div>
+</footer>
+
+<audio id="bg-music" loop src="sounds/funny kids.mp3"></audio>
+
+<script>
+// DỮ LIỆU TÊN TRÁI CÂY ĐÃ ĐƯỢC CHUYỂN THÀNH CHỮ THƯỜNG
+const characters = [
+  { key: "apple",     label: "apple",     file: "apple qu.mp4" },
+  { key: "banana",    label: "banana",    file: "banana qu.mp4" },
+  { key: "durian",    label: "durian",    file: "durian qu.mp4" },
+  { key: "guava",     label: "guava",     file: "guava qu.mp4" },
+  { key: "jackfruit", label: "jackfruit", file: "jackfruit qu.mp4" },
+  { key: "lemon",     label: "lemon",     file: "lemon qu.mp4" },
+  { key: "mango",     label: "mango",     file: "mango qu.mp4" },
+  { key: "orange",    label: "orange",    file: "orange qu.mp4" }
+];
+
+const videos = characters.map(c => ({ file: c.file, key: c.key, label: c.label }));
+const allOptions = characters.map(c => c.key);
+let usedVideos = [], correctCount = 0, wrongCount = 0;
+let currentVolume = 0.7, currentSpeed = 1.0;
+let optionTimers = []; 
+let currentWordAudio = null;
+
+const videoEl = document.getElementById('video');
+const optionsEl = document.getElementById('options');
+const questionCover = document.getElementById('question-cover');
+const canvas = document.getElementById('paint-canvas');
+const ctx = canvas.getContext('2d');
+const bgMusic = document.getElementById('bg-music');
+const gameArea = document.getElementById('game-area');
+const overlay = document.getElementById('video-overlay');
+
+// --- TTS SETUP (Female US) ---
+let femaleVoice = null;
+function loadVoices() {
+  const voices = window.speechSynthesis.getVoices();
+  femaleVoice = voices.find(v => v.name.includes("Zira") || (v.lang === "en-US" && v.name.includes("Female")));
+  if (!femaleVoice) femaleVoice = voices.find(v => v.lang === "en-US");
+}
+window.speechSynthesis.onvoiceschanged = loadVoices;
+
+function speak(text) {
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  if (femaleVoice) utter.voice = femaleVoice;
+  utter.rate = 0.9 * currentSpeed;
+  window.speechSynthesis.speak(utter);
+}
+
+// --- HÀM PHÁT ÂM (XÓA ÂM CŨ NẾU CÒN ĐANG CHẠY) ---
+function playWord(wordKey) {
+  if (currentWordAudio) {
+    currentWordAudio.pause();
+    currentWordAudio.currentTime = 0;
+  }
+  currentWordAudio = new Audio(`sounds/${wordKey}.mp3`);
+  currentWordAudio.volume = currentVolume;
+  currentWordAudio.playbackRate = currentSpeed;
+  currentWordAudio.play().catch(()=>{});
+}
+
+// --- PEN SYSTEM ---
+let isDrawing = false, penActive = false;
+function setupCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+setupCanvas();
+window.onresize = setupCanvas;
+
+const getPos = (e) => ({ x: e.clientX || e.touches[0].clientX, y: e.clientY || e.touches[0].clientY });
+canvas.addEventListener('mousedown', (e) => { if(!penActive) return; isDrawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+canvas.addEventListener('mousemove', (e) => { if(!isDrawing || !penActive) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.lineWidth = 4; ctx.strokeStyle = "red"; ctx.lineCap = "round"; ctx.stroke(); });
+window.addEventListener('mouseup', () => isDrawing = false);
+canvas.addEventListener('touchstart', (e) => { if(!penActive) return; isDrawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+canvas.addEventListener('touchmove', (e) => { if(!isDrawing || !penActive) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+
+document.getElementById('pen-btn').onclick = function() { penActive = !penActive; this.classList.toggle('active'); canvas.classList.toggle('active'); };
+document.getElementById('clear-btn').onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+document.getElementById('music-btn').onclick = function() { if (bgMusic.paused) { bgMusic.play(); this.classList.add('active'); } else { bgMusic.pause(); this.classList.remove('active'); } };
+
+// --- GAME LOGIC ---
+const loadNextVideo = () => {
+  optionTimers.forEach(t => clearTimeout(t));
+  optionTimers = [];
+  optionsEl.innerHTML = ''; 
+  document.getElementById('win-popup').style.display = 'none';
+  document.getElementById('wrong-popup').style.display = 'none';
+  questionCover.textContent = '';
+
+  if (usedVideos.length === videos.length) usedVideos = [];
+  let remaining = videos.filter(v => !usedVideos.includes(v.file));
+  const next = remaining[Math.floor(Math.random() * remaining.length)];
+  usedVideos.push(next.file);
+
+  videoEl.src = `videos/${next.file}`;
+  videoEl.load();
+  videoEl.playbackRate = currentSpeed;
+  
+  // Bật CSS phóng to và hiển thị màn tối + Hiện chữ What is it
+  gameArea.classList.add('video-expanded');
+  overlay.classList.add('show');
+  document.getElementById('video-question').classList.add('show');
+  
+  // Phát âm What is it khi video đang chiếu
+  speak("What is it?");
+
+  videoEl.play().catch(() => {});
+
+  videoEl.onended = () => {
+    // Thu nhỏ lại khi hết video và ẩn chữ trên top video
+    gameArea.classList.remove('video-expanded');
+    overlay.classList.remove('show');
+    document.getElementById('video-question').classList.remove('show');
+    
+    // Đợi 400ms cho hiệu ứng CSS thu nhỏ hoàn tất rồi mới xuất hiện đáp án
+    setTimeout(() => {
+        if (optionsEl.innerHTML === "") {
+            questionCover.textContent = `What is it?`;
+            showOptions(next.key);
+        }
+    }, 400);
+  };
+};
+
+const showOptions = (correctAnswerKey) => {
+  const incorrect = allOptions.filter(opt => opt !== correctAnswerKey).sort(() => 0.5 - Math.random()).slice(0, 3);
+  let keys = [correctAnswerKey, ...incorrect].sort(() => 0.5 - Math.random());
+
+  keys.forEach((opt, index) => {
+    const char = characters.find(c => c.key === opt);
+    const wrapper = document.createElement('div');
+    wrapper.className = 'option';
+    wrapper.innerHTML = `<img src="images/${opt}.png"><div class="label">${char.label}</div>`;
+
+    wrapper.onclick = () => {
+      // 1. Phát âm thanh tên từ vựng khi vừa click vào
+      playWord(opt);
+      
+      if (opt === correctAnswerKey) {
+        correctCount++;
+        document.getElementById('correct').innerText = correctCount;
+        document.getElementById('win-popup').style.display = 'block';
+        
+        // Phát âm thanh Win sau 500ms để không đè lên tiếng đọc từ vựng
+        setTimeout(() => {
+          const winAudio = new Audio('sounds/win.mp3');
+          winAudio.volume = currentVolume;
+          winAudio.play().catch(()=>{});
+        }, 500);
+
+        wrapper.classList.add('correct');
+        document.getElementById('continue-button').onclick = loadNextVideo;
+      } else {
+        wrongCount++;
+        document.getElementById('wrong').innerText = wrongCount;
+        document.getElementById('wrong-popup').style.display = 'block';
+        
+        // Phát âm thanh Wrong sau 500ms
+        setTimeout(() => {
+          const wrongAudio = new Audio('sounds/wrong.mp3');
+          wrongAudio.volume = currentVolume;
+          wrongAudio.play().catch(()=>{});
+        }, 500);
+
+        wrapper.classList.add('wrong');
+        setTimeout(() => { document.getElementById('wrong-popup').style.display = 'none'; wrapper.classList.remove('wrong'); }, 1500);
+      }
+    };
+    optionsEl.appendChild(wrapper);
+    
+    // Đặt delay 1200ms (1.2 giây) giữa mỗi hình để vừa đủ thời gian phát âm
+    const t = setTimeout(() => {
+      wrapper.classList.add('show');
+      playWord(opt); // Phát âm tương ứng ngay khi hình vừa hiện lên
+    }, index * 1200); 
+    
+    optionTimers.push(t);
+  });
+};
+
+document.getElementById('finish-btn').onclick = () => {
+  document.getElementById('final-correct').innerText = correctCount;
+  document.getElementById('final-wrong').innerText = wrongCount;
+  document.getElementById('finish-popup').style.display = 'block';
+  videoEl.pause();
+};
+
+document.getElementById('volume-slider').oninput = (e) => { currentVolume = e.target.value / 100; videoEl.volume = currentVolume; bgMusic.volume = currentVolume; };
+document.getElementById('speed-slider').oninput = (e) => { currentSpeed = e.target.value / 100; videoEl.playbackRate = currentSpeed; };
+
+setInterval(() => {
+  const n = new Date();
+  document.getElementById('clock').textContent = n.getHours().toString().padStart(2,'0') + ":" + n.getMinutes().toString().padStart(2,'0');
+}, 1000);
+
+loadNextVideo();
+
+// Tự động làm nổi bật tab đang chọn
+const currentFile = window.location.pathname.split("/").pop();
+if (currentFile === "07-VOCABULARY VIDEO QUIZ.html") {
+  document.getElementById("tab-quiz1").classList.add("active");
+} else if (currentFile === "07-VOCABULARY VIDEO QUIZ 2.html") {
+  document.getElementById("tab-quiz2").classList.add("active");
+}
+
+// Bút trình chiếu
+document.addEventListener('keydown', function(event) {
+  if (event.key === "PageDown" || event.key === "ArrowRight") {
+    console.log("Next/Play pressed: Video play again");
+    if (videoEl) {
+      gameArea.classList.add('video-expanded');
+      overlay.classList.add('show');
+      document.getElementById('video-question').classList.add('show');
+      videoEl.currentTime = 0;
+      videoEl.play().catch(() => {});
+      speak("What is it?");
+      
+      document.getElementById('question-cover').textContent = '';
+      document.getElementById('options').innerHTML = '';
+      document.getElementById('win-popup').style.display = 'none';
+      document.getElementById('wrong-popup').style.display = 'none';
+    }
+  }
+
+  if (event.key === "PageUp" || event.key === "ArrowLeft") {
+    loadNextVideo();
+  }
+});
+</script>
+</body>
+</html>

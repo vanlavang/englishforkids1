@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FARM ADVENTURE – XE TẢI NÔNG TRẠI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --font-main: 'UTM Avo', 'Fredoka', 'Nunito', 'Quicksand', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1e3a1e 0%, #0d1f0d 100%);
+      font-family: var(--font-main);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* 16:9 Responsive Stage Container */
+    #stage-wrapper {
+      position: relative;
+      width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh;
+      margin: auto;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 0 6px rgba(255, 255, 255, 0.15);
+      border-radius: clamp(8px, 1.5vw, 24px);
+      overflow: hidden;
+      background: #87CEEB;
+    }
+
+    #game-canvas {
+      width: 100%; height: 100%; display: block;
+      touch-action: none;
+    }
+
+    /* Top Control Bar */
+    .hud-bar {
+      position: absolute; top: 1.5%; left: 2%; right: 2%;
+      height: 10%; pointer-events: none;
+      display: flex; align-items: center; justify-content: space-between;
+      z-index: 30;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #FFFDF7 0%, #FFF3D1 100%);
+      border: clamp(2px, 0.3vw, 5px) solid #8C5220;
+      border-radius: 9999px;
+      box-shadow: 0 clamp(4px, 0.5vw, 8px) 0 #5E340E, 0 8px 20px rgba(0,0,0,0.25);
+      display: flex; align-items: center;
+      padding: 0.4vw 1.4vw; color: #4A2508;
+    }
+
+    .game-title {
+      font-weight: 900; font-size: clamp(14px, 1.9vw, 34px);
+      letter-spacing: 0.03em; color: #522906;
+      text-shadow: 0 2px 0 #FFE6A3; white-space: nowrap;
+    }
+
+    /* Interactive 3D Toy Buttons */
+    .toy-btn {
+      pointer-events: auto; cursor: pointer;
+      border: clamp(2px, 0.3vw, 5px) solid #FFFFFF;
+      border-radius: 9999px;
+      font-family: var(--font-main); font-weight: 900;
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, filter 0.15s ease;
+      display: flex; align-items: center; justify-content: center; gap: 0.6vw;
+    }
+
+    .toy-btn:hover { filter: brightness(1.06); transform: translateY(-2px) scale(1.03); }
+    .toy-btn:active { transform: translateY(4px) scale(0.97) !important; }
+
+    .speaker-btn {
+      background: linear-gradient(180deg, #FF9E2C 0%, #F26400 100%);
+      box-shadow: 0 clamp(4px, 0.5vw, 8px) 0 #B34100, 0 10px 24px rgba(0,0,0,0.3);
+      padding: 0.55vw 1.6vw; color: white;
+      font-size: clamp(14px, 1.65vw, 28px);
+    }
+    .speaker-btn.speaking {
+      animation: pulseSpeaker 0.8s infinite alternate ease-in-out;
+      background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+      box-shadow: 0 clamp(4px, 0.5vw, 8px) 0 #14532D, 0 0 25px rgba(74, 222, 128, 0.8);
+    }
+
+    @keyframes pulseSpeaker {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.08); }
+    }
+
+    .restart-btn {
+      background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+      box-shadow: 0 clamp(4px, 0.5vw, 8px) 0 #0369A1, 0 8px 18px rgba(0,0,0,0.25);
+      padding: 0.55vw 1.2vw; color: white; font-size: clamp(12px, 1.4vw, 24px);
+    }
+
+    .vocab-btn {
+      background: linear-gradient(180deg, #A855F7 0%, #7E22CE 100%);
+      box-shadow: 0 clamp(4px, 0.5vw, 8px) 0 #581C87, 0 8px 18px rgba(0,0,0,0.25);
+      padding: 0.55vw 1.2vw; color: white; font-size: clamp(12px, 1.4vw, 24px);
+    }
+
+    .progress-badge { font-weight: 900; font-size: clamp(14px, 1.8vw, 32px); color: #6B3409; gap: 0.5vw; }
+
+    /* Found Toast Badge */
+    #found-toast {
+      position: absolute; top: 14%; left: 50%; transform: translateX(-50%) scale(0);
+      background: linear-gradient(180deg, #FFFDF5 0%, #FFEFA6 100%);
+      border: clamp(3px, 0.4vw, 6px) solid #F59E0B; border-radius: 9999px;
+      padding: 0.6vw 2.4vw; box-shadow: 0 8px 0 #B45309, 0 15px 35px rgba(0,0,0,0.35);
+      z-index: 40; pointer-events: none;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex; align-items: center; gap: 0.8vw;
+    }
+    #found-toast.show { transform: translateX(-50%) scale(1); }
+    #found-toast-text { font-size: clamp(18px, 2.6vw, 46px); font-weight: 900; color: #78350F; } /* Đã bỏ text-transform: lowercase */
+
+    /* Modals & Overlays */
+    .modal-backdrop {
+      position: absolute; inset: 0; background: rgba(18, 42, 18, 0.55);
+      backdrop-filter: blur(4px); z-index: 50;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.35s ease;
+    }
+    .modal-card {
+      background: linear-gradient(180deg, #FFFDF9 0%, #FFF3D6 100%);
+      border: clamp(4px, 0.5vw, 8px) solid #9A5820; border-radius: clamp(20px, 2.5vw, 44px);
+      box-shadow: 0 clamp(8px, 1vw, 16px) 0 #5E330E, 0 25px 60px rgba(0,0,0,0.5);
+      padding: 2.5vw 3.5vw; text-align: center; max-width: 78%;
+      animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    
+    #completion-overlay {
+      background: radial-gradient(circle at center, rgba(255,255,255,0) 35%, rgba(15, 38, 15, 0.55) 100%);
+      backdrop-filter: none; display: none; flex-direction: column;
+      justify-content: space-between; padding: 7.5% 4% 3% 4%; pointer-events: none;
+    }
+    #completion-overlay.active { display: flex; }
+    .completion-banner {
+      pointer-events: auto; background: linear-gradient(180deg, #FFFDF9 0%, #FFEFA8 100%);
+      border: clamp(4px, 0.45vw, 7px) solid #D97706; border-radius: 9999px;
+      padding: 0.9vw 3vw; box-shadow: 0 8px 0 #92400E, 0 15px 35px rgba(0,0,0,0.4);
+      margin: 0 auto; animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .completion-footer {
+      pointer-events: auto; margin: 0 auto; display: flex; flex-direction: column;
+      align-items: center; gap: 0.8vw; animation: popIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .play-big-btn {
+      background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+      border: clamp(3px, 0.4vw, 6px) solid #FFFFFF;
+      box-shadow: 0 clamp(5px, 0.6vw, 10px) 0 #14532D, 0 12px 30px rgba(0,0,0,0.4);
+      color: #FFFFFF; font-size: clamp(18px, 2.2vw, 38px);
+      padding: 0.8vw 2.8vw; border-radius: 9999px; cursor: pointer;
+    }
+
+    /* Video Reward Modal */
+    .video-modal-card {
+      background: linear-gradient(180deg, #FFFDF7 0%, #FFF4DE 100%);
+      border: clamp(4px, 0.5vw, 8px) solid #F59E0B; border-radius: clamp(20px, 2.5vw, 36px);
+      box-shadow: 0 clamp(8px, 1vw, 16px) 0 #B45309, 0 25px 60px rgba(0,0,0,0.55);
+      padding: clamp(12px, 1.6vw, 24px); text-align: center;
+      width: min(92%, 580px); max-height: 94%;
+      display: flex; flex-direction: column; align-items: center;
+      animation: popIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .video-modal-header { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: clamp(8px, 1vw, 14px); }
+    .video-modal-badge {
+      background: linear-gradient(180deg, #FBBF24 0%, #F59E0B 100%);
+      color: #78350F; font-size: clamp(15px, 1.8vw, 28px); font-weight: 900;
+      padding: 0.35vw 1.4vw; border-radius: 9999px; box-shadow: 0 clamp(3px, 0.4vw, 5px) 0 #B45309;
+    }
+    .modal-close-btn {
+      background: #EF4444; color: white; border: clamp(2px, 0.25vw, 4px) solid #FFFFFF;
+      box-shadow: 0 clamp(3px, 0.35vw, 5px) 0 #991B1B; width: clamp(30px, 3vw, 44px); height: clamp(30px, 3vw, 44px);
+      border-radius: 9999px; font-size: clamp(15px, 1.6vw, 24px); font-weight: 900;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s;
+    }
+    .modal-close-btn:hover { background: #DC2626; transform: scale(1.08); }
+    .video-wrapper {
+      width: 100%; border-radius: clamp(12px, 1.5vw, 22px); overflow: hidden; background: #000;
+      box-shadow: 0 clamp(4px, 0.5vw, 8px) rgba(0,0,0,0.25); border: clamp(3px, 0.35vw, 5px) solid #FDE68A;
+      display: flex; justify-content: center; align-items: center; max-height: 48vh;
+    }
+    #animal-video-player { width: 100%; max-height: 44vh; object-fit: contain; border-radius: clamp(9px, 1.2vw, 17px); outline: none; }
+    .video-modal-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 1vw, 14px); margin-top: clamp(10px, 1.2vw, 16px); width: 100%; }
+    .media-btn {
+      font-family: inherit; font-weight: 900; cursor: pointer; border-radius: 9999px; border: clamp(2px, 0.25vw, 4px) solid #FFFFFF;
+      padding: clamp(6px, 0.75vw, 12px) clamp(12px, 1.5vw, 24px); display: flex; align-items: center; gap: 0.45vw;
+      font-size: clamp(13px, 1.4vw, 22px); transition: transform 0.15s;
+    }
+    .media-btn:hover { transform: scale(1.05); } .media-btn:active { transform: scale(0.96); }
+    .vocab-media-btn { background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%); color: white; box-shadow: 0 clamp(3px, 0.4vw, 5px) 0 #0369A1; }
+    .replay-media-btn { background: linear-gradient(180deg, #FB923C 0%, #EA580C 100%); color: white; box-shadow: 0 clamp(3px, 0.4vw, 5px) 0 #C2410C; }
+    .continue-media-btn { background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%); color: white; box-shadow: 0 clamp(3px, 0.4vw, 5px) 0 #15803D; }
+
+    /* Flashcard Modal */
+    .vocab-modal-card {
+      background: linear-gradient(180deg, #FFFDF7 0%, #FFF3D6 100%); border: clamp(4px, 0.5vw, 8px) solid #9A5820;
+      border-radius: clamp(20px, 2.5vw, 36px); box-shadow: 0 clamp(8px, 1vw, 16px) 0 #5E330E, 0 25px 60px rgba(0,0,0,0.55);
+      padding: clamp(14px, 1.8vw, 26px); text-align: center; width: min(94%, 860px); max-height: 92%;
+      display: flex; flex-direction: column; animation: popIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .vocab-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3vw; }
+    .vocab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(115px, 13vw, 165px), 1fr)); gap: clamp(8px, 1vw, 14px); max-height: 58vh; overflow-y: auto; padding: 0.4vw; margin-top: 0.4vw; }
+    .vocab-card {
+      background: #FFFFFF; border: clamp(2.5px, 0.3vw, 4px) solid #FDE68A; border-radius: clamp(12px, 1.4vw, 20px);
+      padding: clamp(6px, 0.8vw, 12px); display: flex; flex-direction: column; align-items: center; gap: 0.3vw;
+      box-shadow: 0 clamp(3px, 0.4vw, 6px) 0 #F59E0B, 0 5px 12px rgba(0,0,0,0.06); transition: transform 0.2s, border-color 0.2s;
+    }
+    .vocab-card:hover { transform: translateY(-3px) scale(1.02); border-color: #F59E0B; }
+    .vocab-card-emoji { font-size: clamp(32px, 3.8vw, 48px); line-height: 1.1; }
+    .vocab-card-name { font-size: clamp(13px, 1.5vw, 20px); font-weight: 900; color: #78350F; letter-spacing: 0.04em; }
+    .vocab-card-sentence { font-size: clamp(11px, 1.1vw, 15px); font-weight: 700; color: #0284C7; margin-bottom: 0.2vw; }
+    .vocab-card-actions { display: flex; gap: 0.4vw; width: 100%; margin-top: 0.2vw; }
+    .vocab-action-btn {
+      flex: 1; padding: clamp(4px, 0.45vw, 7px); border-radius: 9999px; font-size: clamp(11px, 1.1vw, 14px); font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 0.25vw; border: 2px solid white; transition: transform 0.15s;
+    }
+    .vocab-action-btn:hover { transform: scale(1.06); }
+    .vocab-action-audio { background: #0EA5E9; color: white; box-shadow: 0 3px 0 #0369A1; }
+    .vocab-action-video { background: #F97316; color: white; box-shadow: 0 3px 0 #C2410C; }
+
+    /* LÀM TRONG NỀN MODAL VIDEO ĐỂ KHÔNG BỊ MỜ VÀ CHE XE TẢI */
+    #animal-video-modal {
+      background: rgba(0, 0, 0, 0.15) !important;
+      backdrop-filter: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="stage-wrapper">
+    <!-- Main HTML5 Canvas -->
+    <canvas id="game-canvas" width="1920" height="1080"></canvas>
+
+    <!-- TOP FLOATING HUD CONTROLS -->
+    <header class="hud-bar">
+      <div class="hud-pill">
+        <span class="game-title">FARM ADVENTURE</span>
+      </div>
+
+      <button id="speaker-btn" class="toy-btn speaker-btn" aria-label="Nghe lại yêu cầu" title="Nghe lại">
+        <svg class="w-[2.2vw] h-[2.2vw] min-w-[22px] min-h-[22px]" viewBox="0 0 36 36" fill="none">
+          <path d="M6 13.5H12.5L21 6.5V29.5L12.5 22.5H6C4.895 22.5 4 21.605 4 20.5V15.5C4 14.395 4.895 13.5 6 13.5Z" fill="white"/>
+          <path d="M25.5 12.5C27.4 14.1 28.5 16 28.5 18C28.5 20 27.4 21.9 25.5 23.5" stroke="white" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M29.5 8.5C32.8 11.1 34.5 14.4 34.5 18C34.5 21.6 32.8 24.9 29.5 27.5" stroke="white" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+        <span>NGHE</span>
+      </button>
+
+      <div class="flex items-center gap-[0.7vw]">
+        <div class="hud-pill progress-badge" title="Số vật đã tìm thấy">
+          <svg class="w-[2vw] h-[2vw] min-w-[20px] min-h-[20px]" viewBox="0 0 36 36">
+            <path d="M18 2.5L22.6 11.8L32.9 13.3L25.4 20.6L27.2 30.8L18 26L8.8 30.8L10.6 20.6L3.1 13.3L13.4 11.8L18 2.5Z" fill="#FBBF24" stroke="#B45309" stroke-width="2.5" stroke-linejoin="round"/>
+          </svg>
+          <span id="progress-text">0 / 8</span>
+        </div>
+
+        <button id="vocab-btn" class="toy-btn vocab-btn" title="Học Từ vựng & Video">
+          <svg class="w-[1.8vw] h-[1.8vw] min-w-[18px] min-h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span>TỪ VỰNG</span>
+        </button>
+
+        <button id="restart-btn" class="toy-btn restart-btn" title="Chơi màn mới">
+          <svg class="w-[1.8vw] h-[1.8vw] min-w-[18px] min-h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span>CHƠI LẠI</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CELEBRATION TOAST -->
+    <div id="found-toast">
+      <svg class="w-[2.6vw] h-[2.6vw] min-w-[24px] min-h-[24px]" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="16" fill="#22C55E"/>
+        <path d="M11 18.5L15.5 23L25.5 13" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+      <span id="found-toast-text">dog</span>
+    </div>
+
+    <!-- INITIAL WELCOME OVERLAY -->
+    <div id="welcome-overlay" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="flex justify-center mb-[1vw]">
+          <div class="w-[5.5vw] h-[5.5vw] min-w-[54px] min-h-[54px] rounded-full bg-amber-400 border-4 border-amber-700 flex items-center justify-center shadow-lg text-[clamp(28px,3vw,44px)]">
+            🚜
+          </div>
+        </div>
+        <h1 class="text-[clamp(22px,3vw,52px)] font-black text-amber-900 tracking-wide mb-[0.6vw]">
+          FARM ADVENTURE
+        </h1>
+        <p class="text-[clamp(14px,1.6vw,26px)] font-bold text-amber-800 mb-[2vw]">
+          Nghe và chạm vào con vật để bác nông dân lái xe đến đón nhé!
+        </p>
+        <button id="start-game-btn" class="toy-btn play-big-btn mx-auto">
+          <svg class="w-[2.2vw] h-[2.2vw] min-w-[22px] min-h-[22px]" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          <span>CHẠM ĐỂ CHƠI!</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- COMPLETION OVERLAY -->
+    <div id="completion-overlay" class="modal-backdrop">
+      <div class="completion-banner">
+        <h2 class="text-[clamp(20px,2.7vw,48px)] font-black text-amber-900">
+          Tuyệt vời! Xe tải đã gom đủ các bạn động vật!
+        </h2>
+      </div>
+      <div class="completion-footer">
+        <button id="play-again-btn" class="toy-btn play-big-btn">
+          <svg class="w-[2.2vw] h-[2.2vw] min-w-[22px] min-h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span>Chơi Lại Nào</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- REWARD & LEARNING VIDEO MODAL -->
+    <div id="animal-video-modal" class="modal-backdrop" style="display: none; z-index: 70;">
+      <div class="video-modal-card">
+        <div class="video-modal-header">
+          <span class="video-modal-badge" id="video-modal-title">It's a dog! 🐶</span>
+          <button id="video-modal-close" class="modal-close-btn" title="Đóng">✕</button>
+        </div>
+        <div class="video-wrapper">
+          <video id="animal-video-player" playsinline preload="auto"></video>
+        </div>
+        <div class="video-modal-controls">
+          <button id="video-btn-vocab" class="media-btn vocab-media-btn" title="Nghe từ vựng">
+            <span>🔊</span>
+            <span id="video-vocab-word">dog</span>
+          </button>
+          <button id="video-btn-replay" class="media-btn replay-media-btn" title="Xem lại video">
+            <span>🎬</span>
+            <span id="video-sentence-text">It's a dog!</span>
+          </button>
+          <button id="video-btn-continue" class="media-btn continue-media-btn" title="Tiếp tục chơi">
+            <span>TIẾP TỤC ➔</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VOCABULARY FLASHCARD MODAL -->
+    <div id="vocab-modal" class="modal-backdrop" style="display: none; z-index: 80;">
+      <div class="vocab-modal-card">
+        <div class="vocab-modal-header">
+          <div class="flex items-center gap-[0.8vw]">
+            <span class="text-[clamp(22px,2.8vw,42px)]">📚</span>
+            <h2 class="text-[clamp(17px,2.2vw,32px)] font-black text-amber-900 tracking-wide">
+              BẢNG TỪ VỰNG &amp; CÂU "IT'S A..."
+            </h2>
+          </div>
+          <button id="vocab-modal-close" class="modal-close-btn" title="Đóng">✕</button>
+        </div>
+        <p class="text-amber-800 text-[clamp(12px,1.2vw,17px)] mb-[0.6vw] font-bold">
+          Bấm 🔊 để nghe từ vựng con vật • Bấm 🎬 để xem video câu "It's a..."
+        </p>
+        <div class="vocab-grid" id="vocab-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /********************************************************************
+     * CONFIGURATION & MEDIA
+     ********************************************************************/
+    const ANIMAL_MEDIA_MAP = {
+      cow: { id: 'cow', name: 'Cow', emoji: '🐮', imageSrc: 'images/cow.png', vocabAudio: 'sounds/cow.mp3', sentenceVideo: 'videos/cowa.mp4', sentenceText: "It's a cow!", x: 320, y: 280, bodyColor: '#ffffff', penColor: '#fcd34d' },
+      pig: { id: 'pig', name: 'Pig', emoji: '🐷', imageSrc: 'images/pig.png', vocabAudio: 'sounds/pig.mp3', sentenceVideo: 'videos/guesspiga.mp4', sentenceText: "It's a pig!", x: 760, y: 260, bodyColor: '#f472b6', penColor: '#fb7185' },
+      horse: { id: 'horse', name: 'Horse', emoji: '🐴', imageSrc: 'images/horse.png', vocabAudio: 'sounds/horse.mp3', sentenceVideo: 'videos/guesshorsea.mp4', sentenceText: "It's a horse!", x: 1220, y: 260, bodyColor: '#b45309', penColor: '#fde047' },
+      chicken: { id: 'chicken', name: 'Chicken', emoji: '🐔', imageSrc: 'images/chicken.png', vocabAudio: 'sounds/chicken.mp3', sentenceVideo: 'videos/guesschickena.mp4', sentenceText: "It's a chicken!", x: 380, y: 560, bodyColor: '#fef08a', penColor: '#fed7aa' },
+      dog: { id: 'dog', name: 'Dog', emoji: '🐶', imageSrc: 'images/dog.png', vocabAudio: 'sounds/dog.mp3', sentenceVideo: 'videos/guessdoga.mp4', sentenceText: "It's a dog!", x: 1540, y: 350, bodyColor: '#fb923c', penColor: '#bbf7d0' },
+      cat: { id: 'cat', name: 'Cat', emoji: '🐱', imageSrc: 'images/cat.png', vocabAudio: 'sounds/cat.mp3', sentenceVideo: 'videos/guesscata.mp4', sentenceText: "It's a cat!", x: 480, y: 840, bodyColor: '#fdba74', penColor: '#fbcfe8' },
+      duck: { id: 'duck', name: 'Duck', emoji: '🦆', imageSrc: 'images/duck.png', vocabAudio: 'sounds/duck.mp3', sentenceVideo: 'videos/guessducka.mp4', sentenceText: "It's a duck!", x: 960, y: 860, bodyColor: '#facc15', penColor: '#38bdf8' },
+      goat: { id: 'goat', name: 'Goat', emoji: '🐐', imageSrc: 'images/goat.png', vocabAudio: 'sounds/goat.mp3', sentenceVideo: 'videos/guessgoata.mp4', sentenceText: "It's a goat!", x: 1460, y: 780, bodyColor: '#e2e8f0', penColor: '#fde68a' }
+    };
+
+    const LOCAL_AUDIO_MAP = {
+      ...Object.fromEntries(Object.keys(ANIMAL_MEDIA_MAP).map(k => [`find_${k}`, `sounds/find_${k}.mp3`])),
+      horn: 'sounds/horn.mp3', wrong: 'sounds/wrong.mp3', win: 'sounds/win.mp3'
+    };
+
+    const AUDIO_CACHE = {};
+    const VOCAB_AUDIO_CACHE = {};
+    const IMAGE_CACHE = {};
+
+    function preloadMedia() {
+      Object.entries(LOCAL_AUDIO_MAP).forEach(([key, src]) => {
+        const audio = new Audio(); audio.preload = 'auto'; audio.src = src; AUDIO_CACHE[key] = audio;
+      });
+      
+      Object.entries(ANIMAL_MEDIA_MAP).forEach(([key, info]) => {
+        const audio = new Audio(); audio.preload = 'auto'; audio.src = info.vocabAudio; VOCAB_AUDIO_CACHE[key] = audio;
+        
+        const img = new Image();
+        img.onload = () => { IMAGE_CACHE[key] = img; };
+        img.onerror = () => { IMAGE_CACHE[key] = null; };
+        img.src = info.imageSrc;
+      });
+    }
+
+    /********************************************************************
+     * STATE VARIABLES & DOM ELEMENTS
+     ********************************************************************/
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const LOGICAL_WIDTH = 1920, LOGICAL_HEIGHT = 1080;
+
+    let gameStarted = false, gameWon = false, isLocked = true;
+    let animals = [], questOrder = [], currentQuestIndex = 0, starsCollected = 0;
+    let lastTimestamp = performance.now();
+    let currentRoundId = 0, activeAudioElement = null, audioCtx = null;
+    let preferredVoice = null, autoVocabTimer = null, activeRewardResolve = null;
+
+    const truck = {
+      x: 960, y: 540, speed: 680, facing: 'right', wheelAngle: 0, phase: 'idle', phaseTimer: 0, targetAnimal: null, stopX: 960, stopY: 540,
+      farmer: { visible: false, x: 960, y: 540, holdingAnimal: false, walkCycle: 0 }, loadedAnimals: []
+    };
+    const particles = [], exhaustPuffs = [], ripples = [];
+
+    const progressText = document.getElementById('progress-text');
+    const speakerBtn = document.getElementById('speaker-btn');
+    const foundToast = document.getElementById('found-toast'), foundToastText = document.getElementById('found-toast-text');
+    const welcomeOverlay = document.getElementById('welcome-overlay'), completionOverlay = document.getElementById('completion-overlay');
+    
+    const animalVideoModal = document.getElementById('animal-video-modal'), animalVideoPlayer = document.getElementById('animal-video-player');
+    const videoModalTitle = document.getElementById('video-modal-title'), videoVocabWord = document.getElementById('video-vocab-word'), videoSentenceText = document.getElementById('video-sentence-text');
+    const videoBtnContinue = document.getElementById('video-btn-continue');
+    
+    const vocabModal = document.getElementById('vocab-modal'), vocabGrid = document.getElementById('vocab-grid');
+
+    /********************************************************************
+     * AUDIO ENGINE & SYNTHESIZER
+     ********************************************************************/
+    function initAudioContext() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, type, startTime, duration, peakGain = 0.18) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, startTime);
+      gain.gain.setValueAtTime(0.001, startTime); gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.02); gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(startTime); osc.stop(startTime + duration + 0.02);
+    }
+
+    function playSuccessSfx() {
+      initAudioContext(); if (!audioCtx) return; const now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 'triangle', now + i * 0.085, 0.32, 0.22));
+    }
+    function playErrorSfx() {
+      initAudioContext(); if (!audioCtx) return; const now = audioCtx.currentTime;
+      playTone(330, 'sine', now, 0.16, 0.16); playTone(261.63, 'sine', now + 0.15, 0.24, 0.16);
+    }
+
+    function stopCurrentSpeech() {
+      if (activeAudioElement) { activeAudioElement.pause(); activeAudioElement.currentTime = 0; activeAudioElement = null; }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      speakerBtn.classList.remove('speaking');
+    }
+
+    function speakInstruction(text, audioKey = null) {
+      stopCurrentSpeech();
+      return new Promise(resolve => {
+        let settled = false;
+        const finish = () => { if (settled) return; settled = true; speakerBtn.classList.remove('speaking'); activeAudioElement = null; resolve(); };
+        const safetyTimer = setTimeout(finish, 5000);
+        
+        const speakWithWebSpeech = () => {
+          if (!('speechSynthesis' in window)) { clearTimeout(safetyTimer); setTimeout(finish, 800); return; }
+          const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'en-US'; utterance.rate = 0.88;
+          speakerBtn.classList.add('speaking');
+          utterance.onend = utterance.onerror = () => { clearTimeout(safetyTimer); finish(); };
+          window.speechSynthesis.speak(utterance);
+        };
+
+        if (audioKey && AUDIO_CACHE[audioKey]) {
+          const audio = AUDIO_CACHE[audioKey]; audio.currentTime = 0; activeAudioElement = audio; speakerBtn.classList.add('speaking');
+          audio.onended = audio.onerror = () => { clearTimeout(safetyTimer); finish(); };
+          const p = audio.play(); if (p !== undefined) p.catch(() => { activeAudioElement = null; speakWithWebSpeech(); });
+        } else speakWithWebSpeech();
+      });
+    }
+
+    function playVocabAudio(animalKey) {
+      stopCurrentSpeech(); initAudioContext();
+      if (!VOCAB_AUDIO_CACHE[animalKey]) return Promise.resolve();
+      const audio = VOCAB_AUDIO_CACHE[animalKey]; audio.currentTime = 0; activeAudioElement = audio; speakerBtn.classList.add('speaking');
+      return new Promise(resolve => {
+        const finish = () => { speakerBtn.classList.remove('speaking'); if (activeAudioElement === audio) activeAudioElement = null; resolve(); };
+        const timer = setTimeout(finish, 3000);
+        audio.onended = audio.onerror = () => { clearTimeout(timer); finish(); };
+        const p = audio.play(); if (p !== undefined) p.catch(() => { clearTimeout(timer); finish(); });
+      });
+    }
+
+    /********************************************************************
+     * MODAL LOGIC (VIDEO & VOCAB)
+     ********************************************************************/
+    function openAnimalVideoModal(animalKey, isReward = false) {
+      stopCurrentSpeech(); initAudioContext();
+      const info = ANIMAL_MEDIA_MAP[animalKey];
+      videoModalTitle.textContent = `${info.sentenceText} ${info.emoji}`;
+      videoVocabWord.textContent = info.name.toLowerCase();
+      videoSentenceText.textContent = info.sentenceText;
+      animalVideoPlayer.src = info.sentenceVideo; animalVideoPlayer.currentTime = 0;
+      
+      // LOGIC TỰ ĐỘNG NÉ VÀO 4 GÓC MÀN HÌNH ĐỂ KHÔNG CHE XE TẢI
+      if (truck.x < LOGICAL_WIDTH / 2) {
+        animalVideoModal.style.justifyContent = 'flex-end';
+        animalVideoModal.style.paddingRight = '4%';
+        animalVideoModal.style.paddingLeft = '0';
+      } else {
+        animalVideoModal.style.justifyContent = 'flex-start';
+        animalVideoModal.style.paddingLeft = '4%';
+        animalVideoModal.style.paddingRight = '0';
+      }
+
+      if (truck.y < LOGICAL_HEIGHT / 2) {
+        animalVideoModal.style.alignItems = 'flex-end';
+        animalVideoModal.style.paddingBottom = '4%';
+        animalVideoModal.style.paddingTop = '0';
+      } else {
+        animalVideoModal.style.alignItems = 'flex-start';
+        animalVideoModal.style.paddingTop = '12%'; 
+        animalVideoModal.style.paddingBottom = '0';
+      }
+
+      animalVideoModal.style.display = 'flex';
+      videoBtnContinue.querySelector('span').textContent = isReward ? 'TIẾP TỤC ➔' : 'ĐÓNG ✕';
+
+      const p = animalVideoPlayer.play(); if (p !== undefined) p.catch(() => {});
+      animalVideoPlayer.onended = () => {
+        clearTimeout(autoVocabTimer);
+        autoVocabTimer = setTimeout(() => playVocabAudio(animalKey), 320);
+      };
+      return new Promise(resolve => { activeRewardResolve = resolve; });
+    }
+
+    function closeAnimalVideoModal() {
+      clearTimeout(autoVocabTimer);
+      if (animalVideoPlayer) { animalVideoPlayer.pause(); animalVideoPlayer.removeAttribute('src'); animalVideoPlayer.load(); }
+      animalVideoModal.style.display = 'none';
+      if (activeRewardResolve) { const res = activeRewardResolve; activeRewardResolve = null; res(); }
+    }
+
+    document.getElementById('video-modal-close').addEventListener('pointerdown', (e) => { e.preventDefault(); closeAnimalVideoModal(); });
+    videoBtnContinue.addEventListener('pointerdown', (e) => { e.preventDefault(); closeAnimalVideoModal(); });
+    document.getElementById('video-btn-vocab').addEventListener('pointerdown', (e) => { e.preventDefault(); if (videoVocabWord.textContent) { animalVideoPlayer.pause(); playVocabAudio(videoVocabWord.textContent.toLowerCase()); } });
+    document.getElementById('video-btn-replay').addEventListener('pointerdown', (e) => { e.preventDefault(); stopCurrentSpeech(); animalVideoPlayer.currentTime = 0; animalVideoPlayer.play().catch(()=>{}); });
+
+    document.getElementById('vocab-btn').addEventListener('pointerdown', (e) => {
+      e.preventDefault(); stopCurrentSpeech();
+      vocabGrid.innerHTML = '';
+      Object.entries(ANIMAL_MEDIA_MAP).forEach(([key, info]) => {
+        const card = document.createElement('div'); card.className = 'vocab-card';
+        card.innerHTML = `<div class="vocab-card-emoji">${info.emoji}</div><div class="vocab-card-name">${info.name.toLowerCase()}</div><div class="vocab-card-sentence">${info.sentenceText}</div>
+          <div class="vocab-card-actions">
+            <button class="vocab-action-btn vocab-action-audio" onclick="playVocabAudio('${key}')"><span>🔊</span><span>Từ</span></button>
+            <button class="vocab-action-btn vocab-action-video" onclick="document.getElementById('vocab-modal').style.display='none'; openAnimalVideoModal('${key}', false)"><span>🎬</span><span>Video</span></button>
+          </div>`;
+        vocabGrid.appendChild(card);
+      });
+      vocabModal.style.display = 'flex';
+    });
+    document.getElementById('vocab-modal-close').addEventListener('pointerdown', (e) => { e.preventDefault(); vocabModal.style.display = 'none'; });
+
+    /********************************************************************
+     * GAMEPLAY & TRUCK ANIMATION ENGINE
+     ********************************************************************/
+    function initAnimals() {
+      const coordPool = Object.values(ANIMAL_MEDIA_MAP).map(d => ({ x: d.x, y: d.y }));
+      for (let i = coordPool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [coordPool[i], coordPool[j]] = [coordPool[j], coordPool[i]]; }
+
+      animals = Object.values(ANIMAL_MEDIA_MAP).map((def, idx) => ({ ...def, x: coordPool[idx].x, y: coordPool[idx].y, radius: 80, pickedUp: false, wrongShakeTimer: 0, bobOffset: idx * 0.8 }));
+      questOrder = animals.map((_, i) => i);
+      for (let i = questOrder.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [questOrder[i], questOrder[j]] = [questOrder[j], questOrder[i]]; }
+      
+      currentQuestIndex = 0; starsCollected = 0; progressText.textContent = `0 / ${animals.length}`;
+      truck.x = 960; truck.y = 540; truck.phase = 'idle'; truck.loadedAnimals = []; truck.farmer.visible = false;
+      currentRoundId++;
+    }
+
+    async function playCurrentInstruction(roundId = currentRoundId) {
+      if (roundId !== currentRoundId) return;
+      const target = animals[questOrder[currentQuestIndex]];
+      if (!target) return;
+      await speakInstruction(`Find the ${target.name}!`, `find_${target.id}`);
+      if (roundId === currentRoundId && !isLocked) await playVocabAudio(target.id);
+    }
+
+    function dispatchTruckToAnimal(animal) {
+      if (isLocked || !gameStarted || truck.phase !== 'idle') return;
+      const target = animals[questOrder[currentQuestIndex]];
+      if (animal.id !== target.id) {
+        animal.wrongShakeTimer = 0.6; playErrorSfx();
+        speakInstruction('Try again!');
+        ripples.push({ x: animal.x, y: animal.y, radius: 20, alpha: 1, color: '#f43f5e' });
+        return;
+      }
+
+      isLocked = true; stopCurrentSpeech();
+      if (AUDIO_CACHE['horn']) AUDIO_CACHE['horn'].play().catch(()=>{});
+      
+      truck.targetAnimal = animal;
+      truck.stopX = Math.max(220, Math.min(LOGICAL_WIDTH - 220, animal.x + (animal.x > LOGICAL_WIDTH * 0.5 ? -170 : 170)));
+      truck.stopY = Math.max(220, Math.min(LOGICAL_HEIGHT - 180, animal.y + 16));
+      truck.facing = animal.x >= truck.x ? 'right' : 'left';
+      truck.phase = 'driving'; truck.phaseTimer = 0;
+      ripples.push({ x: animal.x, y: animal.y, radius: 15, alpha: 1, color: '#22c55e' });
+    }
+
+    function update(dt) {
+      if (!gameStarted || gameWon) return;
+      const timeSec = performance.now() / 1000;
+
+      // Exhaust Smoke
+      if (truck.phase === 'driving' && Math.random() < 0.4) {
+        exhaustPuffs.push({ x: truck.x + (truck.facing === 'right' ? -120 : 120), y: truck.y + 10, vx: (truck.facing === 'right' ? -60 : 60) + (Math.random() - 0.5) * 30, vy: -40 - Math.random() * 40, size: 10, alpha: 0.8 });
+      }
+      for (let i = exhaustPuffs.length - 1; i >= 0; i--) { const p = exhaustPuffs[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.size += dt * 35; p.alpha -= dt * 1.2; if (p.alpha <= 0) exhaustPuffs.splice(i, 1); }
+
+      if (truck.phase === 'driving') {
+        const dx = truck.stopX - truck.x, dy = truck.stopY - truck.y, dist = Math.hypot(dx, dy), move = truck.speed * dt;
+        truck.wheelAngle += move * 0.1;
+        if (dist <= move) {
+          truck.x = truck.stopX; truck.y = truck.stopY; truck.phase = 'farmer_exit'; truck.phaseTimer = 0;
+          truck.farmer.x = truck.x + (truck.facing === 'right' ? 45 : -45); truck.farmer.y = truck.y + 12; truck.farmer.visible = true; truck.farmer.walkCycle = 0;
+        } else { truck.x += (dx / dist) * move; truck.y += (dy / dist) * move; }
+      } else if (truck.phase === 'farmer_exit') {
+        truck.phaseTimer += dt; truck.farmer.walkCycle += dt * 14;
+        const fdx = truck.targetAnimal.x - truck.farmer.x, fdy = truck.targetAnimal.y + 20 - truck.farmer.y, fdist = Math.hypot(fdx, fdy);
+        if (fdist <= 10 || truck.phaseTimer > 1.8) {
+          truck.phase = 'lifting'; truck.phaseTimer = 0; truck.farmer.holdingAnimal = true; truck.targetAnimal.beingHeld = true;
+          playSuccessSfx();
+          foundToastText.textContent = `${truck.targetAnimal.sentenceText} ${truck.targetAnimal.emoji}`;
+          
+          // --- LOGIC MỚI: TOAST TỰ ĐỘNG NÉ XE TẢI ---
+          if (truck.y < LOGICAL_HEIGHT / 2) {
+             foundToast.style.top = '82%'; // Xe ở trên -> Đưa toast xuống dưới
+          } else {
+             foundToast.style.top = '14%'; // Xe ở dưới -> Đưa toast lên trên
+          }
+
+          foundToast.classList.add('show');
+          starsCollected++; progressText.textContent = `${starsCollected} / ${animals.length}`;
+        } else { truck.farmer.x += (fdx / fdist) * 260 * dt; truck.farmer.y += (fdy / fdist) * 260 * dt; }
+      } else if (truck.phase === 'lifting') {
+        truck.phaseTimer += dt;
+        if (truck.phaseTimer > 2.0) {
+          truck.phase = 'boarding'; truck.phaseTimer = 0; truck.targetAnimal.pickedUp = true; truck.loadedAnimals.push(truck.targetAnimal); foundToast.classList.remove('show');
+        }
+      } else if (truck.phase === 'boarding') {
+        truck.phaseTimer += dt; truck.farmer.walkCycle += dt * 14;
+        const seatX = truck.x + (truck.facing === 'right' ? 45 : -45), seatY = truck.y + 12, bdx = seatX - truck.farmer.x, bdy = seatY - truck.farmer.y, bdist = Math.hypot(bdx, bdy);
+        if (bdist <= 10 || truck.phaseTimer > 1.8) {
+          truck.farmer.visible = false; truck.farmer.holdingAnimal = false; truck.phase = 'idle'; const completedAnimal = truck.targetAnimal; truck.targetAnimal = null;
+          
+          openAnimalVideoModal(completedAnimal.id, true).then(() => {
+            currentQuestIndex++;
+            if (currentQuestIndex >= animals.length) { gameWon = true; if (AUDIO_CACHE['win']) AUDIO_CACHE['win'].play().catch(()=>{}); completionOverlay.classList.add('active'); speakInstruction("Tuyệt vời! Bạn đã tìm thấy tất cả động vật!", "complete"); }
+            else { isLocked = false; playCurrentInstruction(); }
+          });
+        } else { truck.farmer.x += (bdx / bdist) * 280 * dt; truck.farmer.y += (bdy / bdist) * 280 * dt; }
+      }
+
+      for (const a of animals) if (a.wrongShakeTimer > 0) a.wrongShakeTimer -= dt;
+      for (let i = ripples.length - 1; i >= 0; i--) { ripples[i].radius += dt * 80; ripples[i].alpha -= dt * 1.8; if (ripples[i].alpha <= 0) ripples.splice(i, 1); }
+    }
+
+    /********************************************************************
+     * RENDER SYSTEM (VẼ ĐƯỜNG ĐI + ẢNH CON VẬT)
+     ********************************************************************/
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+    }
+
+    function drawAnimalVisual(ctx, animal, size) {
+      const img = IMAGE_CACHE[animal.id];
+      if (img && img.complete && img.naturalWidth > 0) {
+        const aspect = img.naturalWidth / img.naturalHeight;
+        const w = size;
+        const h = size / (aspect || 1);
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      } else {
+        ctx.fillStyle = animal.bodyColor; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; 
+        ctx.beginPath(); ctx.arc(0, 0, size * 0.44, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.font = `${Math.round(size * 0.65)}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; 
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; 
+        ctx.fillText(animal.emoji, 0, 4);
+      }
+    }
+
+    function drawAnimal(animal, timeSec) {
+      if (animal.pickedUp || animal.beingHeld) return;
+      const shakeX = animal.wrongShakeTimer > 0 ? Math.sin(timeSec * 45) * 12 : 0, idleBob = Math.sin(timeSec * 3.5 + animal.bobOffset) * 8;
+      ctx.save(); ctx.translate(animal.x + shakeX, animal.y);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(0, 52, 65, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = animal.penColor; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(0, 16, 95, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      
+      ctx.save(); ctx.translate(0, idleBob); drawAnimalVisual(ctx, animal, 160); ctx.restore();
+      
+      ctx.font = '900 50px "UTM Avo", "Fredoka", "Nunito", sans-serif';
+      const textStr = animal.name.toLowerCase();
+      const textWidth = ctx.measureText(textStr).width; 
+      
+      const boxWidth = Math.max(180, textWidth + 70); 
+      const boxHeight = 70; 
+      const boxY = 85;      
+      
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 5;
+      drawRoundedRect(ctx, -boxWidth/2, boxY, boxWidth, boxHeight, 35); 
+      ctx.fill(); ctx.stroke();
+      
+      ctx.fillStyle = '#b45309'; 
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(textStr, 0, boxY + boxHeight / 2 + 5); 
+      ctx.restore();
+    }
+
+    function drawTruckAndFarmer(timeSec) {
+      ctx.save(); ctx.translate(truck.x, truck.y);
+      ctx.fillStyle = 'rgba(0,0,0,0.24)'; ctx.beginPath(); ctx.ellipse(0, 60, 150, 36, 0, 0, Math.PI * 2); ctx.fill();
+      const bounce = truck.phase === 'driving' ? Math.sin(timeSec * 28) * 4 : Math.sin(timeSec * 4) * 1.5;
+      ctx.save(); ctx.translate(0, bounce);
+      if (truck.facing === 'left') ctx.scale(-1, 1);
+      ctx.scale(1.35, 1.35);
+      
+      ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 5; drawRoundedRect(ctx, -120, -38, 130, 68, 14); ctx.fill(); ctx.stroke();
+      ctx.save(); if (truck.facing === 'left') ctx.scale(-1, 1);
+      for (let i = 0; i < Math.min(truck.loadedAnimals.length, 4); i++) { ctx.save(); ctx.translate(truck.facing === 'left' ? 45 + i * 26 : -45 - i * 26, -46); drawAnimalVisual(ctx, truck.loadedAnimals[truck.loadedAnimals.length - 1 - i], 55); ctx.restore(); }
+      ctx.restore();
+      
+      ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 5; drawRoundedRect(ctx, 4, -62, 95, 92, 18); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 4; drawRoundedRect(ctx, 28, -52, 58, 42, 10); ctx.fill(); ctx.stroke();
+      
+      for (const wx of [-75, 62]) {
+        ctx.save(); ctx.translate(wx, 34); ctx.rotate(truck.wheelAngle);
+        ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      ctx.restore(); ctx.restore();
+
+      // --- BÁC TÀI XẾ HOẠT HÌNH ---
+      if (truck.farmer.visible) {
+        ctx.save();
+        ctx.translate(truck.farmer.x, truck.farmer.y);
+        
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(0, 45, 34, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const walkBounce = Math.abs(Math.sin(truck.farmer.walkCycle)) * 8;
+        ctx.translate(0, -walkBounce);
+        
+        const legSwing = Math.sin(truck.farmer.walkCycle) * 15;
+        ctx.strokeStyle = '#1e40af'; 
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        
+        ctx.beginPath(); ctx.moveTo(-12, 20); ctx.lineTo(-12 + legSwing, 40); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(12, 20); ctx.lineTo(12 - legSwing, 40); ctx.stroke();
+        
+        ctx.fillStyle = '#451a03'; 
+        ctx.beginPath();
+        ctx.arc(-12 + legSwing, 42, 9, 0, Math.PI * 2);
+        ctx.arc(12 - legSwing, 42, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ef4444'; ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 3;
+        drawRoundedRect(ctx, -24, -15, 48, 40, 15);
+        ctx.fill(); ctx.stroke();
+        
+        ctx.fillStyle = '#3b82f6';
+        drawRoundedRect(ctx, -20, 5, 40, 20, 8); ctx.fill();
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(-18, -15, 8, 25); ctx.fillRect(10, -15, 8, 25);
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(-14, 0, 4, 0, Math.PI*2); ctx.arc(14, 0, 4, 0, Math.PI*2); ctx.fill();
+
+        ctx.fillStyle = '#fca5a5'; ctx.fillRect(-8, -25, 16, 12); 
+        
+        ctx.fillStyle = '#fde68a'; 
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, -40, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-8, -44, 6, 0, Math.PI*2); ctx.arc(8, -44, 6, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#000000';
+        ctx.beginPath(); ctx.arc(-8, -44, 2.5, 0, Math.PI*2); ctx.arc(8, -44, 2.5, 0, Math.PI*2); ctx.fill();
+
+        ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(0, -38, 3, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#991b1b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -34, 8, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+        
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.4)';
+        ctx.beginPath(); ctx.arc(-14, -36, 4, 0, Math.PI*2); ctx.arc(14, -36, 4, 0, Math.PI*2); ctx.fill();
+
+        ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(0, -56, 38, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); 
+        ctx.beginPath(); ctx.arc(0, -56, 20, Math.PI, 0); ctx.fill(); ctx.stroke(); 
+
+        if (truck.farmer.holdingAnimal && truck.targetAnimal) {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(-18, -10); ctx.lineTo(-35, -60); ctx.moveTo(18, -10); ctx.lineTo(35, -60); ctx.stroke();
+            
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath(); ctx.arc(-35, -65, 7, 0, Math.PI*2); ctx.arc(35, -65, 7, 0, Math.PI*2); ctx.fill();
+
+            ctx.save(); ctx.translate(0, -105); drawAnimalVisual(ctx, truck.targetAnimal, 140); ctx.restore();
+        } else {
+            const armSwing = Math.sin(truck.farmer.walkCycle) * 15;
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+            
+            ctx.beginPath(); ctx.moveTo(-22, -10); ctx.lineTo(-26 - armSwing, 15); ctx.stroke();
+            ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(-26 - armSwing, 18, 7, 0, Math.PI*2); ctx.fill();
+
+            ctx.beginPath(); ctx.moveTo(22, -10); ctx.lineTo(26 + armSwing, 15); ctx.stroke();
+            ctx.beginPath(); ctx.arc(26 + armSwing, 18, 7, 0, Math.PI*2); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function renderWorld(timeSec) {
+      const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_HEIGHT); 
+      grad.addColorStop(0, '#4ade80'); grad.addColorStop(1, '#16a34a'); 
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 120; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; 
+      ctx.beginPath();
+      ctx.moveTo(490, 296); ctx.lineTo(930, 276); ctx.lineTo(1050, 276); ctx.lineTo(1370, 366);
+      ctx.lineTo(1290, 796); ctx.lineTo(1130, 876); ctx.lineTo(650, 856); ctx.lineTo(550, 576); ctx.closePath();
+      ctx.moveTo(930, 276); ctx.lineTo(1130, 876);
+      ctx.moveTo(490, 296); ctx.lineTo(1290, 796);
+      ctx.moveTo(1050, 276); ctx.lineTo(650, 856);
+      ctx.moveTo(1370, 366); ctx.lineTo(550, 576);
+      ctx.moveTo(960, 540); ctx.lineTo(930, 276);
+      ctx.stroke();
+      
+      ctx.strokeStyle = '#b45309'; ctx.lineWidth = 100; ctx.stroke();
+      
+      animals.forEach(a => drawAnimal(a, timeSec));
+      exhaustPuffs.forEach(p => { ctx.fillStyle = `rgba(255,255,255,${Math.max(0, p.alpha)})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); });
+      drawTruckAndFarmer(timeSec);
+      ripples.forEach(r => { ctx.strokeStyle = r.color; ctx.lineWidth = 4; ctx.globalAlpha = Math.max(0, r.alpha); ctx.beginPath(); ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2); ctx.stroke(); }); ctx.globalAlpha = 1;
+    }
+
+    function gameLoop(timestamp) {
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.1); lastTimestamp = timestamp;
+      update(dt); renderWorld(timestamp / 1000); requestAnimationFrame(gameLoop);
+    }
+
+    /********************************************************************
+     * EVENT LISTENERS & BOOTSTRAP
+     ********************************************************************/
+    canvas.addEventListener('pointerdown', (e) => {
+      if (isLocked || !gameStarted || gameWon) return;
+      initAudioContext();
+      const rect = canvas.getBoundingClientRect(), scaleX = LOGICAL_WIDTH / rect.width, scaleY = LOGICAL_HEIGHT / rect.height;
+      const worldX = (e.clientX - rect.left) * scaleX, worldY = (e.clientY - rect.top) * scaleY;
+      ripples.push({ x: worldX, y: worldY, radius: 10, alpha: 0.9, color: '#ffffff' });
+      const tapped = animals.find(a => !a.pickedUp && Math.hypot(worldX - a.x, worldY - a.y) <= a.radius + 35);
+      if (tapped) dispatchTruckToAnimal(tapped);
+    });
+
+    document.getElementById('speaker-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!isLocked) playCurrentInstruction(); });
+    document.getElementById('restart-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); startGame(); });
+    document.getElementById('start-game-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); welcomeOverlay.style.display = 'none'; startGame(); });
+    document.getElementById('play-again-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); completionOverlay.classList.remove('active'); startGame(); });
+
+    function startGame() {
+      initAudioContext(); preloadMedia(); initAnimals();
+      gameStarted = true; gameWon = false; isLocked = false;
+      playCurrentInstruction();
+    }
+
+    window.onload = () => { initAnimals(); renderWorld(0); requestAnimationFrame(gameLoop); };
+  </script>
+</body>
+</html>

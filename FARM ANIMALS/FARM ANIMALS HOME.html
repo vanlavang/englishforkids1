@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+  <title>FARM ANIMALS</title>
+  <style>
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('fonts/utm-avo.ttf');
+      font-display: swap;
+    }
+
+    :root {
+      --primary: #0a6dd8;
+      --bg: #f0f7ff;
+      --card-bg: #ffffff;
+      --shadow: 0 8px 20px rgba(0,0,0,0.08);
+      --song-color: #f59e0b;
+      --song-dark: #b45309;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    body {
+      font-family: 'UTM Avo', sans-serif;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h1 {
+      color: var(--primary);
+      font-size: 24px;
+      margin: 10px 0 15px 0;
+      text-shadow: 2px 2px 0px white;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr); 
+      gap: 12px;
+      width: 92%;
+      max-width: 1250px;
+      padding: 10px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .menu-item {
+      background: var(--card-bg);
+      border-radius: 15px;
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      color: #333;
+      display: flex;
+      flex-direction: column; 
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      border: 3px solid transparent;
+      padding: 12px 5px;
+    }
+
+    .menu-item:hover {
+      transform: translateY(-5px);
+      border-color: var(--primary);
+      background: #f0f8ff;
+    }
+
+    .menu-item.song-item {
+      background: #fffbeb;
+      border: 3px solid #fcd34d;
+    }
+
+    .menu-item.song-item:hover {
+      border-color: var(--song-color);
+      background: #fef3c7;
+      transform: translateY(-5px) scale(1.02);
+    }
+
+    .icon {
+      width: 60px;  
+      height: 60px; 
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: #f0f7ff;
+      overflow: hidden;
+    }
+
+    .icon img {
+      width: 80%;
+      height: 80%;
+      object-fit: contain;
+    }
+
+    .label {
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      color: var(--primary);
+      padding: 0 5px;
+      line-height: 1.2;
+    }
+
+    .song-item .label {
+      color: var(--song-dark);
+    }
+
+    @media (max-width: 1024px) {
+      .grid-container { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .grid-container { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .icon { width: 50px; height: 50px; }
+      .label { font-size: 11px; }
+    }
+  
+    .menu-item.coming-soon {
+      opacity: 0.65;
+      cursor: not-allowed;
+      position: relative;
+    }
+    .coming-soon-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #ff4757;
+      color: white;
+      font-size: 9px;
+      padding: 2px 5px;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+
+    /* Video Modal Popup */
+    .video-modal {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    .video-modal-backdrop {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(5px);
+    }
+    .video-modal-content {
+      position: relative;
+      background: #ffffff;
+      border-radius: 20px;
+      overflow: hidden;
+      width: 100%;
+      max-width: 900px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.35);
+      z-index: 1;
+      animation: modalPop 0.25s ease-out;
+    }
+    @keyframes modalPop {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .video-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid #eef2f7;
+      background: #fffbeb;
+    }
+    .video-modal-header h3 {
+      margin: 0;
+      color: var(--song-dark);
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-link-btn {
+      color: #0a6dd8;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: #eef7ff;
+      border: 1px solid #bfdbfe;
+      transition: all 0.15s ease;
+    }
+    .modal-link-btn:hover {
+      background: #0a6dd8;
+      color: #fff;
+    }
+    .modal-close-btn {
+      background: #fee2e2;
+      color: #dc2626;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-close-btn:hover {
+      background: #dc2626;
+      color: white;
+    }
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+    }
+    .video-wrapper video {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>FARM ANIMALS</h1>
+
+  <div class="grid-container">
+    <a href="01-VOCABULARY.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/vocabulary.png"></div>
+      <div class="label">Vocabulary</div>
+    </a>
+
+    <!-- Web Song: Old MacDonald Had a Farm (Old Mac.mp4) -->
+    <a href="OLD MACDONALD SONG.html" class="menu-item song-item" target="_blank" onclick="openVideoModal(event)" title="Click để xem Video Song">
+      <div class="icon" style="background:#fef3c7;"><img src="images/OLD MACDONAL.jpg" style="width:100%; height:100%; object-fit:cover; border-radius:8px;"></div>
+      <div class="label">🎵 Old Mac Song</div>
+    </a>
+
+    <a href="03-QUIZ GAME.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/quiz game.png"></div>
+      <div class="label">Quiz Game</div>
+    </a>
+
+    <a href="04-MATCHING GAME.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/matchinh.png"></div>
+      <div class="label">Matching</div>
+    </a>
+
+    <a href="05-MEMORY GAME.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/memory.png"></div>
+      <div class="label">Memory</div>
+    </a>
+
+    <a href="06-SPIN WHEEL 1.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/spin.png"></div>
+      <div class="label">Spin Wheel 1</div>
+    </a>
+
+    <a href="06-SPIN WHEEL 2.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/spin.png"></div>
+      <div class="label">Spin Wheel 2</div>
+    </a>
+
+    <a href="07-VOCABULARY VIDEO QUIZ.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Video Quiz.png"></div>
+      <div class="label">Video Quiz 1</div>
+    </a>
+
+    <a href="07-VOCABULARY VIDEO QUIZ 2.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Video Quiz.png"></div>
+      <div class="label">Video Quiz 2</div>
+    </a>
+
+    <a href="VIDEO GAME 1.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/video.png"></div>
+      <div class="label">Video Game 16:9</div>
+    </a>
+
+    <a href="08-TYPE IT RIGHT.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Type Right.png"></div>
+      <div class="label">Type Right L1</div>
+    </a>
+
+    <a href="08-TYPE IT RIGHT L2.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Type Right.png"></div>
+      <div class="label">Type Right L2</div>
+    </a>
+
+    <a href="09-COLOR  LEARN WORDS.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Color Words.png"></div>
+      <div class="label">Color Canvas</div>
+    </a>
+
+    <a href="14-COLOR  LEARN WORDS.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Color Words.png"></div>
+      <div class="label">Color SVG Farm</div>
+    </a>
+
+    <a href="10-HIDDEN PICTURE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/hidden.png"></div>
+      <div class="label">Hidden Pic</div>
+    </a>
+
+    <a href="11-DRAG & DROP.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Drag & Drop.png"></div>
+      <div class="label">Drag & Drop</div>
+    </a>
+
+    <a href="11-DRAG & DROP LETTERS.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Drag & Drop.png"></div>
+      <div class="label">Drag Letters</div>
+    </a>
+
+    <a href="11-DRAG AND DROP GAME.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Drag & Drop.png"></div>
+      <div class="label">Drag Game</div>
+    </a>
+
+    <a href="12-REVIEW WORDS.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/review.png"></div>
+      <div class="label">Review</div>
+    </a>
+
+    <a href="13-DRAG & DROP SENTENCE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Jumbled Sentences.png"></div>
+      <div class="label">Drag Sentence</div>
+    </a>
+
+    <a href="14-FLASHCARD MEMORY PAIR.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Flashcard.png"></div>
+      <div class="label">Flashcard</div>
+    </a>
+
+    <a href="15-MISSING PICTURE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/missing.png"></div>
+      <div class="label">Missing Pic</div>
+    </a>
+
+    <a href="15-MISSING IMAGE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/missing.png"></div>
+      <div class="label">Missing Image</div>
+    </a>
+
+    <a href="15-MISSING LETTER L1.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/MISSING LETTER.png"></div>
+      <div class="label">Missing Letter L1</div>
+    </a>
+
+    <a href="15-MISSING LETTER.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/missing.png"></div>
+      <div class="label">Missing Letter L2</div>
+    </a>
+
+    <a href="24-PRONUNCIATION CHALLENGE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Speaking.png"></div>
+      <div class="label">Speaking</div>
+    </a>
+
+    <a href="29-JIGSAW PUZZLE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Jigsaw.png"></div>
+      <div class="label">Jigsaw</div>
+    </a>
+
+    <a href="30-CONVERSATION.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Conversation.png"></div>
+      <div class="label">Conversation</div>
+    </a>
+
+    <a href="FIND FARM ANIMALS.html.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/farm.jpg" style="width:100%; height:100%; object-fit:cover; border-radius:8px;"></div>
+      <div class="label">Farm Adventure</div>
+    </a>
+
+    <a href="LISTEN AND FIND.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/audio.png"></div>
+      <div class="label">Listen & Find</div>
+    </a>
+
+    <a href="#" onclick="alert('Tính năng CHATBOT 01 đang phát triển!'); return false;" class="menu-item coming-soon">
+      <span class="coming-soon-badge">Sắp có</span>
+      <div class="icon"><img src="images/chatpot.png"></div>
+      <div class="label">CHATPOT 01</div>
+    </a>
+
+    <a href="#" onclick="alert('Tính năng CHATBOT 02 đang phát triển!'); return false;" class="menu-item coming-soon">
+      <span class="coming-soon-badge">Sắp có</span>
+      <div class="icon"><img src="images/chatpot.png"></div>
+      <div class="label">CHATPOT 02</div>
+    </a>
+
+    <a href="#" onclick="alert('Tính năng LIKE & DISLIKE đang phát triển!'); return false;" class="menu-item coming-soon">
+      <span class="coming-soon-badge">Sắp có</span>
+      <div class="icon"><img src="images/heart.png"></div>
+      <div class="label">LIKE DISLIKE</div>
+    </a>
+  </div>
+
+  <!-- Video Modal Popup cho Old MacDonald Song -->
+  <div id="videoModal" class="video-modal" style="display:none;">
+    <div class="video-modal-backdrop" onclick="closeVideoModal()"></div>
+    <div class="video-modal-content">
+      <div class="video-modal-header">
+        <h3>🎵 Old MacDonald Had a Farm 🚜</h3>
+        <div class="modal-actions">
+          <a href="OLD MACDONALD SONG.html" target="_blank" class="modal-link-btn" title="Open full page in new tab">↗ Full Page</a>
+          <button type="button" class="modal-close-btn" onclick="closeVideoModal()" title="Close">&times;</button>
+        </div>
+      </div>
+      <div class="video-wrapper">
+        <video id="modalVideo" controls playsinline>
+          <source src="videos/Old Mac.mp4" type="video/mp4">
+          Your browser does not support HTML5 video.
+        </video>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openVideoModal(e) {
+      if (e.ctrlKey || e.metaKey || e.button === 1) return;
+      e.preventDefault();
+      const modal = document.getElementById('videoModal');
+      const video = document.getElementById('modalVideo');
+      modal.style.display = 'flex';
+      video.currentTime = 0;
+      video.play().catch(function() {});
+    }
+
+    function closeVideoModal() {
+      const modal = document.getElementById('videoModal');
+      const video = document.getElementById('modalVideo');
+      video.pause();
+      modal.style.display = 'none';
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeVideoModal();
+      }
+    });
+  </script>
+
+</body>
+</html>

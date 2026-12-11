@@ -1,0 +1,3054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FIND 5 SNAKES! – Hidden Animals Preschool Edition</title>
+  <style>
+    :root {
+      --primary: #f59e0b;
+      --primary-dark: #d97706;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --tiger-orange: #ff7700;
+      --tiger-gold: #ffbe0b;
+      --jungle-deep: #064e3b;
+      --jungle-mid: #047857;
+      --jungle-light: #34d399;
+      --wood-dark: #78350f;
+      --wood-mid: #b45309;
+      --wood-light: #fef3c7;
+      --font-family: 'UTM Avo', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: var(--font-family);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #022c22;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+
+    /* 16:9 Responsive Game Frame */
+    #game-container {
+      width: 100vw;
+      height: 56.25vw; /* 16:9 aspect ratio */
+      max-height: 100vh;
+      max-width: 177.78vh;
+      position: relative;
+      background: linear-gradient(180deg, #1b382b 0%, #064e3b 100%);
+      overflow: hidden;
+      box-shadow: 0 15px 50px rgba(0,0,0,0.85), 0 0 0 4px #047857;
+      display: flex;
+      flex-direction: column;
+      border-radius: 12px;
+    }
+
+    /* TOP BAR / HUD */
+    #topbar {
+      height: 64px;
+      background: linear-gradient(180deg, rgba(6, 78, 59, 0.98) 0%, rgba(4, 47, 46, 0.94) 100%);
+      border-bottom: 4px solid var(--tiger-gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 120;
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      flex-shrink: 0;
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffffff 0%, #fef3c7 100%);
+      border: 3px solid var(--tiger-gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      transition: transform 0.15s ease, filter 0.15s ease;
+      color: #78350f;
+    }
+
+    .btn-circle:hover, .btn-circle:active {
+      transform: scale(1.08);
+      filter: brightness(1.1);
+    }
+
+    .btn-circle:active {
+      transform: scale(0.95);
+    }
+
+    /* Level Selector Pills */
+    .level-pills {
+      display: flex;
+      background: rgba(0,0,0,0.35);
+      padding: 4px;
+      border-radius: 30px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      gap: 4px;
+    }
+
+    .btn-level {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-level.active {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.5);
+    }
+
+    /* Center Instruction Banner */
+    .instruction-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06));
+      border: 2.5px solid rgba(251, 191, 36, 0.75);
+      padding: 6px 16px;
+      border-radius: 35px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .instruction-banner.phase-observe {
+      border-color: rgba(56, 189, 248, 0.9);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(56, 189, 248, 0.12));
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .instruction-banner.phase-search {
+      border-color: rgba(251, 191, 36, 0.95);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.32), rgba(251, 191, 36, 0.16));
+      animation: bannerGoldPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes bannerGoldPulse {
+      0%, 100% {
+        box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 24px rgba(251, 191, 36, 0.75);
+        transform: scale(1.025);
+      }
+    }
+
+    .btn-skip-observe {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      border: 1.5px solid #fbbf24;
+      padding: 4px 12px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-skip-observe:hover {
+      transform: scale(1.08);
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    }
+
+    .instruction-banner.phase-search .btn-skip-observe {
+      display: none;
+    }
+
+    .instruction-banner:hover {
+      transform: scale(1.03);
+      background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba(255,255,255,0.1));
+    }
+
+    .instruction-icon {
+      font-size: 24px;
+      animation: floatPulse 2s ease-in-out infinite;
+    }
+
+    .instruction-text {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 30%, #fef08a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    }
+
+    .btn-audio-speak {
+      background: var(--tiger-gold);
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      transition: transform 0.15s ease;
+    }
+
+    /* Right Progress Counter & Badges */
+    .progress-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .counter-display {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .counter-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #a7f3d0;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .counter-digits {
+      font-size: 24px;
+      font-weight: 900;
+      color: #fbbf24;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+      line-height: 1;
+    }
+
+    .badges-container {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tiger-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.45);
+      border: 2.5px solid rgba(255, 255, 255, 0.25);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .tiger-badge .badge-icon {
+      width: 26px;
+      height: 26px;
+      object-fit: contain;
+      filter: grayscale(1) opacity(0.35);
+      transition: all 0.4s ease;
+    }
+
+    .tiger-badge .badge-star {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      font-size: 14px;
+      opacity: 0;
+      transform: scale(0);
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .tiger-badge.completed {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
+      border-color: #ffffff;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.9);
+      transform: scale(1.08);
+      animation: badgeCelebration 0.6s ease;
+    }
+
+    .tiger-badge.completed .badge-icon {
+      filter: none;
+      transform: scale(1.15);
+    }
+
+    .tiger-badge.completed .badge-star {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* =====================================================================
+       MAIN SPLIT STAGE: JUNGLE BUSHES ZONE (66%) + TIGER SANCTUARY (34%)
+       ===================================================================== */
+    #scene-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      cursor: default;
+    }
+
+    /* LEFT JUNGLE BUSHES ZONE */
+    #jungle-zone {
+      position: relative;
+      width: 66%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .scene-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .sunbeam-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 60% 15%, rgba(254, 240, 138, 0.25) 0%, transparent 65%);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .particle-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* BUSHES LAYER (8–10 Realistic Botanical Bushes) */
+    .bushes-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 20;
+    }
+
+    /* REALISTIC BOTANICAL BUSH CONTAINER */
+    /* --- BOTANICAL BUSHES 3-LAYER PRESENTATION --- */
+    .botanical-bush-spot {
+      position: absolute;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      touch-action: manipulation;
+    }
+
+    .botanical-bush-spot:hover {
+      transform: scale(1.025);
+      filter: brightness(1.05);
+    }
+
+    /* LAYER 1: BACKGROUND FOLIAGE (Back canopy, stems, deep shadows) */
+    .botanical-bush-spot .bush-layer-back {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+      transform-origin: bottom center;
+      animation: gentleBreezeSway 4.8s ease-in-out infinite alternate;
+    }
+
+    /* LAYER 2: TIGER ACTOR (Sandwiched between Back and Front foliage) */
+    .botanical-bush-spot .tiger-actor-wrap {
+      position: absolute;
+      bottom: 12%;
+      width: 60%;
+      height: 65%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+      transition: transform 0.5s cubic-bezier(0.34, 1.35, 0.64, 1), opacity 0.35s ease;
+    }
+
+    .tiger-actor-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.3));
+    }
+
+    /* 1. STATE: HIDDEN (Tiger sinks down completely behind front leaves) */
+    .botanical-bush-spot.state-hidden .tiger-actor-wrap {
+      transform: translateY(115%) scale(0.85);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 2. STATE: PEEKING (Tiger pops head & eyes up naturally above front foliage!) */
+    .botanical-bush-spot.state-peeking .tiger-actor-wrap {
+      transform: translateY(-16%) scale(1.02);
+      opacity: 1;
+      animation: tigerPeekingWiggle 1.8s ease-in-out infinite alternate;
+    }
+
+    /* 3. STATE: DUCKING (Tiger ducks back down behind front leaves) */
+    .botanical-bush-spot.state-ducking .tiger-actor-wrap {
+      transform: translateY(110%) scale(0.88);
+      opacity: 0;
+      transition: transform 0.45s cubic-bezier(0.4, 0, 0.6, 1), opacity 0.35s ease;
+    }
+
+    /* 4. STATE: RUNNING OUT (Tiger leaps forward out of the bush to sprint) */
+    .botanical-bush-spot.state-running-out .tiger-actor-wrap {
+      transform: translateY(-25%) scale(1.15);
+      z-index: 50;
+      opacity: 1;
+    }
+
+    /* LAYER 3: FOREGROUND FOLIAGE (Conceals bottom of tiger with lush front leaves & veins) */
+    .botanical-bush-spot .bush-layer-front {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 30;
+      pointer-events: none;
+      transform-origin: bottom center;
+      animation: gentleBreezeSway 4.8s ease-in-out infinite alternate;
+      animation-delay: -0.4s;
+    }
+
+    /* Staggered natural breeze sway for variety */
+    .botanical-bush-spot:nth-child(odd) .bush-layer-back,
+    .botanical-bush-spot:nth-child(odd) .bush-layer-front {
+      animation-duration: 5.4s;
+      animation-delay: 0.6s;
+    }
+
+    .botanical-bush-spot:nth-child(3n) .bush-layer-back,
+    .botanical-bush-spot:nth-child(3n) .bush-layer-front {
+      animation-duration: 4.6s;
+      animation-delay: 1.4s;
+    }
+
+    /* Bush rustle right before peeking */
+    .botanical-bush-spot.pre-rustle .bush-layer-back,
+    .botanical-bush-spot.pre-rustle .bush-layer-front {
+      animation: bushPreRustle 0.4s ease-in-out;
+    }
+
+    /* Empty tap rustle */
+    .botanical-bush-spot.empty-tap .bush-layer-back,
+    .botanical-bush-spot.empty-tap .bush-layer-front {
+      animation: emptyBushRustle 0.7s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    .bush-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      display: block;
+    }
+
+    /* Cleared / Rescued Badge on Bush */
+    .cleared-badge {
+      position: absolute;
+      bottom: 12%;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      background: linear-gradient(135deg, #10b981, #047857);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 14px;
+      border: 1.5px solid #a7f3d0;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      z-index: 40;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      white-space: nowrap;
+    }
+
+    .botanical-bush-spot.state-cleared .cleared-badge {
+      transform: translateX(-50%) scale(1);
+      opacity: 1;
+    }
+
+    /* Empty Bush Gentle Bubble Toast */
+    .empty-bush-bubble {
+      position: absolute;
+      top: -24px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.7);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(255, 255, 255, 0.4);
+      color: #fef08a;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 12px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 40;
+    }
+
+    .empty-bush-bubble.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Clue Hint Glow */
+    .tiger-hint-glow {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.85) 0%, rgba(245, 158, 11, 0) 70%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .botanical-bush-spot.hint-active .tiger-hint-glow {
+      opacity: 1;
+      animation: hintPulse 1s ease-in-out 3;
+    }
+
+    #sanctuary-zone {
+      position: relative;
+      width: 34%;
+      height: 100%;
+      background: linear-gradient(180deg, #15803d 0%, #166534 60%, #14532d 100%);
+      border-left: 5px solid var(--tiger-gold);
+      box-shadow: -8px 0 25px rgba(0,0,0,0.5), inset 0 0 30px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 10px;
+      z-index: 50;
+    }
+
+    .sanctuary-header {
+      width: 100%;
+      background: linear-gradient(180deg, #92400e 0%, #78350f 100%);
+      border: 3px solid #fbbf24;
+      border-radius: 16px;
+      padding: 6px 10px;
+      text-align: center;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.4), inset 0 2px 4px rgba(255,255,255,0.4);
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .sanctuary-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #fef08a;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+      line-height: 1.1;
+    }
+
+    .sanctuary-subtitle {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fed7aa;
+      margin-top: 1px;
+    }
+
+    .sanctuary-park {
+      flex: 1;
+      width: 100%;
+      background: radial-gradient(circle at 50% 50%, #22c55e 0%, #15803d 70%, #14532d 100%);
+      border: 3.5px solid #ca8a04;
+      border-radius: 20px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      padding: 8px 6px;
+      box-shadow: inset 0 4px 15px rgba(0,0,0,0.4);
+    }
+
+    .sanctuary-fence {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      border: 4px dashed rgba(251, 191, 36, 0.4);
+      border-radius: 16px;
+    }
+
+    .slots-row {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      width: 100%;
+      z-index: 10;
+    }
+
+    .sanctuary-slot {
+      position: relative;
+      width: 88px;
+      height: 104px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .slot-pedestal {
+      width: 78px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #fef08a 0%, #ca8a04 100%);
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      bottom: 2px;
+      z-index: 5;
+    }
+
+    .slot-number {
+      font-size: 11px;
+      font-weight: 900;
+      color: #78350f;
+    }
+
+    .slot-empty-paw {
+      font-size: 28px;
+      opacity: 0.35;
+      margin-bottom: 24px;
+      filter: grayscale(1);
+      transition: all 0.3s ease;
+    }
+
+    .slot-tiger-resident {
+      position: absolute;
+      bottom: 12px;
+      width: 72px;
+      height: 92px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.45));
+      opacity: 0;
+      transform: scale(0) translateY(20px);
+      transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 10;
+    }
+
+    .sanctuary-slot.occupied .slot-empty-paw {
+      opacity: 0;
+      transform: scale(0);
+    }
+
+    .sanctuary-slot.occupied .slot-tiger-resident {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      animation: residentTigerDance 1.5s ease-in-out infinite alternate;
+    }
+
+    .landing-starburst {
+      position: absolute;
+      top: 10px;
+      font-size: 26px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .sanctuary-slot.occupied .landing-starburst {
+      animation: starBurstPop 1.2s ease-out;
+    }
+
+    /* RUNNING TIGER SPRITE */
+    .running-tiger-sprite {
+      position: absolute;
+      width: 92px;
+      height: 112px;
+      object-fit: contain;
+      z-index: 200;
+      pointer-events: none;
+      filter: drop-shadow(0 14px 25px rgba(245, 158, 11, 0.95)) brightness(1.1);
+      transition: all 0.95s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .dust-puff {
+      position: absolute;
+      font-size: 20px;
+      pointer-events: none;
+      z-index: 190;
+      animation: dustFade 0.6s ease-out forwards;
+    }
+
+    /* Clue Hint Glow */
+    .tiger-hint-glow {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow: 0 0 35px 12px #fde047;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .botanical-bush-spot.hint-active .tiger-hint-glow {
+      opacity: 1;
+      animation: hintPulse 1s ease-in-out 3;
+    }
+
+    /* Click ripple on empty clicks */
+    .tap-ripple {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid rgba(254, 240, 138, 0.85);
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.4) 0%, transparent 70%);
+      transform: translate(-50%, -50%) scale(0.2);
+      pointer-events: none;
+      animation: rippleExpand 0.7s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+      z-index: 60;
+    }
+
+    /* FLOATING HINT BUTTERFLY */
+    #hint-button {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
+      border: 3.5px solid #ffffff;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5), 0 0 15px rgba(245, 158, 11, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 90;
+      transition: transform 0.2s ease;
+    }
+
+    #hint-button:hover {
+      transform: scale(1.1);
+    }
+
+    #hint-button:active {
+      transform: scale(0.92);
+    }
+
+    #hint-button .hint-icon {
+      font-size: 24px;
+      animation: flutter 2s ease-in-out infinite;
+    }
+
+    #hint-button .hint-label {
+      font-size: 9px;
+      font-weight: 900;
+      color: #78350f;
+      text-transform: uppercase;
+      margin-top: -2px;
+    }
+
+    /* REPLAY VOICE BUTTON */
+    #replay-voice-btn {
+      position: absolute;
+      bottom: 16px;
+      left: 86px;
+      height: 46px;
+      padding: 0 16px;
+      border-radius: 30px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.96), rgba(254, 243, 199, 0.96));
+      border: 3px solid var(--tiger-gold);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      z-index: 90;
+      font-size: 14px;
+      font-weight: 800;
+      color: #78350f;
+      transition: transform 0.2s ease;
+    }
+
+    #replay-voice-btn:hover {
+      transform: scale(1.05);
+    }
+
+    /* MODAL POPUPS */
+    .game-modal {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(4, 47, 46, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 220;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .game-modal.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 82%;
+      max-width: 780px;
+      background: linear-gradient(165deg, #ffffff 0%, #fef9c3 60%, #fed7aa 100%);
+      border: 6px solid var(--tiger-gold);
+      border-radius: 36px;
+      padding: 24px 34px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.7), inset 0 2px 6px rgba(255,255,255,0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      transform: scale(0.85);
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .game-modal.active .modal-card {
+      transform: scale(1);
+    }
+
+    .intro-tiger-img {
+      width: 135px;
+      height: 135px;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+      animation: friendlyBounce 2s ease-in-out infinite;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: 34px;
+      font-weight: 900;
+      color: #c2410c;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.15);
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+
+    .modal-subtitle {
+      font-size: 18px;
+      font-weight: 800;
+      color: #047857;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-instructions {
+      background: rgba(255, 255, 255, 0.92);
+      border: 3px dashed #f59e0b;
+      border-radius: 20px;
+      padding: 12px 20px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #374151;
+      margin-bottom: 20px;
+      max-width: 620px;
+      line-height: 1.45;
+    }
+
+    .modal-btn-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-chunky {
+      padding: 12px 30px;
+      font-size: 18px;
+      font-weight: 900;
+      border-radius: 40px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3), inset 0 2px 4px rgba(255,255,255,0.5);
+      transition: transform 0.15s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-chunky:hover {
+      transform: translateY(-3px) scale(1.03);
+    }
+
+    .btn-chunky.btn-primary {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      border: 3px solid #6ee7b7;
+    }
+
+    .btn-chunky.btn-orange {
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+      color: #ffffff;
+      border: 3px solid #fdba74;
+    }
+
+    .btn-chunky.btn-yellow {
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+      color: #78350f;
+      border: 3px solid #fef08a;
+    }
+
+    .btn-chunky.btn-blue {
+      background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+      color: #ffffff;
+      border: 3px solid #bae6fd;
+    }
+
+    /* WIN MODAL SPECIFICS */
+    .win-tigers-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      height: 110px;
+    }
+
+    .win-tiger-card {
+      width: 72px;
+      height: 105px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: winTigerDance 1.2s ease-in-out infinite alternate;
+    }
+
+    .win-tiger-card:nth-child(2) { animation-delay: 0.2s; }
+    .win-tiger-card:nth-child(3) { animation-delay: 0.4s; }
+    .win-tiger-card:nth-child(4) { animation-delay: 0.6s; }
+    .win-tiger-card:nth-child(5) { animation-delay: 0.8s; }
+
+    .win-tiger-img {
+      width: 66px;
+      height: 86px;
+      object-fit: contain;
+    }
+
+    /* VIDEO MODAL THEATER */
+    #video-modal {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 250;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    #video-modal.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .video-card {
+      width: 80%;
+      max-width: 680px;
+      background: #1e293b;
+      border: 5px solid var(--tiger-gold);
+      border-radius: 24px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+      position: relative;
+    }
+
+    .video-header {
+      width: 100%;
+      padding: 12px 20px;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #fbbf24;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .btn-close-video {
+      background: #ef4444;
+      color: white;
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #tiger-video-player {
+      width: 100%;
+      max-height: 400px;
+      background: #000;
+    }
+
+    /* KEYFRAME ANIMATIONS */
+    @keyframes gentleBreezeSway {
+      0% { transform: rotate(0deg) skewX(0deg); }
+      50% { transform: rotate(1.2deg) skewX(0.8deg); }
+      100% { transform: rotate(-1.2deg) skewX(-0.8deg); }
+    }
+
+    @keyframes bushPreRustle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-2.5deg) scale(1.02); }
+      50% { transform: rotate(2.5deg) scale(1.02); }
+      75% { transform: rotate(-1.5deg) scale(1.01); }
+    }
+
+    @keyframes bushEmptyRustle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-3deg) scale(0.98); }
+      40% { transform: rotate(3deg) scale(1.02); }
+      60% { transform: rotate(-2deg) scale(0.99); }
+      80% { transform: rotate(1deg) scale(1.01); }
+    }
+
+    @keyframes tigerPeekingWiggle {
+      0% { transform: translateY(0%) scale(1.05) rotate(-3deg); }
+      100% { transform: translateY(-4px) scale(1.08) rotate(3deg); }
+    }
+
+    @keyframes residentTigerDance {
+      0% { transform: scale(1) translateY(0) rotate(-3deg); }
+      100% { transform: scale(1.06) translateY(-8px) rotate(3deg); }
+    }
+
+    @keyframes starBurstPop {
+      0% { transform: scale(0.2) rotate(0deg); opacity: 1; }
+      50% { transform: scale(1.4) rotate(180deg); opacity: 1; }
+      100% { transform: scale(1.8) rotate(360deg); opacity: 0; }
+    }
+
+    @keyframes dustFade {
+      0% { transform: scale(0.4); opacity: 0.9; }
+      100% { transform: scale(1.4) translateY(-15px); opacity: 0; }
+    }
+
+    @keyframes friendlyBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes winTigerDance {
+      0% { transform: translateY(0) scale(1) rotate(-3deg); }
+      100% { transform: translateY(-14px) scale(1.08) rotate(3deg); }
+    }
+
+    @keyframes floatPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+    }
+
+    @keyframes flutter {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-4px) rotate(-8deg); }
+      75% { transform: translateY(-2px) rotate(8deg); }
+    }
+
+    @keyframes badgeCelebration {
+      0% { transform: scale(0.8); }
+      50% { transform: scale(1.35) rotate(12deg); }
+      100% { transform: scale(1.08); }
+    }
+
+    @keyframes hintPulse {
+      0%, 100% { transform: scale(1); opacity: 0.4; }
+      50% { transform: scale(1.2); opacity: 1; }
+    }
+
+    @keyframes rippleExpand {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+    }
+
+    #confetti-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 230;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 16:9 GAME CONTAINER -->
+  <div id="game-container">
+
+    <!-- TOP HUD BAR -->
+    <header id="topbar">
+      <!-- Left Controls: Home, Sound, Music, Level Pills -->
+      <div class="nav-group">
+        <a href="index.html" class="btn-circle" title="Home Menu" id="btn-home">
+          🏠
+        </a>
+        <button class="btn-circle" id="btn-sound" title="Toggle Sound">
+          🔊
+        </button>
+        <button class="btn-circle" id="btn-music" title="Toggle Music">
+          🎵
+        </button>
+        
+        <!-- Level Selector -->
+        <div class="level-pills">
+          <button class="btn-level active" data-level="1" id="btn-lvl-1">
+            ⭐ L1
+          </button>
+          <button class="btn-level" data-level="2" id="btn-lvl-2">
+            ⭐⭐ L2
+          </button>
+          <button class="btn-level" data-level="3" id="btn-lvl-3">
+            ⭐⭐⭐ L3
+          </button>
+        </div>
+      </div>
+
+      <!-- Center Instruction Banner (Tap to hear) -->
+      <div class="instruction-banner phase-observe" id="banner-instruction" title="Click to hear instruction">
+        <span class="instruction-icon">👀</span>
+        <span class="instruction-text">QUAN SÁT KỸ: RẮN ĐANG ẨN HIỆN 5 LẦN!</span>
+        <button class="btn-skip-observe" id="btn-skip-observe" title="Bỏ qua quan sát, bắt đầu tìm ngay!">TÌM NGAY ⚡</button>
+        <button class="btn-audio-speak" aria-label="Speak instruction">
+          🔊
+        </button>
+      </div>
+
+      <!-- Right Progress: Counter & 5 Badges -->
+      <div class="progress-group">
+        <div class="counter-display">
+          <span class="counter-label">Snakes in Sanctuary</span>
+          <span class="counter-digits" id="counter-text">0 / 5</span>
+        </div>
+        
+        <div class="badges-container" id="badges-container">
+          <div class="tiger-badge" id="badge-0">
+            <img class="badge-icon" src="images/snake.png" alt="Tiger 1" />
+            <span class="badge-star">⭐</span>
+          </div>
+          <div class="tiger-badge" id="badge-1">
+            <img class="badge-icon" src="images/snake.png" alt="Tiger 2" />
+            <span class="badge-star">⭐</span>
+          </div>
+          <div class="tiger-badge" id="badge-2">
+            <img class="badge-icon" src="images/snake.png" alt="Tiger 3" />
+            <span class="badge-star">⭐</span>
+          </div>
+          <div class="tiger-badge" id="badge-3">
+            <img class="badge-icon" src="images/snake.png" alt="Tiger 4" />
+            <span class="badge-star">⭐</span>
+          </div>
+          <div class="tiger-badge" id="badge-4">
+            <img class="badge-icon" src="images/snake.png" alt="Tiger 5" />
+            <span class="badge-star">⭐</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SPLIT STAGE: JUNGLE BUSHES (LEFT 66%) + TIGER SANCTUARY (RIGHT 34%) -->
+    <main id="scene-container">
+
+      <!-- LEFT: JUNGLE REALISTIC BUSHES ZONE -->
+      <div id="jungle-zone">
+        <!-- Jungle Background SVG Layer -->
+        <div class="scene-bg" id="bg-layer"></div>
+
+        <!-- Ambient Sunbeam Light Overlay -->
+        <div class="sunbeam-layer"></div>
+
+        <!-- Particle Canvas -->
+        <canvas class="particle-canvas" id="particle-canvas"></canvas>
+
+        <!-- BUSHES LAYER (8–10 Realistic Botanical Tropical Bushes) -->
+        <div class="bushes-layer" id="bushes-layer">
+          <!-- Populated by JS per Level -->
+        </div>
+
+        <!-- Floating Clue / Hint Butterfly Button -->
+        <div id="hint-button" title="Get a gentle hint!">
+          <span class="hint-icon">🦋</span>
+          <span class="hint-label">HINT</span>
+        </div>
+
+        <!-- Replay Voice Instruction Button -->
+        <div id="replay-voice-btn" title="Hear instruction again">
+          <span>🗣️</span>
+          <span>"Tap where tiger hides!"</span>
+        </div>
+      </div>
+
+      <!-- RIGHT: CHUỒNG HỔ THẬT RỘNG (TIGER SANCTUARY ENCLOSURE) -->
+      <div id="sanctuary-zone">
+        <div class="sanctuary-header">
+          <div class="sanctuary-title">🐍 TIGER SANCTUARY 🐍</div>
+          <div class="sanctuary-subtitle">CHUỒNG RẮN RỘNG LỚN (0 / 5)</div>
+        </div>
+
+        <div class="sanctuary-park" id="sanctuary-park">
+          <div class="sanctuary-fence"></div>
+
+          <!-- Top Row: Slot 0 & Slot 1 -->
+          <div class="slots-row">
+            <div class="sanctuary-slot" id="slot-0" data-slot="0">
+              <div class="landing-starburst">⭐ ✨ ⭐</div>
+              <img class="slot-tiger-resident" src="images/snake.png" alt="Tiger 1 in Sanctuary" />
+              <div class="slot-empty-paw">🐾</div>
+              <div class="slot-pedestal"><span class="slot-number"># 1</span></div>
+            </div>
+            <div class="sanctuary-slot" id="slot-1" data-slot="1">
+              <div class="landing-starburst">⭐ ✨ ⭐</div>
+              <img class="slot-tiger-resident" src="images/snake.png" alt="Tiger 2 in Sanctuary" />
+              <div class="slot-empty-paw">🐾</div>
+              <div class="slot-pedestal"><span class="slot-number"># 2</span></div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Slot 2, Slot 3, Slot 4 -->
+          <div class="slots-row">
+            <div class="sanctuary-slot" id="slot-2" data-slot="2">
+              <div class="landing-starburst">⭐ ✨ ⭐</div>
+              <img class="slot-tiger-resident" src="images/snake.png" alt="Tiger 3 in Sanctuary" />
+              <div class="slot-empty-paw">🐾</div>
+              <div class="slot-pedestal"><span class="slot-number"># 3</span></div>
+            </div>
+            <div class="sanctuary-slot" id="slot-3" data-slot="3">
+              <div class="landing-starburst">⭐ ✨ ⭐</div>
+              <img class="slot-tiger-resident" src="images/snake.png" alt="Tiger 4 in Sanctuary" />
+              <div class="slot-empty-paw">🐾</div>
+              <div class="slot-pedestal"><span class="slot-number"># 4</span></div>
+            </div>
+            <div class="sanctuary-slot" id="slot-4" data-slot="4">
+              <div class="landing-starburst">⭐ ✨ ⭐</div>
+              <img class="slot-tiger-resident" src="images/snake.png" alt="Tiger 5 in Sanctuary" />
+              <div class="slot-empty-paw">🐾</div>
+              <div class="slot-pedestal"><span class="slot-number"># 5</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- INTRO MODAL -->
+    <div class="game-modal active" id="modal-intro">
+      <div class="modal-card">
+        <img class="intro-tiger-img" src="images/snake.png" alt="Friendly Snake" />
+        <h1 class="modal-title">FIND 5 SNAKES!</h1>
+        <div class="modal-subtitle">
+          <span>🌿</span>
+          <span>Bấm Bụi Cây Nơi Hổ Ẩn – Đưa 5 Chú Rắn Vào Chuồng Rộng!</span>
+          <span>🌿</span>
+        </div>
+        <div class="modal-instructions">
+          🌿 Chú rắn sẽ <strong>nhô lên rồi ẩn biến mất</strong> sau các bụi cây xanh tươi trong rừng!<br/>
+          👀 Bé hãy quan sát thật kỹ và <strong>bấm vào bụi cây nơi chú rắn vừa ẩn</strong> nhé!<br/>
+          🏃 Chú rắn sẽ nhảy ra và <strong>chạy vút vào chuồng thật rộng</strong> cùng bạn bè!
+        </div>
+        <div class="modal-btn-row">
+          <button class="btn-chunky btn-primary" id="btn-start-game">
+            <span>🐾</span>
+            <span>BẮT ĐẦU CHƠI!</span>
+          </button>
+          <button class="btn-chunky btn-orange" id="btn-intro-video">
+            <span>🎬</span>
+            <span>XEM VIDEO RẮN!</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- WINNING MODAL -->
+    <div class="game-modal" id="modal-win">
+      <div class="modal-card">
+        <div style="font-size: 46px; margin-bottom: 4px;">🎉 ⭐ 🏆 ⭐ 🎉</div>
+        <h1 class="modal-title" style="color: #ea580c;">EXCELLENT!</h1>
+        <div class="modal-subtitle" style="color: #047857; font-size: 20px;">
+          Bé giỏi quá! Cả 5 chú rắn đã an toàn trong chuồng thật rộng rồi!
+        </div>
+
+        <div class="win-tigers-row">
+          <div class="win-tiger-card">
+            <img class="win-tiger-img" src="images/snake.png" alt="Tiger 1" />
+            <span style="font-size: 15px;">🐍 #1</span>
+          </div>
+          <div class="win-tiger-card">
+            <img class="win-tiger-img" src="images/snake.png" alt="Tiger 2" />
+            <span style="font-size: 15px;">⭐ #2</span>
+          </div>
+          <div class="win-tiger-card">
+            <img class="win-tiger-img" src="images/snake.png" alt="Tiger 3" />
+            <span style="font-size: 15px;">🐾 #3</span>
+          </div>
+          <div class="win-tiger-card">
+            <img class="win-tiger-img" src="images/snake.png" alt="Tiger 4" />
+            <span style="font-size: 15px;">⭐ #4</span>
+          </div>
+          <div class="win-tiger-card">
+            <img class="win-tiger-img" src="images/snake.png" alt="Tiger 5" />
+            <span style="font-size: 15px;">🐍 #5</span>
+          </div>
+        </div>
+
+        <div class="modal-btn-row">
+          <button class="btn-chunky btn-primary" id="btn-replay">
+            <span>🔄</span>
+            <span>CHƠI LẠI</span>
+          </button>
+          <button class="btn-chunky btn-yellow" id="btn-next-level">
+            <span>⭐</span>
+            <span>MÀN TIẾP THEO</span>
+          </button>
+          <a href="index.html" class="btn-chunky btn-blue" style="text-decoration: none;">
+            <span>🏠</span>
+            <span>VỀ MENU</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIDEO THEATER MODAL -->
+    <div id="video-modal">
+      <div class="video-card">
+        <div class="video-header">
+          <span>🐍 Tiger Word &amp; Pronunciation</span>
+          <button class="btn-close-video" id="btn-close-video">✕</button>
+        </div>
+        <video id="tiger-video-player" controls preload="metadata">
+          <source src="videos/snake.mp4" type="video/mp4" />
+          Your browser does not support the video tag.
+        </video>
+      </div>
+    </div>
+
+    <!-- Fullscreen Confetti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+  </div>
+
+  <!-- AUDIO ELEMENTS (Preserving all original files & filenames) -->
+  <audio id="audio-bgm" src="sounds/background-music.mp3" loop preload="auto"></audio>
+  <audio id="audio-correct" src="sounds/correct.mp3" preload="auto"></audio>
+  <audio id="audio-correct2" src="sounds/correct01.mp3" preload="auto"></audio>
+  <audio id="audio-win" src="sounds/win.mp3" preload="auto"></audio>
+  <audio id="audio-run" src="sounds/run.mp3" preload="auto"></audio>
+  <audio id="audio-safe" src="sounds/safe.mp3" preload="auto"></audio>
+  <audio id="audio-tiger-word" src="sounds/snake.mp3" preload="auto"></audio>
+  <audio id="audio-tiger-roar" src="sounds/snake s.mp3" preload="auto"></audio>
+  <audio id="audio-voice-intro" src="sounds/voice_find_five_snakes.mp3" preload="auto"></audio>
+  <audio id="audio-voice-greatjob" src="sounds/voice_great_job.mp3" preload="auto"></audio>
+  <audio id="audio-voice-win" src="sounds/voice_found_all_snakes.mp3" preload="auto"></audio>
+  <audio id="audio-voice-hint" src="sounds/voice_look_snake.mp3" preload="auto"></audio>
+  <audio id="audio-voice-1" src="sounds/voice_1.mp3" preload="auto"></audio>
+  <audio id="audio-voice-2" src="sounds/voice_2.mp3" preload="auto"></audio>
+  <audio id="audio-voice-3" src="sounds/voice_3.mp3" preload="auto"></audio>
+  <audio id="audio-voice-4" src="sounds/voice_4.mp3" preload="auto"></audio>
+  <audio id="audio-voice-5" src="sounds/voice_5.mp3" preload="auto"></audio>
+  <audio id="audio-voice-runs" src="sounds/voice_snake_runs.mp3" preload="auto"></audio>
+  <audio id="audio-voice-safe" src="sounds/voice_safe_cage.mp3" preload="auto"></audio>
+  <audio id="audio-voice-all-cage" src="sounds/voice_all_in_cage.mp3" preload="auto"></audio>
+
+  <!-- JAVASCRIPT ENGINE -->
+  <script>
+    /* =====================================================================
+       FIND 5 SNAKES! - Master Engine
+       BOTANICAL REALISTIC BUSHES ONLY • MEMORY & RUN-TO-SANCTUARY GAMEPLAY
+       ===================================================================== */
+
+    // GAME STATE
+    const state = {
+      level: 1,
+      maxLevel: 3,
+      tigersFound: 0,
+      totalTigers: 5,
+      soundEnabled: true,
+      musicEnabled: true,
+      isWon: false,
+      isAnimatingRun: false,
+      observationDone: false,
+      phase: 'observe', // Strictly separated: 'observe' or 'search'
+      observationSessionId: 0,
+      activeHintIndex: null,
+      bushesData: []
+    };
+
+    /* ---------------------------------------------------------------------
+       CENTRALIZED TIMER & ANIMATION MANAGER
+       Guarantees 100% clean cancellations and eliminates orphaned callbacks.
+       --------------------------------------------------------------------- */
+    const TimerManager = {
+      timeouts: new Set(),
+      intervals: new Set(),
+      animationFrames: new Set(),
+      sessionId: 0,
+
+      startSession() {
+        this.clearAll();
+        this.sessionId++;
+        return this.sessionId;
+      },
+
+      setTimeout(fn, delay) {
+        const currentSession = this.sessionId;
+        const id = setTimeout(() => {
+          TimerManager.timeouts.delete(id);
+          if (currentSession === TimerManager.sessionId) {
+            fn();
+          }
+        }, delay);
+        TimerManager.timeouts.add(id);
+        return id;
+      },
+
+      clearTimeout(id) {
+        clearTimeout(id);
+        TimerManager.timeouts.delete(id);
+      },
+
+      setInterval(fn, delay) {
+        const currentSession = this.sessionId;
+        const id = setInterval(() => {
+          if (currentSession === TimerManager.sessionId) {
+            fn();
+          } else {
+            clearInterval(id);
+            TimerManager.intervals.delete(id);
+          }
+        }, delay);
+        TimerManager.intervals.add(id);
+        return id;
+      },
+
+      clearInterval(id) {
+        clearInterval(id);
+        TimerManager.intervals.delete(id);
+      },
+
+      requestAnimationFrame(fn) {
+        const currentSession = this.sessionId;
+        const id = requestAnimationFrame((timestamp) => {
+          TimerManager.animationFrames.delete(id);
+          if (currentSession === TimerManager.sessionId) {
+            fn(timestamp);
+          }
+        });
+        TimerManager.animationFrames.add(id);
+        return id;
+      },
+
+      cancelAnimationFrame(id) {
+        cancelAnimationFrame(id);
+        TimerManager.animationFrames.delete(id);
+      },
+
+      clearAll() {
+        this.timeouts.forEach(id => clearTimeout(id));
+        this.timeouts.clear();
+
+        this.intervals.forEach(id => clearInterval(id));
+        this.intervals.clear();
+
+        this.animationFrames.forEach(id => cancelAnimationFrame(id));
+        this.animationFrames.clear();
+
+        // Remove temporary runner sprites or dust puffs from DOM
+        document.querySelectorAll('.running-tiger-sprite, .dust-puff').forEach(el => el.remove());
+      }
+    };
+
+    // DOM REFERENCES
+    const gameContainer = document.getElementById('game-container');
+    const jungleZone = document.getElementById('jungle-zone');
+    const bgLayer = document.getElementById('bg-layer');
+    const bushesLayer = document.getElementById('bushes-layer');
+    const counterText = document.getElementById('counter-text');
+    const sanctuarySubtitle = document.querySelector('.sanctuary-subtitle');
+    const modalIntro = document.getElementById('modal-intro');
+    const modalWin = document.getElementById('modal-win');
+    const videoModal = document.getElementById('video-modal');
+    const videoPlayer = document.getElementById('tiger-video-player');
+    const btnSound = document.getElementById('btn-sound');
+    const btnMusic = document.getElementById('btn-music');
+    const btnStart = document.getElementById('btn-start-game');
+    const btnIntroVideo = document.getElementById('btn-intro-video');
+    const btnCloseVideo = document.getElementById('btn-close-video');
+    const btnReplay = document.getElementById('btn-replay');
+    const btnNextLevel = document.getElementById('btn-next-level');
+    const hintButton = document.getElementById('hint-button');
+    const replayVoiceBtn = document.getElementById('replay-voice-btn');
+    const bannerInstruction = document.getElementById('banner-instruction');
+    const btnSkipObserve = document.getElementById('btn-skip-observe');
+
+    // AUDIO REFERENCES
+    const bgm = document.getElementById('audio-bgm');
+    const sndCorrect = document.getElementById('audio-correct');
+    const sndCorrect2 = document.getElementById('audio-correct2');
+    const sndWin = document.getElementById('audio-win');
+    const sndRun = document.getElementById('audio-run');
+    const sndSafe = document.getElementById('audio-safe');
+    const sndTigerWord = document.getElementById('audio-tiger-word');
+    const sndTigerRoar = document.getElementById('audio-tiger-roar');
+    const sndVoiceIntro = document.getElementById('audio-voice-intro');
+    const sndVoiceGreatJob = document.getElementById('audio-voice-greatjob');
+    const sndVoiceWin = document.getElementById('audio-voice-win');
+    const sndVoiceHint = document.getElementById('audio-voice-hint');
+    const sndVoice1 = document.getElementById('audio-voice-1');
+    const sndVoice2 = document.getElementById('audio-voice-2');
+    const sndVoice3 = document.getElementById('audio-voice-3');
+    const sndVoice4 = document.getElementById('audio-voice-4');
+    const sndVoice5 = document.getElementById('audio-voice-5');
+    const sndVoiceRuns = document.getElementById('audio-voice-runs');
+    const sndVoiceSafe = document.getElementById('audio-voice-safe');
+    const sndVoiceAllCage = document.getElementById('audio-voice-all-cage');
+
+    
+    /* =====================================================================
+       REALISTIC BOTANICAL TROPICAL BUSHES – 3-LAYER FOLIAGE ARCHITECTURE
+       Layer 1: bush-layer-back (Background canopy, woody stems, rear shade)
+       Layer 2: tiger-actor-wrap (Pokes head & eyes up naturally between leaves)
+       Layer 3: bush-layer-front (Foreground broad leaves, veins, dense base)
+       ===================================================================== */
+
+    // 1. MONSTERA DELICIOSA BUSH (Split-Leaf Philodendron)
+    function getMonsteraBushLayers() {
+      const back = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="m_gnd" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#022c22" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#022c22" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="m_bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#065f46"/>
+            <stop offset="100%" stop-color="#022c22"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="120" cy="186" rx="98" ry="14" fill="url(#m_gnd)"/>
+        <!-- Rear Woody Aerial Stems -->
+        <path d="M120 185 Q115 140 100 105 Q85 85 68 55" stroke="#064e3b" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M120 185 Q125 135 145 105 Q160 85 178 52" stroke="#064e3b" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M120 185 Q120 115 120 45" stroke="#047857" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <!-- Rear Monsteras -->
+        <path d="M68 55 C38 35 15 55 12 85 C10 115 35 130 68 120 C100 110 98 80 68 55 Z" fill="url(#m_bg)" opacity="0.95"/>
+        <path d="M178 52 C208 32 230 52 232 82 C234 112 210 128 178 118 C145 108 148 78 178 52 Z" fill="url(#m_bg)" opacity="0.95"/>
+        <path d="M120 45 C95 18 145 18 120 45 Z" fill="#047857" opacity="0.85"/>
+        <path d="M30 160 C15 128 32 85 60 78 C80 72 105 82 120 72 C135 82 160 72 180 78 C208 85 225 128 210 160 C195 180 160 186 120 186 C80 186 45 180 30 160 Z" fill="#022c22" opacity="0.92"/>
+      </svg>`;
+
+      const front = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="m_fg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#10b981"/>
+            <stop offset="50%" stop-color="#059669"/>
+            <stop offset="100%" stop-color="#064e3b"/>
+          </linearGradient>
+          <linearGradient id="m_fg2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#34d399"/>
+            <stop offset="70%" stop-color="#047857"/>
+            <stop offset="100%" stop-color="#022c22"/>
+          </linearGradient>
+        </defs>
+        <!-- Dense Lower Foliage Base -->
+        <path d="M25 175 C15 148 30 126 55 116 C80 106 100 122 120 112 C140 122 160 106 185 116 C210 126 225 148 215 175 C200 188 165 190 120 190 C75 190 40 188 25 175 Z" fill="#064e3b"/>
+        <!-- Left Monstera Leaf with Fenestrations -->
+        <g>
+          <path d="M120 180 Q85 145 55 105" stroke="#059669" stroke-width="4.5" fill="none"/>
+          <path d="M55 105 C30 85 10 105 12 130 C14 150 35 165 70 155 C90 150 95 130 75 112 C65 102 55 105 55 105 Z" fill="url(#m_fg1)"/>
+          <path d="M32 112 Q45 116 52 122" stroke="#022c22" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M28 128 Q44 130 55 132" stroke="#022c22" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M35 144 Q50 142 62 138" stroke="#022c22" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M55 105 Q65 130 70 155" stroke="#6ee7b7" stroke-width="2" fill="none"/>
+        </g>
+        <!-- Right Monstera Leaf with Fenestrations -->
+        <g>
+          <path d="M120 180 Q155 145 185 105" stroke="#059669" stroke-width="4.5" fill="none"/>
+          <path d="M185 105 C210 85 230 105 228 130 C226 150 205 165 170 155 C150 150 145 130 165 112 C175 102 185 105 185 105 Z" fill="url(#m_fg1)"/>
+          <path d="M208 112 Q195 116 188 122" stroke="#022c22" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M212 128 Q196 130 185 132" stroke="#022c22" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M205 144 Q190 142 178 138" stroke="#022c22" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M185 105 Q175 130 170 155" stroke="#6ee7b7" stroke-width="2" fill="none"/>
+        </g>
+        <!-- Center Concealing Foliage Leaf -->
+        <g>
+          <path d="M120 185 L120 122" stroke="#047857" stroke-width="5" fill="none"/>
+          <path d="M120 120 C95 95 65 110 70 140 C75 165 105 175 120 175 C135 175 165 165 170 140 C175 110 145 95 120 120 Z" fill="url(#m_fg2)"/>
+          <path d="M120 122 L120 172" stroke="#a7f3d0" stroke-width="2.5" fill="none"/>
+          <path d="M92 125 Q108 132 118 138" stroke="#064e3b" stroke-width="3" fill="none"/>
+          <path d="M148 125 Q132 132 122 138" stroke="#064e3b" stroke-width="3" fill="none"/>
+        </g>
+        <!-- Front Spreading Base Leaflets -->
+        <path d="M45 165 C30 155 40 140 60 145 C75 150 80 168 65 175 C52 178 48 170 45 165 Z" fill="#059669"/>
+        <path d="M195 165 C210 155 200 140 180 145 C165 150 160 168 175 175 C188 178 192 170 195 165 Z" fill="#059669"/>
+      </svg>`;
+
+      return { back, front };
+    }
+
+    // 2. FEATHER PALM SHRUB (Areca Palm)
+    function getFeatherPalmBushLayers() {
+      const back = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="fp_gnd" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#022c22" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#022c22" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="120" cy="186" rx="95" ry="14" fill="url(#fp_gnd)"/>
+        <!-- Rear Arching Palm Fronds -->
+        <path d="M120 185 Q100 110 50 45" stroke="#166534" stroke-width="4.5" fill="none"/>
+        <path d="M120 185 Q140 110 190 45" stroke="#166534" stroke-width="4.5" fill="none"/>
+        <path d="M120 185 Q115 95 120 30" stroke="#15803d" stroke-width="4" fill="none"/>
+        <!-- Leaflets along rear fronds -->
+        <g stroke="#14532d" stroke-width="3.5" stroke-linecap="round">
+          <line x1="50" y1="45" x2="35" y2="48"/><line x1="60" y1="58" x2="42" y2="60"/>
+          <line x1="72" y1="72" x2="52" y2="74"/><line x1="84" y1="88" x2="62" y2="92"/>
+          <line x1="96" y1="106" x2="72" y2="110"/><line x1="108" y1="126" x2="85" y2="130"/>
+          <line x1="190" y1="45" x2="205" y2="48"/><line x1="180" y1="58" x2="198" y2="60"/>
+          <line x1="168" y1="72" x2="188" y2="74"/><line x1="156" y1="88" x2="178" y2="92"/>
+          <line x1="144" y1="106" x2="168" y2="110"/><line x1="132" y1="126" x2="155" y2="130"/>
+        </g>
+        <path d="M35 160 C20 130 35 90 70 80 C120 70 170 70 205 80 C225 100 220 140 205 165 C185 185 155 188 120 188 C85 188 55 185 35 160 Z" fill="#052e16" opacity="0.9"/>
+      </svg>`;
+
+      const front = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Front Cascading Palm Fronds -->
+        <g stroke="#16a34a" stroke-width="4" fill="none">
+          <path d="M120 185 Q80 135 25 105"/>
+          <path d="M120 185 Q160 135 215 105"/>
+          <path d="M120 185 Q100 140 75 115"/>
+          <path d="M120 185 Q140 140 165 115"/>
+        </g>
+        <!-- Golden-Green Leaflets -->
+        <g stroke="#65a30d" stroke-width="4" stroke-linecap="round">
+          <line x1="25" y1="105" x2="12" y2="118"/><line x1="38" y1="112" x2="24" y2="125"/>
+          <line x1="52" y1="120" x2="36" y2="135"/><line x1="68" y1="130" x2="50" y2="146"/>
+          <line x1="84" y1="142" x2="68" y2="158"/><line x1="100" y1="158" x2="85" y2="172"/>
+          <line x1="215" y1="105" x2="228" y2="118"/><line x1="202" y1="112" x2="216" y2="125"/>
+          <line x1="188" y1="120" x2="204" y2="135"/><line x1="172" y1="130" x2="190" y2="146"/>
+          <line x1="156" y1="142" x2="172" y2="158"/><line x1="140" y1="158" x2="155" y2="172"/>
+        </g>
+        <!-- Center Crown Concealment Foliage -->
+        <path d="M60 155 C50 135 75 115 105 125 C120 115 135 115 150 125 C180 115 195 135 180 160 C165 180 145 186 120 186 C95 186 75 180 60 155 Z" fill="#15803d"/>
+        <path d="M85 168 C75 150 95 135 120 140 C145 135 165 150 155 168 C145 182 135 186 120 186 C105 186 95 182 85 168 Z" fill="#22c55e"/>
+      </svg>`;
+
+      return { back, front };
+    }
+
+    // 3. WILD BANANA LEAF BUSH (Giant Paddle Leaves)
+    function getBananaLeafBushLayers() {
+      const back = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="bn_gnd" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#022c22" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#022c22" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="bn_bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#15803d"/>
+            <stop offset="100%" stop-color="#052e16"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="120" cy="186" rx="96" ry="14" fill="url(#bn_gnd)"/>
+        <!-- Rear Towering Banana Leaves -->
+        <g fill="url(#bn_bg)">
+          <path d="M120 180 Q80 110 50 35 C35 30 30 65 42 105 C55 145 100 170 120 180 Z"/>
+          <path d="M120 180 Q160 110 190 35 C205 30 210 65 198 105 C185 145 140 170 120 180 Z"/>
+          <path d="M120 180 Q120 90 120 25 C105 20 135 20 120 180 Z" fill="#14532d"/>
+        </g>
+        <path d="M35 155 C20 125 45 85 80 80 C120 75 160 75 195 80 C220 100 225 135 205 165 C180 185 150 188 120 188 C90 188 60 185 35 155 Z" fill="#022c22" opacity="0.9"/>
+      </svg>`;
+
+      const front = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bn_fg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#4ade80"/>
+            <stop offset="50%" stop-color="#16a34a"/>
+            <stop offset="100%" stop-color="#14532d"/>
+          </linearGradient>
+          <linearGradient id="bn_fg2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#86efac"/>
+            <stop offset="60%" stop-color="#15803d"/>
+            <stop offset="100%" stop-color="#052e16"/>
+          </linearGradient>
+        </defs>
+        <!-- Left Front Curved Banana Paddle Leaf -->
+        <g>
+          <path d="M120 185 Q80 145 28 115 C20 110 25 135 45 152 C70 170 105 180 120 185 Z" fill="url(#bn_fg1)"/>
+          <path d="M120 185 Q80 145 28 115" stroke="#fef08a" stroke-width="3" fill="none"/>
+          <path d="M50 132 L36 128" stroke="#14532d" stroke-width="2"/>
+          <path d="M68 144 L56 138" stroke="#14532d" stroke-width="2"/>
+          <path d="M88 158 L78 152" stroke="#14532d" stroke-width="2"/>
+        </g>
+        <!-- Right Front Curved Banana Paddle Leaf -->
+        <g>
+          <path d="M120 185 Q160 145 212 115 C220 110 215 135 195 152 C170 170 135 180 120 185 Z" fill="url(#bn_fg1)"/>
+          <path d="M120 185 Q160 145 212 115" stroke="#fef08a" stroke-width="3" fill="none"/>
+          <path d="M190 132 L204 128" stroke="#14532d" stroke-width="2"/>
+          <path d="M172 144 L184 138" stroke="#14532d" stroke-width="2"/>
+          <path d="M152 158 L162 152" stroke="#14532d" stroke-width="2"/>
+        </g>
+        <!-- Center Arching Concealment Leaf -->
+        <g>
+          <path d="M120 185 Q120 130 120 115 C95 105 78 128 85 155 C95 178 110 185 120 185 C130 185 145 178 155 155 C162 128 145 105 120 115 Z" fill="url(#bn_fg2)"/>
+          <path d="M120 185 L120 115" stroke="#fef08a" stroke-width="3.5" fill="none"/>
+          <path d="M120 130 Q105 138 94 142" stroke="#166534" stroke-width="1.8" fill="none"/>
+          <path d="M120 130 Q135 138 146 142" stroke="#166534" stroke-width="1.8" fill="none"/>
+          <path d="M120 150 Q105 158 98 162" stroke="#166534" stroke-width="1.8" fill="none"/>
+          <path d="M120 150 Q135 158 142 162" stroke="#166534" stroke-width="1.8" fill="none"/>
+        </g>
+      </svg>`;
+
+      return { back, front };
+    }
+
+    // 4. TROPICAL OSTRICH FERN BUSH
+    function getFernBushLayers() {
+      const back = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="fn_gnd" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#022c22" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#022c22" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="120" cy="186" rx="98" ry="14" fill="url(#fn_gnd)"/>
+        <!-- Rear Tall Arching Fern Fronds -->
+        <path d="M120 185 Q95 100 60 38" stroke="#047857" stroke-width="3.5" fill="none"/>
+        <path d="M120 185 Q145 100 180 38" stroke="#047857" stroke-width="3.5" fill="none"/>
+        <path d="M120 185 Q120 90 120 28" stroke="#065f46" stroke-width="3.5" fill="none"/>
+        <!-- Pinnae (Serrated Triangular Leaflets) -->
+        <g fill="#065f46" opacity="0.95">
+          <polygon points="60,38 48,45 62,50"/><polygon points="70,54 56,62 73,66"/>
+          <polygon points="80,72 65,82 84,86"/><polygon points="90,92 74,104 95,108"/>
+          <polygon points="180,38 192,45 178,50"/><polygon points="170,54 184,62 167,66"/>
+          <polygon points="160,72 175,82 156,86"/><polygon points="150,92 166,104 145,108"/>
+        </g>
+        <path d="M28 158 C18 128 35 88 70 78 C120 68 170 68 205 78 C228 98 222 138 208 162 C185 185 155 188 120 188 C85 188 52 185 28 158 Z" fill="#022c22" opacity="0.92"/>
+      </svg>`;
+
+      const front = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Front Cascading Fern Fronds -->
+        <g stroke="#10b981" stroke-width="3.5" fill="none">
+          <path d="M120 185 Q75 140 22 110"/>
+          <path d="M120 185 Q165 140 218 110"/>
+          <path d="M120 185 Q100 145 65 125"/>
+          <path d="M120 185 Q140 145 175 125"/>
+        </g>
+        <!-- Bright Fresh Green Pinnae -->
+        <g fill="#059669">
+          <polygon points="22,110 32,120 20,126"/><polygon points="38,118 48,130 36,136"/>
+          <polygon points="56,128 68,142 54,148"/><polygon points="76,140 88,155 72,162"/>
+          <polygon points="218,110 208,120 220,126"/><polygon points="202,118 192,130 204,136"/>
+          <polygon points="184,128 172,142 186,148"/><polygon points="164,140 152,155 168,162"/>
+        </g>
+        <!-- Center Dense Frond Mass (Hides Tiger Base) -->
+        <path d="M55 160 C45 138 70 120 100 125 C120 118 135 118 150 125 C175 120 200 138 185 165 C170 185 148 188 120 188 C92 188 70 185 55 160 Z" fill="#047857"/>
+        <path d="M80 168 C70 152 90 136 120 138 C150 136 170 152 160 168 C150 184 138 188 120 188 C102 188 90 184 80 168 Z" fill="#34d399"/>
+      </svg>`;
+
+      return { back, front };
+    }
+
+    // 5. WEEPING FICUS SHRUB (Glossy Ovate Leaves)
+    function getFicusBushLayers() {
+      const back = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="fc_gnd" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#022c22" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#022c22" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="120" cy="186" rx="98" ry="14" fill="url(#fc_gnd)"/>
+        <!-- Rear Woody Branch Network -->
+        <path d="M120 185 L120 110 M120 140 Q90 105 60 70 M120 135 Q150 105 180 68" stroke="#3f2e1a" stroke-width="7" stroke-linecap="round"/>
+        <!-- Rear Dark Fig Foliage Clouds -->
+        <g fill="#052e16" opacity="0.95">
+          <ellipse cx="60" cy="70" rx="38" ry="28"/>
+          <ellipse cx="180" cy="68" rx="38" ry="28"/>
+          <ellipse cx="120" cy="55" rx="45" ry="32"/>
+        </g>
+        <path d="M28 160 C15 130 35 88 70 78 C120 68 170 68 208 78 C228 98 225 138 210 162 C185 185 155 188 120 188 C85 188 52 185 28 160 Z" fill="#022c22" opacity="0.95"/>
+      </svg>`;
+
+      const front = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="fc_fg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#22c55e"/>
+            <stop offset="70%" stop-color="#15803d"/>
+            <stop offset="100%" stop-color="#14532d"/>
+          </linearGradient>
+        </defs>
+        <!-- Dense Cluster of Glossy Oval Leaves -->
+        <g fill="url(#fc_fg)" stroke="#86efac" stroke-width="0.75">
+          <path d="M35 140 C25 125 45 110 65 118 C80 125 75 148 55 150 C40 152 38 145 35 140 Z"/>
+          <path d="M175 140 C195 125 215 110 195 118 C180 125 185 148 205 150 C220 152 218 145 175 140 Z"/>
+          <path d="M70 125 C60 110 80 98 100 108 C115 115 110 138 90 140 C78 142 75 132 70 125 Z"/>
+          <path d="M150 125 C160 110 140 98 120 108 C105 115 110 138 130 140 C142 142 145 132 150 125 Z"/>
+          <!-- Front Center Concealing Shield -->
+          <path d="M80 150 C70 130 95 112 120 115 C145 112 170 130 160 150 C155 175 140 186 120 186 C100 186 85 175 80 150 Z" fill="#15803d"/>
+          <path d="M95 160 C85 145 105 130 120 132 C135 130 155 145 145 160 C140 178 130 185 120 185 C110 185 100 178 95 160 Z" fill="#4ade80"/>
+        </g>
+      </svg>`;
+
+      return { back, front };
+    }
+
+    // 6. GOLDEN BAMBOO SHRUB
+    function getBambooBushLayers() {
+      const back = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="bb_gnd" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#022c22" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#022c22" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="120" cy="186" rx="95" ry="14" fill="url(#bb_gnd)"/>
+        <!-- Golden Canes (Culms) with Segment Nodes -->
+        <g stroke="#ca8a04" stroke-width="5" stroke-linecap="round">
+          <line x1="75" y1="185" x2="65" y2="40"/><line x1="100" y1="185" x2="95" y2="30"/>
+          <line x1="140" y1="185" x2="145" y2="30"/><line x1="165" y1="185" x2="175" y2="40"/>
+        </g>
+        <g stroke="#854d0e" stroke-width="6">
+          <line x1="68" y1="90" x2="72" y2="90"/><line x1="97" y1="85" x2="101" y2="85"/>
+          <line x1="143" y1="85" x2="147" y2="85"/><line x1="171" y1="90" x2="175" y2="90"/>
+        </g>
+        <!-- Rear Bamboo Leaf Sprays -->
+        <g fill="#166534" opacity="0.95">
+          <polygon points="65,40 40,35 60,55"/><polygon points="95,30 75,20 90,45"/>
+          <polygon points="145,30 165,20 150,45"/><polygon points="175,40 200,35 180,55"/>
+        </g>
+        <path d="M35 158 C22 130 38 90 70 80 C120 70 170 70 205 80 C225 100 220 140 205 162 C185 185 155 188 120 188 C85 188 55 185 35 158 Z" fill="#052e16" opacity="0.9"/>
+      </svg>`;
+
+      const front = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Spreading Front Bamboo Leaf Clusters -->
+        <g fill="#65a30d">
+          <polygon points="60,115 30,105 55,130"/><polygon points="75,128 45,120 70,145"/>
+          <polygon points="180,115 210,105 185,130"/><polygon points="165,128 195,120 170,145"/>
+        </g>
+        <g fill="#84cc16">
+          <polygon points="90,125 70,110 92,140"/><polygon points="150,125 170,110 148,140"/>
+        </g>
+        <!-- Center Lower Dense Foliage Mass -->
+        <path d="M65 155 C52 135 78 118 108 122 C120 115 135 115 148 122 C178 118 195 135 182 158 C168 180 148 186 120 186 C92 186 75 180 65 155 Z" fill="#15803d"/>
+        <path d="M90 165 C80 150 98 135 120 138 C142 135 160 150 150 165 C142 180 132 185 120 185 C108 185 98 180 90 165 Z" fill="#a3e635"/>
+      </svg>`;
+
+      return { back, front };
+    }
+
+    // 7. CALATHEA / PEACOCK SHRUB (Feather Patterned Foliage)
+    function getCalatheaBushLayers() {
+      const back = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="cl_gnd" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#022c22" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#022c22" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="120" cy="186" rx="98" ry="14" fill="url(#cl_gnd)"/>
+        <!-- Rear Upright Calathea Leaves -->
+        <path d="M70 50 C45 35 30 65 38 98 C46 128 78 140 100 135 C108 100 95 65 70 50 Z" fill="#064e3b"/>
+        <path d="M170 50 C195 35 210 65 202 98 C194 128 162 140 140 135 C132 100 145 65 170 50 Z" fill="#064e3b"/>
+        <path d="M120 35 C95 25 145 25 120 85 Z" fill="#022c22"/>
+        <path d="M30 160 C15 130 35 88 70 78 C120 68 170 68 205 78 C225 100 220 140 205 162 C185 185 155 188 120 188 C85 188 55 185 30 160 Z" fill="#022c22" opacity="0.92"/>
+      </svg>`;
+
+      const front = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="cl_fg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#15803d"/>
+            <stop offset="100%" stop-color="#022c22"/>
+          </linearGradient>
+        </defs>
+        <!-- Distinctive Patterned Front Calathea Leaves -->
+        <g fill="url(#cl_fg)">
+          <!-- Left Front Leaf -->
+          <path d="M45 110 C25 95 20 120 32 145 C45 165 80 170 95 155 C95 130 75 115 45 110 Z"/>
+          <!-- Right Front Leaf -->
+          <path d="M195 110 C215 95 220 120 208 145 C195 165 160 170 145 155 C145 130 165 115 195 110 Z"/>
+          <!-- Center Leaf Shield -->
+          <path d="M120 115 C95 100 75 125 85 155 C98 178 120 185 120 185 C120 185 142 178 155 155 C165 125 145 100 120 115 Z"/>
+        </g>
+        <!-- Distinctive Chartreuse Lateral Vein Stripes -->
+        <g stroke="#bef264" stroke-width="2" stroke-linecap="round">
+          <line x1="45" y1="120" x2="65" y2="130"/><line x1="48" y1="135" x2="72" y2="142"/>
+          <line x1="195" y1="120" x2="175" y2="130"/><line x1="192" y1="135" x2="168" y2="142"/>
+          <line x1="120" y1="125" x2="100" y2="135"/><line x1="120" y1="125" x2="140" y2="135"/>
+          <line x1="120" y1="145" x2="98" y2="155"/><line x1="120" y1="145" x2="142" y2="155"/>
+        </g>
+      </svg>`;
+
+      return { back, front };
+    }
+
+    // 8. DIEFFENBACHIA SHRUB (Dumb Cane Variegated Foliage)
+    function getDieffenbachiaBushLayers() {
+      const back = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="df_gnd" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#022c22" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#022c22" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="120" cy="186" rx="98" ry="14" fill="url(#df_gnd)"/>
+        <!-- Rear Tall Variegated Leaves -->
+        <path d="M65 45 C40 35 25 65 35 100 C48 135 85 140 100 130 C100 95 90 60 65 45 Z" fill="#14532d"/>
+        <path d="M175 45 C200 35 215 65 205 100 C192 135 155 140 140 130 C140 95 150 60 175 45 Z" fill="#14532d"/>
+        <path d="M30 160 C15 130 35 88 70 78 C120 68 170 68 205 78 C225 100 220 140 205 162 C185 185 155 188 120 188 C85 188 55 185 30 160 Z" fill="#022c22" opacity="0.92"/>
+      </svg>`;
+
+      const front = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Front Leaves with Creamy-Lime Center Splash -->
+        <g>
+          <!-- Left Front Leaf -->
+          <path d="M40 110 C20 95 18 125 30 150 C45 170 82 172 95 158 C95 130 75 115 40 110 Z" fill="#15803d"/>
+          <path d="M40 112 C28 105 28 122 36 142 C48 158 75 160 84 150 C80 130 65 118 40 112 Z" fill="#bbf7d0"/>
+          <!-- Right Front Leaf -->
+          <path d="M200 110 C220 95 222 125 210 150 C195 170 158 172 145 158 C145 130 165 115 200 110 Z" fill="#15803d"/>
+          <path d="M200 112 C212 105 212 122 204 142 C192 158 165 160 156 150 C160 130 175 118 200 112 Z" fill="#bbf7d0"/>
+          <!-- Center Concealment Leaf -->
+          <path d="M120 115 C95 100 75 125 85 155 C98 178 120 186 120 186 C120 186 142 178 155 155 C165 125 145 100 120 115 Z" fill="#166534"/>
+          <path d="M120 120 C105 110 92 128 98 150 C108 168 120 175 120 175 C120 175 132 168 142 150 C148 128 135 110 120 120 Z" fill="#fef08a"/>
+          <path d="M120 120 L120 175" stroke="#15803d" stroke-width="2" fill="none"/>
+        </g>
+      </svg>`;
+
+      return { back, front };
+    }
+
+    // 9. MING ARALIA SHRUB (Ruffled Serrated Foliage)
+    function getAraliaBushLayers() {
+      const back = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="ar_gnd" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#022c22" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#022c22" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="120" cy="186" rx="98" ry="14" fill="url(#ar_gnd)"/>
+        <!-- Rear Intricate Twisted Branches -->
+        <path d="M120 185 Q100 135 70 85 M120 185 Q140 135 170 85 M120 185 L120 75" stroke="#271c10" stroke-width="5" stroke-linecap="round"/>
+        <!-- Rear Ruffled Foliage Outline -->
+        <path d="M45 80 C25 65 30 40 55 45 C75 35 90 55 85 75 C75 90 55 90 45 80 Z" fill="#064e3b"/>
+        <path d="M195 80 C215 65 210 40 185 45 C165 35 150 55 155 75 C165 90 185 90 195 80 Z" fill="#064e3b"/>
+        <path d="M30 160 C15 130 35 88 70 78 C120 68 170 68 205 78 C225 100 220 140 205 162 C185 185 155 188 120 188 C85 188 55 185 30 160 Z" fill="#022c22" opacity="0.92"/>
+      </svg>`;
+
+      const front = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Front Dense Ruffled Foliage Mass -->
+        <g fill="#059669" stroke="#6ee7b7" stroke-width="1.2">
+          <circle cx="50" cy="130" r="22"/>
+          <circle cx="78" cy="120" r="24"/>
+          <circle cx="190" cy="130" r="22"/>
+          <circle cx="162" cy="120" r="24"/>
+          <circle cx="120" cy="115" r="28"/>
+        </g>
+        <!-- Center Foreground Concealment Frills -->
+        <g fill="#10b981">
+          <circle cx="85" cy="148" r="26"/>
+          <circle cx="155" cy="148" r="26"/>
+          <circle cx="120" cy="145" r="32"/>
+          <circle cx="120" cy="168" r="26" fill="#047857"/>
+        </g>
+      </svg>`;
+
+      return { back, front };
+    }
+
+    // 10. TROPICAL CROTON SHRUB (Leathery Wavy Multitone Leaves)
+    function getCrotonBushLayers() {
+      const back = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="cr_gnd" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#022c22" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#022c22" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="120" cy="186" rx="98" ry="14" fill="url(#cr_gnd)"/>
+        <!-- Rear Upright Croton Leaves -->
+        <path d="M65 45 C42 35 30 65 42 100 C55 135 90 140 105 130 C105 95 90 60 65 45 Z" fill="#14532d"/>
+        <path d="M175 45 C198 35 210 65 198 100 C185 135 150 140 135 130 C135 95 150 60 175 45 Z" fill="#14532d"/>
+        <path d="M30 160 C15 130 35 88 70 78 C120 68 170 68 205 78 C225 100 220 140 205 162 C185 185 155 188 120 188 C85 188 55 185 30 160 Z" fill="#022c22" opacity="0.92"/>
+      </svg>`;
+
+      const front = `<svg class="bush-svg" viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Vibrant Front Wavy Croton Leaves with Amber/Gold Veins -->
+        <g>
+          <!-- Left Front Leaf -->
+          <path d="M42 110 C22 95 18 125 32 150 C48 170 85 172 98 158 C98 130 78 115 42 110 Z" fill="#15803d"/>
+          <path d="M42 110 Q65 135 98 158" stroke="#f59e0b" stroke-width="3" fill="none"/>
+          <line x1="50" y1="125" x2="35" y2="132" stroke="#fbbf24" stroke-width="1.8"/>
+          <line x1="65" y1="138" x2="52" y2="148" stroke="#fbbf24" stroke-width="1.8"/>
+          <!-- Right Front Leaf -->
+          <path d="M198 110 C218 95 222 125 208 150 C192 170 155 172 142 158 C142 130 162 115 198 110 Z" fill="#15803d"/>
+          <path d="M198 110 Q175 135 142 158" stroke="#f59e0b" stroke-width="3" fill="none"/>
+          <line x1="190" y1="125" x2="205" y2="132" stroke="#fbbf24" stroke-width="1.8"/>
+          <line x1="175" y1="138" x2="188" y2="148" stroke="#fbbf24" stroke-width="1.8"/>
+          <!-- Center Concealment Leaf -->
+          <path d="M120 115 C95 100 75 125 85 155 C98 178 120 186 120 186 C120 186 142 178 155 155 C165 125 145 100 120 115 Z" fill="#166534"/>
+          <path d="M120 115 L120 180" stroke="#f59e0b" stroke-width="3.5" fill="none"/>
+          <line x1="120" y1="132" x2="100" y2="142" stroke="#fbbf24" stroke-width="2"/>
+          <line x1="120" y1="132" x2="140" y2="142" stroke="#fbbf24" stroke-width="2"/>
+          <line x1="120" y1="152" x2="102" y2="162" stroke="#fbbf24" stroke-width="2"/>
+          <line x1="120" y1="152" x2="138" y2="162" stroke="#fbbf24" stroke-width="2"/>
+        </g>
+      </svg>`;
+
+      return { back, front };
+    }
+
+    const BOTANICAL_BUSH_SVGS = [
+      getMonsteraBushLayers,
+      getFeatherPalmBushLayers,
+      getBananaLeafBushLayers,
+      getFernBushLayers,
+      getFicusBushLayers,
+      getBambooBushLayers,
+      getCalatheaBushLayers,
+      getDieffenbachiaBushLayers,
+      getAraliaBushLayers,
+      getCrotonBushLayers
+    ];
+
+
+    /* =====================================================================
+       3 PROGRESSIVE LEVEL CONFIGURATIONS
+       Level 1: 8 Bushes (5 Hidden Snakes, 3 Empty)
+       Level 2: 9 Bushes (5 Hidden Snakes, 4 Empty)
+       Level 3: 10 Bushes (5 Hidden Snakes, 5 Empty)
+       ===================================================================== */
+    const LEVEL_CONFIGS = {
+      1: {
+        name: "Sunny Jungle",
+        bushesCount: 8,
+        visibleMs: 2400,
+        hiddenMs: 1600,
+        peekDelayStep: 800,
+        // 8 Botanical Bushes coordinates (% in Jungle Zone)
+        positions: [
+          { x: 4,  y: 35, w: 23, h: 32, svgIdx: 0 },
+          { x: 27, y: 34, w: 23, h: 32, svgIdx: 1 },
+          { x: 50, y: 33, w: 24, h: 32, svgIdx: 2 },
+          { x: 73, y: 35, w: 23, h: 32, svgIdx: 3 },
+          { x: 10, y: 62, w: 24, h: 33, svgIdx: 4 },
+          { x: 34, y: 64, w: 24, h: 33, svgIdx: 5 },
+          { x: 56, y: 62, w: 24, h: 33, svgIdx: 6 },
+          { x: 76, y: 64, w: 23, h: 33, svgIdx: 7 }
+        ]
+      },
+      2: {
+        name: "Tropical Forest",
+        bushesCount: 9,
+        visibleMs: 2000,
+        hiddenMs: 1500,
+        peekDelayStep: 750,
+        // 9 Botanical Bushes coordinates (3 x 3 natural scatter)
+        positions: [
+          { x: 3,  y: 33, w: 23, h: 31, svgIdx: 0 },
+          { x: 35, y: 31, w: 24, h: 32, svgIdx: 1 },
+          { x: 69, y: 32, w: 24, h: 32, svgIdx: 2 },
+          { x: 18, y: 48, w: 24, h: 32, svgIdx: 3 },
+          { x: 52, y: 47, w: 24, h: 32, svgIdx: 4 },
+          { x: 76, y: 50, w: 23, h: 32, svgIdx: 5 },
+          { x: 6,  y: 65, w: 24, h: 33, svgIdx: 6 },
+          { x: 38, y: 66, w: 24, h: 33, svgIdx: 7 },
+          { x: 68, y: 66, w: 24, h: 33, svgIdx: 8 }
+        ]
+      },
+      3: {
+        name: "Deep Jungle",
+        bushesCount: 10,
+        visibleMs: 1700,
+        hiddenMs: 1400,
+        peekDelayStep: 700,
+        // 10 Botanical Bushes coordinates (natural organic arrangement)
+        positions: [
+          { x: 2,  y: 30, w: 22, h: 30, svgIdx: 0 },
+          { x: 26, y: 28, w: 23, h: 31, svgIdx: 1 },
+          { x: 50, y: 29, w: 23, h: 31, svgIdx: 2 },
+          { x: 74, y: 30, w: 23, h: 31, svgIdx: 3 },
+          { x: 12, y: 48, w: 23, h: 32, svgIdx: 4 },
+          { x: 38, y: 47, w: 24, h: 32, svgIdx: 5 },
+          { x: 64, y: 49, w: 23, h: 32, svgIdx: 6 },
+          { x: 4,  y: 66, w: 24, h: 33, svgIdx: 7 },
+          { x: 32, y: 67, w: 24, h: 33, svgIdx: 8 },
+          { x: 66, y: 66, w: 24, h: 33, svgIdx: 9 }
+        ]
+      }
+    };
+
+    /* ---------------------------------------------------------------------
+       JUNGLE BACKGROUND SVG ARTWORK
+       --------------------------------------------------------------------- */
+    function renderJungleBackground() {
+      const bgHtml = `
+        <svg class="jungle-svg-bg" viewBox="0 0 1000 600" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="55%" stop-color="#bae6fd"/>
+              <stop offset="100%" stop-color="#fef08a"/>
+            </linearGradient>
+            <linearGradient id="canopyBack" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#064e3b"/>
+              <stop offset="100%" stop-color="#022c22"/>
+            </linearGradient>
+            <linearGradient id="groundGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#15803d"/>
+              <stop offset="50%" stop-color="#166534"/>
+              <stop offset="100%" stop-color="#14532d"/>
+            </linearGradient>
+            <linearGradient id="riverGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="50%" stop-color="#0284c7"/>
+              <stop offset="100%" stop-color="#0369a1"/>
+            </linearGradient>
+          </defs>
+          <rect width="1000" height="300" fill="url(#skyGrad)"/>
+          <circle cx="820" cy="90" r="50" fill="#fef08a" opacity="0.85"/>
+          <path d="M-20 220 Q120 140 280 200 T680 180 T1020 210 L1020 320 L-20 320 Z" fill="url(#canopyBack)" opacity="0.6"/>
+          <path d="M-20 240 Q150 170 340 230 T780 210 T1020 235 L1020 340 L-20 340 Z" fill="#065f46" opacity="0.8"/>
+          <path d="M-20 270 L1020 270 L1020 620 L-20 620 Z" fill="url(#groundGrad)"/>
+          <path d="M-10 320 Q200 350 420 310 T850 360 L890 395 Q520 345 320 390 T-10 360 Z" fill="url(#riverGrad)" opacity="0.75"/>
+          <path d="M120 270 Q140 180 180 130" stroke="#78350f" stroke-width="14" stroke-linecap="round" fill="none"/>
+          <path d="M480 270 Q470 170 520 120" stroke="#78350f" stroke-width="12" stroke-linecap="round" fill="none"/>
+          <path d="M880 270 Q860 170 910 110" stroke="#78350f" stroke-width="15" stroke-linecap="round" fill="none"/>
+        </svg>
+      `;
+      bgLayer.innerHTML = bgHtml;
+    }
+
+    /* ---------------------------------------------------------------------
+       PHASE BANNER MANAGER
+       1. 'observe': Children watch tigers peek and hide ~5 times
+       2. 'search': Tigers remain hidden, children tap bushes to find them!
+       --------------------------------------------------------------------- */
+    function updatePhaseBanner(phase) {
+      state.phase = phase;
+      const banner = document.getElementById('banner-instruction');
+      if (!banner) return;
+      const icon = banner.querySelector('.instruction-icon');
+      const text = banner.querySelector('.instruction-text');
+
+      if (phase === 'observe') {
+        banner.className = 'instruction-banner phase-observe';
+        if (icon) icon.textContent = '👀';
+        if (text) text.textContent = 'QUAN SÁT KỸ: RẮN ĐANG ẨN HIỆN 5 LẦN!';
+      } else {
+        banner.className = 'instruction-banner phase-search';
+        if (icon) icon.textContent = '🔎';
+        if (text) text.textContent = 'RẮN ĐÃ ẨN KỸ! BÉ HÃY TÌM 5 CHÚ HỔ!';
+      }
+    }
+
+    const MAX_PEEKS = 5;
+
+    function checkAllPeeksDone() {
+      if (state.observationDone || state.phase !== 'observe') return;
+
+      const unrescuedTigers = state.bushesData.filter(b => b.hasTiger && !b.rescued);
+      const allDone = unrescuedTigers.length === 0 || unrescuedTigers.every(b => (b.peekCount || 0) >= MAX_PEEKS);
+
+      if (allDone) {
+        state.observationDone = true;
+        state.phase = 'search';
+        updatePhaseBanner('search');
+
+        // Play gentle audio prompt: "Find five snakes!"
+        if (state.soundEnabled && state.tigersFound < state.totalTigers) {
+          playVoiceClean(sndVoiceIntro, 0.95);
+        }
+      }
+    }
+
+    // Skip observation directly to search mode (Teacher / Kid choice)
+    function skipObservationToSearch() {
+      if (state.phase === 'search' || state.isWon) return;
+
+      // Invalidate all pending observation timers immediately
+      state.observationSessionId++;
+      state.observationDone = true;
+      state.phase = 'search';
+
+      // Force all unrescued tigers into state-hidden immediately
+      state.bushesData.forEach((b, idx) => {
+        if (b.hasTiger && !b.rescued) {
+          b.peekCount = MAX_PEEKS;
+          b.state = 'hidden';
+          const spot = document.getElementById(`bush-spot-${idx}`);
+          if (spot) {
+            spot.classList.remove('state-peeking', 'state-ducking', 'pre-rustle', 'hint-active');
+            spot.classList.add('state-hidden');
+          }
+        }
+      });
+
+      updatePhaseBanner('search');
+      playVoiceClean(sndVoiceIntro, 0.95);
+    }
+
+    /* ---------------------------------------------------------------------
+       PEEK-AND-HIDE CYCLE ENGINE ("Xuất hiện rồi ẩn luôn ~5 lần")
+       Tigers peek and hide up to 5 times for students to observe.
+       After 5 times, they stay hidden so children can search and find them!
+       --------------------------------------------------------------------- */
+    function schedulePeekAndHide(index, delayMs, visibleMs, hiddenMs) {
+      const currentObsSession = state.observationSessionId;
+      const currentLevelSession = TimerManager.sessionId;
+      const bush = state.bushesData[index];
+      const spot = document.getElementById(`bush-spot-${index}`);
+
+      TimerManager.setTimeout(() => {
+        if (currentObsSession !== state.observationSessionId) return;
+        if (currentLevelSession !== TimerManager.sessionId) return;
+        if (state.phase !== 'observe' || !bush || bush.rescued || state.isWon) return;
+
+        // If this tiger has already peeked 5 times, it remains hidden!
+        if ((bush.peekCount || 0) >= MAX_PEEKS) {
+          spot.classList.remove('state-peeking', 'state-ducking', 'pre-rustle');
+          spot.classList.add('state-hidden');
+          bush.state = 'hidden';
+          checkAllPeeksDone();
+          return;
+        }
+
+        bush.peekCount = (bush.peekCount || 0) + 1;
+
+        // 1. Rustle bush leaves right before peeking
+        spot.classList.add('pre-rustle');
+        TimerManager.setTimeout(() => {
+          if (currentObsSession !== state.observationSessionId) return;
+          spot.classList.remove('pre-rustle');
+        }, 400);
+
+        // 2. Tiger peeks up naturally between back and front leaves!
+        spot.classList.remove('state-hidden', 'state-ducking');
+        spot.classList.add('state-peeking');
+        bush.state = 'peeking';
+
+        // 3. Sau visibleMs -> Ẩn luôn (Ducks down behind front foliage)
+        TimerManager.setTimeout(() => {
+          if (currentObsSession !== state.observationSessionId) return;
+          if (currentLevelSession !== TimerManager.sessionId) return;
+          if (state.phase !== 'observe' || !bush || bush.rescued || state.isWon) return;
+
+          spot.classList.remove('state-peeking');
+          spot.classList.add('state-ducking');
+          bush.state = 'ducking';
+
+          TimerManager.setTimeout(() => {
+            if (currentObsSession !== state.observationSessionId) return;
+            if (currentLevelSession !== TimerManager.sessionId) return;
+
+            spot.classList.remove('state-ducking');
+            spot.classList.add('state-hidden');
+            bush.state = 'hidden';
+
+            // Only repeat if peekCount < MAX_PEEKS!
+            if ((bush.peekCount || 0) < MAX_PEEKS && state.phase === 'observe') {
+              schedulePeekAndHide(index, hiddenMs, visibleMs, hiddenMs);
+            } else {
+              // 5 Peeks complete! Tiger stays hidden until child finds it!
+              checkAllPeeksDone();
+            }
+          }, 450);
+        }, visibleMs);
+      }, delayMs);
+    }
+
+    /* ---------------------------------------------------------------------
+       AUDIO SEQUENCER (Strictly ONE BY ONE, No Overlapping Noise)
+       Never allows multiple voices or sound effects to talk over each other.
+       --------------------------------------------------------------------- */
+    let activeVoiceAudio = null;
+
+    function stopAllVoices() {
+      if (activeVoiceAudio) {
+        try {
+          activeVoiceAudio.pause();
+          activeVoiceAudio.currentTime = 0;
+        } catch (e) {}
+        activeVoiceAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function playVoiceClean(audioEl, volume = 1.0) {
+      return new Promise((resolve) => {
+        if (!state.soundEnabled || !audioEl) {
+          resolve();
+          return;
+        }
+        stopAllVoices();
+        activeVoiceAudio = audioEl;
+        audioEl.volume = volume;
+        audioEl.currentTime = 0;
+
+        let finished = false;
+        const finish = () => {
+          if (!finished) {
+            finished = true;
+            audioEl.removeEventListener('ended', finish);
+            audioEl.removeEventListener('error', finish);
+            if (activeVoiceAudio === audioEl) activeVoiceAudio = null;
+            resolve();
+          }
+        };
+
+        audioEl.addEventListener('ended', finish, { once: true });
+        audioEl.addEventListener('error', finish, { once: true });
+
+        audioEl.play().catch(() => {
+          finish();
+        });
+
+        // Safety fallback timer so code never hangs
+        const fallbackTimer = TimerManager.setTimeout(finish, 3800);
+      });
+    }
+
+    /* ---------------------------------------------------------------------
+       RESCUED TIGER SEQUENTIAL AUDIO ENGINE (Strictly ONE BY ONE!)
+       1. Landing chime (safe.mp3)
+       2. English number word: "One!", "Two!", "Three!", "Four!", "Five!"
+       3. Encouragement: "Great job!" (or Victory Fanfare & Voice for #5)
+       --------------------------------------------------------------------- */
+    async function handleTigerRescuedAudio(slotIndex) {
+      const currentSession = TimerManager.sessionId;
+      if (!state.soundEnabled) {
+        state.isAnimatingRun = false;
+        if (state.tigersFound >= state.totalTigers) {
+          triggerVictory();
+        }
+        return;
+      }
+
+      // Stop any lingering audio cleanly
+      stopAllVoices();
+
+      // Step 1: Soft landing chime at sanctuary
+      try {
+        sndSafe.volume = 0.45;
+        sndSafe.currentTime = 0;
+        await sndSafe.play().catch(() => {});
+      } catch (e) {}
+
+      if (currentSession !== TimerManager.sessionId) return;
+
+      // Short breath pause of 220ms
+      await new Promise(r => {
+        TimerManager.setTimeout(r, 220);
+      });
+      if (currentSession !== TimerManager.sessionId) return;
+
+      // Step 2: Speak the count number cleanly in US English (ONE BY ONE!)
+      const countAudios = [sndVoice1, sndVoice2, sndVoice3, sndVoice4, sndVoice5];
+      const cAudio = countAudios[slotIndex];
+      if (cAudio) {
+        await playVoiceClean(cAudio, 1.0);
+      }
+      if (currentSession !== TimerManager.sessionId) return;
+
+      // Short breath pause of 250ms
+      await new Promise(r => {
+        TimerManager.setTimeout(r, 250);
+      });
+      if (currentSession !== TimerManager.sessionId) return;
+
+      // Step 3: Praise or Victory
+      const isFinalTiger = (state.tigersFound >= state.totalTigers);
+
+      if (!isFinalTiger) {
+        // Tigers 1 to 4: Speak gentle encouragement "Great job!"
+        await playVoiceClean(sndVoiceGreatJob, 0.95);
+        state.isAnimatingRun = false;
+      } else {
+        // Final 5th tiger rescued!
+        state.isAnimatingRun = false;
+        triggerVictory();
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       INTERACTION ENGINE: TAPPING A BUSH
+       - Phase A (Observe): Interaction is blocked, gentle visual reminder.
+       - Phase B (Search): Rescues hidden tigers or triggers gentle empty rustle.
+       --------------------------------------------------------------------- */
+    function onBushTapped(index) {
+      // During observation phase, children cannot rescue tigers!
+      if (state.phase === 'observe') {
+        const spot = document.getElementById(`bush-spot-${index}`);
+        if (spot) {
+          const bubble = spot.querySelector('.empty-bush-bubble');
+          if (bubble) {
+            bubble.textContent = '👀 Đang quan sát! Hãy nhìn kỹ nhé!';
+            bubble.classList.add('show');
+            TimerManager.setTimeout(() => {
+              bubble.classList.remove('show');
+              bubble.textContent = '🍃 Empty! Keep looking!';
+            }, 900);
+          }
+        }
+        return;
+      }
+
+      const bush = state.bushesData[index];
+      const spot = document.getElementById(`bush-spot-${index}`);
+
+      // If already rescued, animation in progress, or game won: ignore tap
+      if (!bush || bush.rescued || state.isAnimatingRun || state.isWon) return;
+
+      // CASE 1: EMPTY BUSH TAPPED
+      if (!bush.hasTiger) {
+        spot.classList.add('empty-tap');
+        const bubble = spot.querySelector('.empty-bush-bubble');
+        if (bubble) {
+          bubble.textContent = '🍃 Empty! Keep looking!';
+          bubble.classList.add('show');
+        }
+
+        if (state.soundEnabled) {
+          sndCorrect2.volume = 0.25;
+          sndCorrect2.currentTime = 0;
+          sndCorrect2.play().catch(() => {});
+        }
+
+        TimerManager.setTimeout(() => {
+          spot.classList.remove('empty-tap');
+          if (bubble) bubble.classList.remove('show');
+        }, 1100);
+        return;
+      }
+
+      // CASE 2: CORRECT BUSH WITH TIGER TAPPED!
+      state.isAnimatingRun = true;
+      bush.rescued = true;
+      bush.state = 'cleared';
+      const slotIndex = state.tigersFound; // 0, 1, 2, 3, 4
+      state.tigersFound++;
+
+      // Emerge clearly forward in front of the foliage
+      spot.classList.remove('state-hidden', 'state-peeking', 'state-ducking', 'hint-active', 'pre-rustle');
+      spot.classList.add('state-running-out');
+
+      // 1. Success chime on tap (short, pleasant ding)
+      if (state.soundEnabled) {
+        sndCorrect.volume = 0.55;
+        sndCorrect.currentTime = 0;
+        sndCorrect.play().catch(() => {});
+      }
+
+      // 2. Animate Tiger Running across to Sanctuary
+      animateTigerRunToSanctuary(spot, slotIndex, () => {
+        spot.classList.remove('state-running-out');
+        spot.classList.add('state-cleared');
+
+        // Occupy Sanctuary Slot!
+        const targetSlot = document.getElementById(`slot-${slotIndex}`);
+        if (targetSlot) targetSlot.classList.add('occupied');
+
+        // Update Counter UI immediately
+        updateProgressUI();
+
+        // Sequential Audio Playback (Strictly One by One!)
+        handleTigerRescuedAudio(slotIndex);
+      });
+    }
+
+    /* ---------------------------------------------------------------------
+       SMOOTH TIGER SPRINT ANIMATION (Bush -> Sanctuary Slot)
+       --------------------------------------------------------------------- */
+    function animateTigerRunToSanctuary(startSpot, slotIndex, onComplete) {
+      const currentSession = TimerManager.sessionId;
+      const startRect = startSpot.getBoundingClientRect();
+      const targetSlot = document.getElementById(`slot-${slotIndex}`);
+      const targetRect = targetSlot ? targetSlot.getBoundingClientRect() : { left: 0, top: 0, width: 80, height: 100 };
+      const containerRect = gameContainer.getBoundingClientRect();
+
+      const startX = startRect.left - containerRect.left + startRect.width * 0.25;
+      const startY = startRect.top - containerRect.top + startRect.height * 0.15;
+
+      const endX = targetRect.left - containerRect.left + (targetRect.width - 88) / 2;
+      const endY = targetRect.top - containerRect.top + (targetRect.height - 104) / 2;
+
+      // Create running sprite
+      const runner = document.createElement('img');
+      runner.className = 'running-tiger-sprite';
+      runner.src = 'images/snake.png';
+      runner.style.left = `${startX}px`;
+      runner.style.top = `${startY}px`;
+      runner.style.transform = 'scale(0.85) rotate(-5deg)';
+      gameContainer.appendChild(runner);
+
+      // Footstep sound (gentle volume)
+      if (state.soundEnabled) {
+        sndRun.volume = 0.35;
+        sndRun.currentTime = 0;
+        sndRun.play().catch(() => {});
+      }
+
+      // Cartoon dust particles along trajectory
+      const dustInterval = TimerManager.setInterval(() => {
+        if (currentSession !== TimerManager.sessionId) {
+          TimerManager.clearInterval(dustInterval);
+          return;
+        }
+        const rRect = runner.getBoundingClientRect();
+        const dustX = rRect.left - containerRect.left + rRect.width * 0.35;
+        const dustY = rRect.top - containerRect.top + rRect.height * 0.82;
+
+        const dust = document.createElement('div');
+        dust.className = 'dust-puff';
+        dust.textContent = ['💨', '🐾', '✨'][Math.floor(Math.random() * 3)];
+        dust.style.left = `${dustX}px`;
+        dust.style.top = `${dustY}px`;
+        gameContainer.appendChild(dust);
+        TimerManager.setTimeout(() => dust.remove(), 550);
+      }, 130);
+
+      // Interpolated spring movement to sanctuary
+      TimerManager.requestAnimationFrame(() => {
+        if (currentSession !== TimerManager.sessionId) return;
+        runner.style.left = `${endX}px`;
+        runner.style.top = `${endY}px`;
+        runner.style.transform = 'scale(1.08) rotate(4deg)';
+      });
+
+      TimerManager.setTimeout(() => {
+        TimerManager.clearInterval(dustInterval);
+        runner.remove();
+        if (currentSession === TimerManager.sessionId) {
+          onComplete();
+        }
+      }, 880);
+    }
+
+    /* ---------------------------------------------------------------------
+       PROGRESS UI UPDATES
+       --------------------------------------------------------------------- */
+    function updateProgressUI() {
+      counterText.textContent = `${state.tigersFound} / ${state.totalTigers}`;
+      sanctuarySubtitle.textContent = `CHUỒNG RẮN RỘNG LỚN (${state.tigersFound} / ${state.totalTigers})`;
+
+      for (let i = 0; i < state.totalTigers; i++) {
+        const badge = document.getElementById(`badge-${i}`);
+        if (badge) {
+          if (i < state.tigersFound) {
+            badge.classList.add('completed');
+          } else {
+            badge.classList.remove('completed');
+          }
+        }
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       VICTORY CELEBRATION (Sequential Fanfare & Voice)
+       --------------------------------------------------------------------- */
+    async function triggerVictory() {
+      if (state.isWon) return; // Prevent duplicate victory triggers!
+      state.isWon = true;
+      const currentSession = TimerManager.sessionId;
+      stopAllVoices();
+
+      // 1. Joyful victory fanfare sound
+      if (state.soundEnabled) {
+        sndWin.volume = 0.75;
+        sndWin.currentTime = 0;
+        sndWin.play().catch(() => {});
+      }
+
+      startConfetti();
+      modalWin.classList.add('active');
+
+      // 2. Wait 450ms for fanfare intro, then speak victory message clearly (ONE BY ONE!)
+      await new Promise(r => {
+        TimerManager.setTimeout(r, 450);
+      });
+      if (currentSession !== TimerManager.sessionId) return;
+
+      if (state.soundEnabled) {
+        await playVoiceClean(sndVoiceWin, 1.0);
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       PRESCHOOL HINT SYSTEM
+       Friendly butterfly causes an unfound tiger to peek up and glow!
+       Works ONLY in the Search Phase.
+       --------------------------------------------------------------------- */
+    hintButton.addEventListener('click', (e) => {
+      e.stopPropagation();
+
+      // Hint works ONLY during the search (FIND) phase!
+      if (state.phase !== 'search' || state.isAnimatingRun || state.isWon) return;
+      if (state.activeHintIndex !== null) return;
+
+      const unrescuedIndices = state.bushesData
+        .map((b, idx) => (b.hasTiger && !b.rescued) ? idx : -1)
+        .filter(idx => idx !== -1);
+
+      if (unrescuedIndices.length === 0) return;
+
+      const targetIdx = unrescuedIndices[Math.floor(Math.random() * unrescuedIndices.length)];
+      state.activeHintIndex = targetIdx;
+      const targetSpot = document.getElementById(`bush-spot-${targetIdx}`);
+
+      // Make this tiger pop up between foliage so the child spots it!
+      targetSpot.classList.remove('state-hidden', 'state-ducking');
+      targetSpot.classList.add('state-peeking', 'hint-active');
+      state.bushesData[targetIdx].state = 'peeking';
+
+      playVoiceClean(sndVoiceHint, 0.95);
+
+      TimerManager.setTimeout(() => {
+        if (!state.bushesData[targetIdx].rescued && !state.isWon) {
+          targetSpot.classList.remove('state-peeking', 'hint-active');
+          targetSpot.classList.add('state-ducking');
+          TimerManager.setTimeout(() => {
+            targetSpot.classList.remove('state-ducking');
+            targetSpot.classList.add('state-hidden');
+            state.bushesData[targetIdx].state = 'hidden';
+            state.activeHintIndex = null;
+          }, 450);
+        } else {
+          targetSpot.classList.remove('hint-active');
+          state.activeHintIndex = null;
+        }
+      }, 2600);
+    });
+
+    /* ---------------------------------------------------------------------
+       VOICE PROMPTS REPLAY & PHASE BANNER CLICK
+       --------------------------------------------------------------------- */
+    replayVoiceBtn.addEventListener('click', () => {
+      playVoiceClean(sndVoiceIntro, 1.0);
+    });
+
+    bannerInstruction.addEventListener('click', () => {
+      playVoiceClean(sndVoiceIntro, 1.0);
+    });
+
+    if (btnSkipObserve) {
+      btnSkipObserve.addEventListener('click', (e) => {
+        e.stopPropagation();
+        skipObservationToSearch();
+      });
+    }
+
+    /* ---------------------------------------------------------------------
+       BUTTON & MODAL LISTENERS
+       --------------------------------------------------------------------- */
+    btnStart.addEventListener('click', () => {
+      modalIntro.classList.remove('active');
+      if (state.musicEnabled) {
+        bgm.play().catch(() => {});
+      }
+      playVoiceClean(sndVoiceIntro, 1.0);
+    });
+
+    btnIntroVideo.addEventListener('click', () => {
+      videoPlayer.src = "videos/snake.mp4";
+      videoModal.classList.add('active');
+      videoPlayer.play().catch(() => {});
+    });
+
+    btnCloseVideo.addEventListener('click', () => {
+      videoPlayer.pause();
+      videoPlayer.currentTime = 0;
+      videoModal.classList.remove('active');
+    });
+
+    btnReplay.addEventListener('click', () => {
+      stopConfetti();
+      loadLevel(state.level);
+      playVoiceClean(sndVoiceIntro, 1.0);
+    });
+
+    btnNextLevel.addEventListener('click', () => {
+      stopConfetti();
+      let nextLvl = state.level + 1;
+      if (nextLvl > state.maxLevel) nextLvl = 1;
+      loadLevel(nextLvl);
+      playVoiceClean(sndVoiceIntro, 1.0);
+    });
+
+    document.querySelectorAll('.btn-level').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopConfetti();
+        const lvl = parseInt(btn.dataset.level);
+        loadLevel(lvl);
+        playVoiceClean(sndVoiceIntro, 1.0);
+      });
+    });
+
+    /* ---------------------------------------------------------------------
+       AUDIO CONTROLS
+       --------------------------------------------------------------------- */
+    btnSound.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      btnSound.textContent = state.soundEnabled ? '🔊' : '🔇';
+      btnSound.title = state.soundEnabled ? 'Sound is ON' : 'Sound is OFF';
+      if (!state.soundEnabled) {
+        stopAllVoices();
+      }
+    });
+
+    btnMusic.addEventListener('click', () => {
+      state.musicEnabled = !state.musicEnabled;
+      btnMusic.textContent = state.musicEnabled ? '🎵' : '🎶';
+      btnMusic.title = state.musicEnabled ? 'Music is ON' : 'Music is OFF';
+      if (state.musicEnabled) {
+        bgm.play().catch(() => {});
+      } else {
+        bgm.pause();
+      }
+    });
+
+    /* ---------------------------------------------------------------------
+       LEVEL INITIALIZATION ENGINE (3-Layer Botanical Shrub Architecture)
+       --------------------------------------------------------------------- */
+    function loadLevel(levelNum) {
+      TimerManager.startSession();
+      stopAllVoices();
+      state.observationSessionId++;
+      state.level = levelNum;
+      state.tigersFound = 0;
+      state.isWon = false;
+      state.isAnimatingRun = false;
+      state.observationDone = false;
+      state.phase = 'observe';
+      state.activeHintIndex = null;
+      modalWin.classList.remove('active');
+
+      // Update Phase Banner to Observation Mode
+      updatePhaseBanner('observe');
+
+      // Update Level Pills UI
+      document.querySelectorAll('.btn-level').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.level) === levelNum);
+      });
+
+      // Clear Sanctuary Slots
+      for (let i = 0; i < state.totalTigers; i++) {
+        const slot = document.getElementById(`slot-${i}`);
+        if (slot) slot.classList.remove('occupied');
+      }
+
+      // Update Top HUD
+      updateProgressUI();
+
+      // Render Jungle Background
+      renderJungleBackground();
+
+      // Load Level Configuration
+      const config = LEVEL_CONFIGS[levelNum];
+      const count = config.bushesCount; // 8, 9, or 10
+
+      // Randomly select exactly 5 unique bush indices to hide the 5 tigers!
+      const allIndices = Array.from({ length: count }, (_, i) => i);
+      // Fisher-Yates shuffle
+      for (let i = allIndices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [allIndices[i], allIndices[j]] = [allIndices[j], allIndices[i]];
+      }
+      const tigerBushIndices = new Set(allIndices.slice(0, state.totalTigers));
+
+      // Build bushes data with peekCount tracking (Max 5 peeks for observation)
+      state.bushesData = config.positions.map((pos, idx) => {
+        const hasTiger = tigerBushIndices.has(idx);
+        return {
+          id: idx,
+          x: pos.x,
+          y: pos.y,
+          w: pos.w,
+          h: pos.h,
+          svgIdx: pos.svgIdx,
+          hasTiger: hasTiger,
+          rescued: false,
+          state: 'hidden',
+          peekCount: 0
+        };
+      });
+
+      // Render the botanical bushes on stage (3-layer architecture!)
+      bushesLayer.innerHTML = '';
+      state.bushesData.forEach((bush, idx) => {
+        const spot = document.createElement('div');
+        spot.className = 'botanical-bush-spot state-hidden';
+        spot.id = `bush-spot-${idx}`;
+        spot.dataset.index = idx;
+
+        spot.style.left = `${bush.x}%`;
+        spot.style.top = `${bush.y}%`;
+        spot.style.width = `${bush.w}%`;
+        spot.style.height = `${bush.h}%`;
+
+        const layerGenerator = BOTANICAL_BUSH_SVGS[bush.svgIdx % BOTANICAL_BUSH_SVGS.length];
+        const layers = layerGenerator();
+
+        spot.innerHTML = `
+          <!-- LAYER 1: BACKGROUND FOLIAGE (z-index: 10) -->
+          <div class="bush-layer-back">
+            ${layers.back}
+          </div>
+
+          <!-- LAYER 2: TIGER ACTOR (z-index: 20, peeks out between back & front leaves!) -->
+          ${bush.hasTiger ? `
+          <div class="tiger-actor-wrap" id="tiger-wrap-${idx}">
+            <div class="tiger-hint-glow"></div>
+            <img class="tiger-actor-img" src="images/snake.png" alt="Hidden Snake" />
+          </div>` : ''}
+
+          <!-- LAYER 3: FOREGROUND FOLIAGE (z-index: 30, overlapping leaves, veins & concealment) -->
+          <div class="bush-layer-front">
+            ${layers.front}
+          </div>
+
+          <!-- RESCUED BADGE (z-index: 40) -->
+          <div class="cleared-badge">🐾 RESCUED!</div>
+
+          <!-- EMPTY BUSH GENTLE TOAST (z-index: 40) -->
+          <div class="empty-bush-bubble">🍃 Empty! Keep looking!</div>
+        `;
+
+        // Direct tap on Bush (Touchscreen / Mouse)
+        spot.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          onBushTapped(idx);
+        });
+
+        bushesLayer.appendChild(spot);
+      });
+
+      // Schedule Observation Peeks: Tigers peek out and hide ~5 times for children to observe!
+      let delayAcc = 600;
+      state.bushesData.forEach((bush, idx) => {
+        if (bush.hasTiger) {
+          schedulePeekAndHide(idx, delayAcc, config.visibleMs, config.hiddenMs);
+          delayAcc += config.peekDelayStep;
+        }
+      });
+    }
+
+    /* ---------------------------------------------------------------------
+       PARTICLE & CONFETTI CANNON
+       --------------------------------------------------------------------- */
+    const pCanvas = document.getElementById('particle-canvas');
+    const pCtx = pCanvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvases() {
+      const rect = jungleZone.getBoundingClientRect();
+      pCanvas.width = rect.width;
+      pCanvas.height = rect.height;
+
+      const cRect = gameContainer.getBoundingClientRect();
+      confettiCanvas.width = cRect.width;
+      confettiCanvas.height = cRect.height;
+    }
+    window.addEventListener('resize', resizeCanvases);
+
+    function initAmbientParticles() {
+      particles = [];
+      for (let i = 0; i < 20; i++) {
+        particles.push({
+          x: Math.random() * pCanvas.width,
+          y: Math.random() * pCanvas.height,
+          radius: Math.random() * 3 + 1.5,
+          speedX: Math.random() * 0.8 - 0.4,
+          speedY: Math.random() * 0.6 + 0.2,
+          color: Math.random() > 0.5 ? 'rgba(254, 240, 138, 0.7)' : 'rgba(74, 222, 128, 0.6)'
+        });
+      }
+    }
+
+    function renderAmbientParticles() {
+      pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+      particles.forEach(p => {
+        p.x += p.speedX;
+        p.y += p.speedY;
+
+        if (p.y > pCanvas.height) {
+          p.y = -10;
+          p.x = Math.random() * pCanvas.width;
+        }
+        if (p.x < 0) p.x = pCanvas.width;
+        if (p.x > pCanvas.width) p.x = 0;
+
+        pCtx.beginPath();
+        pCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        pCtx.fillStyle = p.color;
+        pCtx.shadowBlur = 6;
+        pCtx.shadowColor = '#fef08a';
+        pCtx.fill();
+        pCtx.shadowBlur = 0;
+      });
+      requestAnimationFrame(renderAmbientParticles);
+    }
+
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiList = [];
+    let confettiRunning = false;
+
+    function startConfetti() {
+      confettiList = [];
+      confettiRunning = true;
+      const colors = ['#f59e0b', '#10b981', '#38bdf8', '#ec4899', '#facc15', '#a855f7'];
+
+      for (let i = 0; i < 140; i++) {
+        confettiList.push({
+          x: confettiCanvas.width / 2 + (Math.random() * 260 - 130),
+          y: confettiCanvas.height / 2 + (Math.random() * 120 - 60),
+          w: Math.random() * 14 + 8,
+          h: Math.random() * 8 + 6,
+          vx: (Math.random() - 0.5) * 18,
+          vy: Math.random() * -16 - 6,
+          gravity: 0.35,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          rotationSpeed: (Math.random() - 0.5) * 12
+        });
+      }
+      renderConfetti();
+    }
+
+    function renderConfetti() {
+      if (!confettiRunning) return;
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+      confettiList.forEach(c => {
+        c.vy += c.gravity;
+        c.x += c.vx;
+        c.y += c.vy;
+        c.rotation += c.rotationSpeed;
+
+        cCtx.save();
+        cCtx.translate(c.x, c.y);
+        cCtx.rotate((c.rotation * Math.PI) / 180);
+        cCtx.fillStyle = c.color;
+        cCtx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        cCtx.restore();
+
+        if (c.y > confettiCanvas.height) {
+          c.y = -20;
+          c.x = Math.random() * confettiCanvas.width;
+          c.vy = Math.random() * 4 + 2;
+        }
+      });
+
+      requestAnimationFrame(renderConfetti);
+    }
+
+    function stopConfetti() {
+      confettiRunning = false;
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+
+    // INITIALIZATION
+    window.addEventListener('DOMContentLoaded', () => {
+      resizeCanvases();
+      initAmbientParticles();
+      renderAmbientParticles();
+      loadLevel(1);
+    });
+  </script>
+</body>
+</html>

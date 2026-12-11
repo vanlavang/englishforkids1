@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+  <title>IN THE DINING ROOM</title>
+  <style>
+    @font-face {
+      font-family: 'UTM Avo';
+      src: local('UTM Avo'), url('fonts/utm-avo.ttf');
+      font-display: swap;
+    }
+
+    :root {
+      --primary: #0a6dd8;
+      --bg: #f0f7ff;
+      --card-bg: #ffffff;
+      --shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow-y: auto;
+    }
+
+    body {
+      font-family: 'UTM Avo', 'Fredoka', 'Nunito', 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 20px 10px;
+    }
+
+    h1 {
+      color: var(--primary);
+      font-size: 26px;
+      margin: 10px 0 20px 0;
+      text-shadow: 2px 2px 0px white;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr); 
+      gap: 12px;
+      width: 95%;
+      max-width: 1200px;
+      padding: 10px;
+    }
+
+    .menu-item {
+      background: var(--card-bg);
+      border-radius: 15px;
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      color: #333;
+      display: flex;
+      flex-direction: column; 
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      border: 3px solid transparent;
+      padding: 14px 6px;
+    }
+
+    .menu-item:hover {
+      transform: translateY(-5px);
+      border-color: var(--primary);
+      background: #f0f8ff;
+    }
+
+    .icon {
+      width: 60px;  
+      height: 60px; 
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: #f0f7ff;
+      overflow: hidden;
+    }
+
+    .icon img {
+      width: 80%;
+      height: 80%;
+      object-fit: contain;
+    }
+
+    .label {
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      color: var(--primary);
+      padding: 0 5px;
+      line-height: 1.2;
+    }
+
+    /* Video Modal Styles */
+    .video-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .video-modal-backdrop {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .video-modal-content {
+      position: relative;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 18px;
+      width: 92%;
+      max-width: 840px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: popIn 0.25s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .video-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .video-modal-header h3 {
+      margin: 0;
+      color: #6d28d9;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .modal-link-btn {
+      text-decoration: none;
+      background: #f3e8ff;
+      color: #6d28d9;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 20px;
+      transition: background 0.2s;
+    }
+
+    .modal-link-btn:hover {
+      background: #e9d5ff;
+    }
+
+    .modal-close-btn {
+      background: #fee2e2;
+      border: none;
+      color: #ef4444;
+      font-size: 22px;
+      line-height: 1;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      transition: background 0.2s;
+    }
+
+    .modal-close-btn:hover {
+      background: #fecaca;
+    }
+
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .video-wrapper video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-container { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .grid-container { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .icon { width: 50px; height: 50px; }
+      .label { font-size: 11px; }
+      .video-modal-content { padding: 12px; }
+      .video-modal-header h3 { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>IN THE DINING ROOM</h1>
+
+  <div class="grid-container">
+    <a href="01-VOCABULARY.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/vocabulary.png" alt="Vocabulary"></div>
+      <div class="label">Vocabulary</div>
+    </a>
+
+    <a href="03-QUIZ GAME.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/quiz game.png" alt="Quiz Game"></div>
+      <div class="label">Quiz Game</div>
+    </a>
+
+    <a href="04-MATCHING GAME.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/matchinh.png" alt="Matching"></div>
+      <div class="label">Matching</div>
+    </a>
+
+    <a href="05-MEMORY GAME.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/memory.png" alt="Memory"></div>
+      <div class="label">Memory</div>
+    </a>
+
+    <a href="06-SPIN WHEEL 1.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Jigsaw.png" alt="Spin Wheel 1"></div>
+      <div class="label">Spin Wheel 1</div>
+    </a>
+
+    <a href="06-SPIN WHEEL 2.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Jigsaw.png" alt="Spin Wheel 2"></div>
+      <div class="label">Spin Wheel 2</div>
+    </a>
+
+    <a href="07-VOCABULARY VIDEO QUIZ 1.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Video Quiz.png" alt="Video Quiz"></div>
+      <div class="label">Video Quiz</div>
+    </a>
+
+    <a href="08-TYPE IT RIGHT.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Type Right.png" alt="Type Right"></div>
+      <div class="label">Type Right</div>
+    </a>
+
+    <a href="08-TYPE IT RIGHT L2.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Type Right.png" alt="Type Right L2"></div>
+      <div class="label">Type Right L2</div>
+    </a>
+  </a>
+
+    <a href="19-DRAG & DROP SENTENCE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Type Right.png" alt="Scramble Sentences"></div>
+      <div class="label">Scramble Sentences</div>
+    </a>
+
+
+    <a href="09-COLOR  LEARN WORDS.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Color Words.png" alt="Color Words"></div>
+      <div class="label">Color Words</div>
+    </a>
+
+    <a href="10-HIDDEN PICTURE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Hidden Pic.png" alt="Hidden Pic"></div>
+      <div class="label">Hidden Pic</div>
+    </a>
+
+    <a href="11-DRAG & DROP.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Drag & Drop.png" alt="Drag & Drop"></div>
+      <div class="label">Drag & Drop</div>
+    </a>
+
+    <a href="11-DRAG & DROP LETTERS.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Drag & Drop.png" alt="Drag Letters"></div>
+      <div class="label">Drag Letters</div>
+    </a>
+
+    <a href="11-DRAG AND DROP GAME.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Drag & Drop.png" alt="Drag & Drop Game"></div>
+      <div class="label">Drag & Drop Game</div>
+    </a>
+
+    <a href="SET THE TABLE.html" class="menu-item" target="_blank" style="border: 2px solid #ff758c; background: #fff5f8;">
+      <div class="icon" style="background:#ffe6ed;"><img src="images/table.png" alt="Set The Table!"></div>
+      <div class="label" style="color:#ff3366;">Set The Table!</div>
+    </a>
+
+    <a href="LISTEN AND FIND.html" class="menu-item" target="_blank" style="border: 2px solid #ffaa33; background: #fffdf5;">
+      <div class="icon" style="background:#fff7e6;"><img src="images/co be.png" alt="Listen & Find"></div>
+      <div class="label" style="color:#e68a00;">Listen & Find</div>
+    </a>
+
+    <a href="TABLEWARE SONG.html" class="menu-item" target="_blank" onclick="openVideoModal(event)" style="border: 2px solid #8b5cf6; background: #faf5ff;">
+      <div class="icon" style="background:#f3e8ff;"><img src="images/video.png" alt="Tableware Song"></div>
+      <div class="label" style="color:#7c3aed;">Tableware Song</div>
+    </a>
+
+    <a href="IN THE DINING ROOM.html" class="menu-item" target="_blank" style="border: 2px solid #10b981; background: #f0fdf4;">
+      <div class="icon" style="background:#dcfce7;"><img src="images/brainstorm.png" alt="3D Dining Room"></div>
+      <div class="label" style="color:#059669;">3D Dining Room</div>
+    </a>
+
+    <a href="12-REVIEW WORDS.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/vocabulary.png" alt="Review"></div>
+      <div class="label">Review</div>
+    </a>
+
+    <a href="14-FLASHCARD MEMORY PAIR.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Flashcard.png" alt="Flashcard"></div>
+      <div class="label">Flashcard</div>
+    </a>
+
+    <a href="15-MISSING PICTURE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/missing.png" alt="Missing Picture"></div>
+      <div class="label">Missing Picture</div>
+    </a>
+
+    <a href="15-MISSING IMAGE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/missing.png" alt="Missing Image"></div>
+      <div class="label">Missing Image</div>
+    </a>
+
+    <a href="15-MISSING LETTER.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/missing.png" alt="Missing Letter"></div>
+      <div class="label">Missing Letter</div>
+    </a>
+
+    <a href="15-MISSING LETTER L1.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/missing.png" alt="Missing Letter L1"></div>
+      <div class="label">Missing Letter L1</div>
+    </a>
+
+    <a href="24-PRONUNCIATION CHALLENGE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Speaking.png" alt="Speaking"></div>
+      <div class="label">Speaking</div>
+    </a>
+
+    <a href="29-JIGSAW PUZZLE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Jigsaw.png" alt="Jigsaw"></div>
+      <div class="label">Jigsaw</div>
+    </a>
+  </div>
+
+  <!-- Video Modal Popup -->
+  <div id="videoModal" class="video-modal" style="display:none;">
+    <div class="video-modal-backdrop" onclick="closeVideoModal()"></div>
+    <div class="video-modal-content">
+      <div class="video-modal-header">
+        <h3>🎵 Tableware Song</h3>
+        <div class="modal-actions">
+          <a href="TABLEWARE SONG.html" target="_blank" class="modal-link-btn" title="Open full page in new tab">↗ Full Page</a>
+          <button type="button" class="modal-close-btn" onclick="closeVideoModal()" title="Close">&times;</button>
+        </div>
+      </div>
+      <div class="video-wrapper">
+        <video id="modalVideo" controls playsinline>
+          <source src="videos/Tableware Song.mp4" type="video/mp4">
+          Your browser does not support HTML5 video.
+        </video>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openVideoModal(e) {
+      // If user holds Ctrl, Meta, or uses middle click, let them open in new tab
+      if (e.ctrlKey || e.metaKey || e.button === 1) return;
+      e.preventDefault();
+      const modal = document.getElementById('videoModal');
+      const video = document.getElementById('modalVideo');
+      modal.style.display = 'flex';
+      video.currentTime = 0;
+      video.play().catch(function() {});
+    }
+
+    function closeVideoModal() {
+      const modal = document.getElementById('videoModal');
+      const video = document.getElementById('modalVideo');
+      video.pause();
+      modal.style.display = 'none';
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeVideoModal();
+      }
+    });
+  </script>
+
+
+  <style id="back-to-main-home-style">
+    #back-to-main-home-btn {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 999999;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5253);
+      color: #ffffff !important;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none !important;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    #back-to-main-home-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+      filter: brightness(1.06);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    #back-to-main-home-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+  </style>
+  <a id="back-to-main-home-btn" href="../HOME.html" title="Về trang chủ tổng (HOME)">🏠 HOME</a>
+</body>
+</html>

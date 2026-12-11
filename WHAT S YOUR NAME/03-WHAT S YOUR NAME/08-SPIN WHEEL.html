@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vocabulary Spin Wheel</title>
+<style>
+.chip.clock {
+  background: white;
+  color: blue;
+  font-size: 20px;
+  font-weight:900;
+  font-family: 'Courier New', monospace;
+  text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14;
+}
+
+body{margin:0;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:#f0f8ff;user-select:none}
+.app{max-width:1100px;margin:auto;display:grid;gap:18px;grid-template-columns:440px 1fr}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.wheel-wrap{position:relative;padding:14px;display:flex;flex-direction:column;align-items:center}
+
+/* === NEW: stage strictly matches the wheel size === */
+.wheel-stage{position:relative;width:420px;height:420px}
+.wheel-stage #pointer{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:30px;color:#e53935;z-index:3}
+.wheel-stage #wheel{border-radius:50%;background:#fff;box-shadow:0 15px 40px rgba(0,0,0,.15),inset 0 0 0 6px #2b2b2b;display:block}
+
+/* Keep SPIN button exactly centered on the wheel and above canvas */
+.center-spin{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:4}
+.spin-btn{pointer-events:auto;width:70px;height:70px;font-weight:700;font-size:14px;color:#fff;background:#1e88e5;border:none;border-radius:50%;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.15)}
+
+.right{display:flex;flex-direction:column}
+.toolbar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #eef2f7}
+.choices{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:14px}
+.choice-button{padding:12px 20px;background:#fff;border:2px solid #1565c0;border-radius:12px;font-size:40px;font-weight:700;color: red; font-family: UTM Avo; cursor:pointer;transition:.18s;box-shadow:0 6px 14px rgba(0,0,0,.08)}
+.choice-button:hover{transform:translateY(-2px);background:#e3f2fd}
+.choice-button.correct{background:#c8e6c9;border-color:#2e7d32;color:#2e7d32}
+.choice-button.wrong{background:#ffcdd2;border-color:#c62828;color:#c62828}
+.choice-button:disabled{opacity:.7;cursor:default;transform:none!important}
+.float-in{animation:floatIn .45s ease-out forwards;opacity:0;transform:translateY(16px)}
+@keyframes floatIn{to{opacity:1;transform:translateY(0)}}
+#selectedImage{height:150px;display:none;border:4px solid #ff6f61;border-radius:12px;object-fit: contain; padding: 30px; background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.08)}
+.popup{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;z-index:100;text-align:center}
+.popup img{width:220px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.12)}
+
+.askbar {display:none;margin:6px auto 14px;padding:10px 14px;max-width:680px;background:#007BFF;color:yellow;border-radius:12px;font-weight:800;font-size:28px;font-family:UTM Avo, sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.15);}
+.askbar.show{ display:block; animation:pop .22s ease-out }
+@keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+.scoreboard{margin-top:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+  padding:10px 12px; border:1px solid #e2e8f0; border-radius:12px; background:#fafcff}
+.score{display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:10px; background:#ffffff; box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.score .label{font-weight:700; color:#334155}
+.badge{min-width:40px; text-align:center; font-weight:800; padding:6px 10px; border-radius:999px; background:#eef2ff; color:#1e3a8a}
+.score:nth-child(1) .badge{background:#dcfce7; color:#166534}
+.score:nth-child(2) .badge{background:#fee2e2; color:#991b1b}
+.score-reset{margin-left:auto;padding:6px 12px;border:none;border-radius:10px;cursor:pointer;background:#e2e8f0;font-weight:700;color:#334155}
+.score-reset:hover{filter:brightness(0.97)}
+
+@keyframes imgBlink {0%,100% { opacity:1; filter:none; } 50% { opacity:.25; filter:brightness(1.6) drop-shadow(0 0 8px gold); }}
+.blink { animation: imgBlink .16s ease-in-out 8; }
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="card wheel-wrap">
+    <!-- New fixed-size stage just for the wheel -->
+    <div class="wheel-stage">
+      <div id="pointer">▼</div>
+      <canvas id="wheel" width="420" height="420"></canvas>
+      <div class="center-spin"><button id="spin" class="spin-btn">SPIN ✨</button></div>
+    </div>
+
+    <!-- SCOREBOARD -->
+    <div class="scoreboard" aria-live="polite">
+      <div class="score"><span class="label">Correct</span><span id="correctCount" class="badge">0</span></div>
+      <div class="score"><span class="label">Incorrect</span><span id="incorrectCount" class="badge">0</span></div>
+      <button id="resetScore" class="score-reset" type="button" title="Reset scores">Reset</button>
+    </div>
+  </section>
+  <section class="card right">
+    <div class="toolbar">
+      <h3 style="margin:0">Vocabulary Spin Wheel</h3>
+      <div class="chip clock" id="clock"><span>00:00</span></div>
+      <button id="respin" class="choice-button"></button>
+    </div>
+    <div class="preview" style="text-align:center;padding:12px"><img id="selectedImage" alt="Selected word"></div>
+    <div id="choices" class="choices" aria-live="polite" aria-atomic="true"></div>
+    <div id="askBar" class="askbar" role="status" aria-live="polite">What is it?</div>
+  </section>
+</div>
+<div id="popup" class="popup"><img id="popupImage" alt="Feedback"></div>
+<audio id="audio"></audio>
+<audio id="sfx"></audio>
+<div style="position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid #ccc; padding:10px; display:flex; justify-content:center; align-items:center; gap:10px;">
+  <label for="volumeControl" style="font-weight:700; color:#333;">🔊 Volume:</label>
+  <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4" style="width:300px;">
+  <span id="volumeValue" style="font-weight:700; color:#1565c0;">40%</span>
+</div>
+<script>
+// ===== Data =====
+const vocab = [
+  "noodle",
+  "blossom",
+  "Let's be",
+  "friends",
+  "my name"
+];
+
+const objects = vocab.map(word => ({
+  name: word,
+  image: `images/${word}.png`,
+  sound: `sounds/${word}.mp3`
+}));
+const colors=["#ffccbc","#f8bbd0","#e1bee7","#d1c4e9","#c5cae9","#b2dfdb","#dcedc8","#fff9c4"];
+
+// ===== Elements =====
+const canvas=document.getElementById('wheel');
+const ctx=canvas.getContext('2d');
+const spinBtn=document.getElementById('spin');
+const reSpinBtn=document.getElementById('respin');
+const choicesDiv=document.getElementById('choices');
+const popup=document.getElementById('popup');
+const popupImage=document.getElementById('popupImage');
+const audio=document.getElementById('audio'); // voice for words
+const sfx=document.getElementById('sfx');     // win/wrong effects
+const selectedImage=document.getElementById('selectedImage');
+const askBar=document.getElementById('askBar');
+
+// HiDPI crisp
+(function sizeCanvas(){const ratio=Math.max(1,Math.floor(devicePixelRatio||1));const w=420,h=420;canvas.width=w*ratio;canvas.height=h*ratio;canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(ratio,0,0,ratio,0,0)})();
+
+// Geometry
+const cx=210, cy=210, r=200; const segmentAngle=(2*Math.PI)/vocab.length;
+
+// State
+let angle=0, velocity=0, spinning=false;
+const preloadedImages={};
+let roundLocked = false;
+
+// highlight
+let highlightIndex = -1;
+let flashTimer = null;
+
+// Non-repeating queue
+let questionQueue = shuffle([...vocab]);
+function nextQuestion(){ const word = questionQueue.shift(); questionQueue.push(word); return word; }
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
+
+// Score
+let correctCount = 0, incorrectCount = 0;
+const correctBadge = document.getElementById('correctCount');
+const incorrectBadge = document.getElementById('incorrectCount');
+const resetScoreBtn = document.getElementById('resetScore');
+function updateScoreboard(){ correctBadge.textContent = correctCount; incorrectBadge.textContent = incorrectCount; }
+resetScoreBtn.addEventListener('click', ()=>{ correctCount = 0; incorrectCount = 0; updateScoreboard(); });
+
+// Preload
+function preloadImages(cb){ let loaded=0; vocab.forEach(w=>{ const img=new Image(); img.src=`images/${w}.png`; img.onload=()=>{ preloadedImages[w]=img; if(++loaded===vocab.length) cb(); }; img.onerror=()=>{ if(++loaded===vocab.length) cb(); }; }); }
+
+// Draw wheel
+function drawWheel(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(let i=0;i<vocab.length;i++){
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r, i*segmentAngle+angle, (i+1)*segmentAngle+angle);
+    ctx.closePath(); ctx.fillStyle=colors[i%colors.length]; ctx.fill();
+
+    // normal border
+    ctx.lineWidth=2; ctx.strokeStyle='#666'; ctx.stroke();
+
+    // highlight
+    if(i===highlightIndex){
+      ctx.save(); ctx.lineWidth = 8; ctx.strokeStyle = '#FFD54F'; ctx.shadowColor = '#FFD54F'; ctx.shadowBlur = 18; ctx.stroke(); ctx.restore();
+    }
+
+    const img=preloadedImages[vocab[i]]; if(img){
+      ctx.save(); const mid=i*segmentAngle+segmentAngle/2+angle;
+      const ix=cx+Math.cos(mid)*r*0.7, iy=cy+Math.sin(mid)*r*0.7;
+      ctx.translate(ix,iy); ctx.rotate(mid+Math.PI/2);
+      ctx.drawImage(img,-28,-28,56,56); ctx.restore();
+    }
+  }
+  // outer rim
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,2*Math.PI); ctx.lineWidth=6; ctx.strokeStyle="#2b2b2b"; ctx.stroke();
+
+  // small center disc (won't cover the button)
+  const grd=ctx.createRadialGradient(cx,cy,8,cx,cy,24);
+  grd.addColorStop(0,'#fff'); grd.addColorStop(1,'#e0e0e0');
+  ctx.beginPath(); ctx.arc(cx,cy,26,0,2*Math.PI); ctx.fillStyle=grd; ctx.fill(); ctx.lineWidth=2.5; ctx.strokeStyle='#333'; ctx.stroke();
+}
+
+// Audio helpers
+function playWord(name){
+  return new Promise(res=>{
+    try{
+      audio.onended=()=>{audio.onended=null; res();};
+      audio.onerror=()=>res();
+      audio.pause(); audio.currentTime=0; audio.src=`sounds/${name}.mp3`;
+      const p=audio.play(); if(p&&p.catch) p.catch(()=>res());
+    }catch(e){ res(); }
+  });
+}
+function playSfx(type){
+  try{ sfx.pause(); sfx.currentTime=0; sfx.src=`sounds/${type}.mp3`; const p=sfx.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
+}
+
+// Popup
+function showPopup(type){
+  const isWin = (type==='correct');
+  popupImage.src=`images/${isWin?'win.gif':'wrong.gif'}`;
+  popup.style.display='block';
+  playSfx(isWin ? 'win' : 'wrong');
+  setTimeout(()=> popup.style.display='none', 1200);
+}
+
+// TTS ask bar
+let ttsVoice=null;
+function pickBestVoice(){
+  const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  if(!voices || !voices.length) return;
+  const byName = (re)=> voices.find(v=> v.name && re.test(v.name));
+  const byLang = (re)=> voices.find(v=> v.lang && re.test(v.lang));
+  ttsVoice =
+    byName(/Google US English/i) ||
+    byName(/Google .*English.*US/i) ||
+    byName(/English.*US.*Female/i) ||
+    byLang(/^en-US/i) ||
+    byLang(/^en/i) ||
+    voices[0];
+}
+if('speechSynthesis' in window){
+  speechSynthesis.onvoiceschanged = pickBestVoice;
+  setTimeout(pickBestVoice, 100);
+}
+function speakText(text){
+  return new Promise(resolve=>{
+    if(!('speechSynthesis' in window)) return resolve();
+    try{
+      const u = new SpeechSynthesisUtterance(text);
+      if(ttsVoice) u.voice = ttsVoice;
+      u.rate = 0.95; u.pitch = 1.05;
+      u.onend = resolve;
+      u.onerror = resolve;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }catch(e){ resolve(); }
+  });
+}
+function showAskUnderChoices(){
+  const msg = 'What is it?';
+  askBar.textContent = msg;
+  askBar.classList.add('show');
+  speakText(msg);
+  document.getElementById('askBar').addEventListener('click', () => {
+    const utter = new SpeechSynthesisUtterance("What is it?");
+    utter.lang = 'en-US';
+    utter.pitch = 1;
+    utter.rate = 1;
+    utter.volume = 1;
+    speechSynthesis.speak(utter);
+  });
+}
+
+// Choices
+function showChoices(correctWord){
+  choicesDiv.innerHTML='';
+  roundLocked = false;
+
+  askBar.classList.remove('show');
+  const wrong=vocab.filter(v=>v!==correctWord).sort(()=>Math.random()-.5).slice(0,2);
+  const all=[...wrong, correctWord].sort(()=>Math.random()-.5);
+  let i=0; let finished=false;
+  function step(){
+    if(i>=all.length){
+      finished=true;
+      setTimeout(showAskUnderChoices, 1000);
+      return;
+    }
+    const w=all[i++];
+    const btn=document.createElement('button'); btn.type='button'; btn.textContent=w; btn.className='choice-button float-in';
+    btn.addEventListener('click',()=> handleChoice(w, correctWord, btn));
+    btn.addEventListener('mouseenter',()=>{ if(finished) playWord(w); });
+    choicesDiv.appendChild(btn);
+    playWord(w).then(()=> setTimeout(step, 150));
+  }
+  selectedImage.src=`images/${correctWord}.png`; 
+  selectedImage.style.display='inline-block';
+  selectedImage.classList.add('blink');
+  setTimeout(()=> selectedImage.classList.remove('blink'), 1300);
+  step();
+}
+
+function handleChoice(word, correctWord, btn){
+  playWord(word).then(()=>{
+    const allBtns=[...choicesDiv.querySelectorAll('.choice-button')];
+    if(roundLocked) return;
+    if(word===correctWord){
+      btn.classList.add('correct');
+      allBtns.forEach(b=> b.disabled=true);
+      roundLocked = true;                 
+      correctCount++; updateScoreboard(); 
+      showPopup('correct');
+    } else {
+      btn.classList.add('wrong');
+      btn.disabled = true;                
+      incorrectCount++; updateScoreboard();
+      showPopup('wrong');
+    }
+  });
+}
+
+// Spin physics
+function startSpin(){ 
+  if(spinning) return; 
+  spinning=true; 
+  spinBtn.disabled=true; 
+  reSpinBtn.disabled=true; 
+  playWord('spin');
+
+  let friction=0.00045+Math.random()*0.00025; 
+  let velocity=0.45+Math.random()*0.35; 
+  let last=performance.now();
+  function anim(now){ 
+    const dt=now-last; last=now; 
+    angle=(angle+velocity*dt)%(Math.PI*2); 
+    velocity=Math.max(0, velocity - friction*dt); 
+    drawWheel(); 
+    if(velocity>0.001) requestAnimationFrame(anim); 
+    else finishSpinAlign(); 
+  }
+  requestAnimationFrame(anim);
+}
+
+// Align to 12 o'clock
+function finishSpinAlign(){
+  const targetWord = nextQuestion();
+  const targetIndex = vocab.indexOf(targetWord);
+  const desired = normalizeAngle( (3*Math.PI/2) - (targetIndex + 0.5)*segmentAngle );
+  const curr = normalizeAngle(angle);
+  const delta = positiveMod(desired - curr, 2*Math.PI);
+  const targetAngle = angle + delta;
+
+  const duration=5000;
+  const start=performance.now(); 
+  const startAngle=angle;
+  function easeOutCubic(t){ return 1 - Math.pow(1-t,3); }
+  function align(now){
+    const t=Math.min(1,(now-start)/duration);
+    angle = startAngle + (targetAngle-startAngle)*easeOutCubic(t);
+    drawWheel();
+    if(t<1) requestAnimationFrame(align);
+    else {
+      angle = normalizeAngle(targetAngle);
+      drawWheel();
+      onAligned(targetWord, targetIndex);
+    }
+  }
+  requestAnimationFrame(align);
+}
+
+function normalizeAngle(a){ const twoPI = 2*Math.PI; return ((a % twoPI) + twoPI) % twoPI; }
+function positiveMod(x, m){ const r = x % m; return r < 0 ? r + m : r; }
+
+// Flash winner then show choices
+function flashWinner(index, done){
+  let toggles = 10;
+  let on = true;
+  highlightIndex = index;
+  drawWheel();
+  clearInterval(flashTimer);
+  flashTimer = setInterval(()=>{
+    highlightIndex = on ? index : -1;
+    drawWheel();
+    on = !on;
+    if(--toggles<=0){
+      clearInterval(flashTimer);
+      highlightIndex = index;
+      drawWheel();
+      setTimeout(()=>{ highlightIndex = -1; drawWheel(); done && done(); }, 200);
+    }
+  }, 140);
+}
+
+function onAligned(word, index){
+  flashWinner(index, ()=>{
+    spinning=false; 
+    spinBtn.disabled=false; 
+    reSpinBtn.disabled=false;
+    choicesDiv.innerHTML=''; 
+    selectedImage.style.display='none';
+    showChoices(word);
+  });
+}
+
+// Events
+spinBtn.addEventListener('click', startSpin);
+reSpinBtn.addEventListener('click', startSpin);
+window.addEventListener('keydown', e=>{ if(e.code==='Space'){ e.preventDefault(); startSpin(); } });
+
+let googleVoice = null;
+function loadVoices() {
+  const voices = speechSynthesis.getVoices();
+  googleVoice = voices.find(v => v.name && v.name.includes('Google US English') && v.lang === 'en-US');
+}
+speechSynthesis.onvoiceschanged = loadVoices;
+
+document.getElementById('askBar').addEventListener('click', () => {
+  const utter = new SpeechSynthesisUtterance("What is it?");
+  utter.lang = 'en-US';
+  utter.pitch = 1;
+  utter.rate = 1;
+  utter.volume = 1;
+  if (googleVoice) utter.voice = googleVoice;
+  speechSynthesis.speak(utter);
+});
+
+// Init
+preloadImages(drawWheel);
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, "0");
+  const m = String(now.getMinutes()).padStart(2, "0");
+  document.getElementById("clock").textContent = `${h}:${m}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+// Volume Control
+const volumeSlider = document.getElementById('volumeControl');
+const volumeValue  = document.getElementById('volumeValue');
+
+// đặt mặc định 40%
+audio.volume = 0.4;
+sfx.volume   = 0.4;
+
+// cập nhật khi thay đổi
+volumeSlider.addEventListener('input', ()=>{
+  const v = parseFloat(volumeSlider.value);
+  audio.volume = v;
+  sfx.volume   = v;
+  volumeValue.textContent = Math.round(v*100) + "%";
+});
+</script>
+</script>
+</body>
+</html>

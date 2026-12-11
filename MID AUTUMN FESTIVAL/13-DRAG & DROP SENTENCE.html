@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Click and Drop Sentence - Fixed Layout</title>
+  <style>
+    @font-face { font-family: 'UTM Avo'; src: url('fonts/utm-avo.ttf'); }
+    body {
+      font-family: 'UTM Avo', sans-serif;
+      text-align: center;
+      margin: 0; padding: 0;
+      background-color: #f9fcff;
+      overflow: hidden;
+      display: flex; flex-direction: column; height: 100vh;
+    }
+
+    /* --- CANVAS PEN --- */
+    #penCanvas {
+      position: fixed; top: 0; left: 0;
+      z-index: 50; pointer-events: none;
+    }
+    #penCanvas.active { pointer-events: auto; cursor: crosshair; }
+
+    /* --- HEADER (Chỉ chứa Tiêu đề) --- */
+    .header {
+      height: 60px; background: white; border-bottom: 2px dashed #b3d7ff;
+      display: flex; justify-content: center; align-items: center;
+      padding: 0 15px; z-index: 100; flex-shrink: 0;
+    }
+    .header h2 {
+      color: #0055aa;
+      margin: 0;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-size: 22px;
+    }
+
+    /* --- MAIN AREA --- */
+    .main-content { flex: 1; overflow-y: auto; padding-top: 10px; position: relative; }
+    
+    .video-section { margin-bottom: 10px; }
+    video { height: 200px; width: auto; border-radius: 8px; border: 2px solid #b3d7ff; cursor: pointer; }
+
+    .letters {
+      background-color: #fff6ed; border: 2px solid #ffd8b1; border-radius: 10px;
+      padding: 15px; display: flex; justify-content: center; flex-wrap: wrap; margin: 0 10px;
+    }
+    .letter-box {
+      background-color: #fbe6d5; color: #0055aa; font-weight: bold; font-size: 35px;
+      min-width: 140px; height: 70px; margin: 8px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: manipulation; padding: 0 20px; box-shadow: 0 4px #ffd8b1;
+      transition: transform 0.2s, border 0.2s, background-color 0.2s;
+    }
+    
+    /* Hiệu ứng khi được click/chọn */
+    .letter-box.selected {
+      background-color: #ffcccc;
+      border: 3px solid #ff4757;
+      transform: scale(1.1);
+      box-shadow: 0 6px #ff6b81;
+      color: #c0392b;
+    }
+
+    .drop-zone {
+      background-color: #f1f8ec; border: 2px solid #d2e3c8; border-radius: 10px;
+      padding: 15px; display: flex; justify-content: center; flex-wrap: nowrap;
+      margin: 15px 10px; min-height: 80px;
+    }
+    .drop-box {
+      min-width: 200px; height: 70px; border: 2px solid #b3d7ff; background-color: #fff;
+      margin: 0 5px; border-radius: 10px; font-size: 50px; font-weight: bold;
+      color: rgb(0, 128, 0); display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .drop-box .placeholder { font-size: 30px; opacity: 0.2; color: #333; pointer-events: none; }
+
+    /* --- FOOTER (Gộp tất cả công cụ, điểm số) --- */
+    .app-footer {
+      background: white; border-top: 1px solid #ddd;
+      display: flex; justify-content: center; align-items: center; gap: 15px; flex-wrap: wrap;
+      padding: 10px 15px; z-index: 100; flex-shrink: 0;
+      box-shadow: 0 -4px 15px rgba(0,0,0,0.05);
+    }
+
+    .timer-area { font-size: 14px; color: red; font-weight: bold; line-height: 1.2; background: #fff5f5; padding: 5px 10px; border-radius: 8px; border: 1px solid #ffcccc; }
+    .header-ctrls { display: flex; gap: 10px; align-items: center; font-size: 13px; color: #0055aa; font-weight: bold; }
+    .header-ctrls label { display: flex; align-items: center; gap: 5px; }
+    .header-ctrls input { width: 75px; cursor: pointer; }
+    .score-area { font-size: 16px; color: #0055aa; font-weight: bold; }
+
+    .tool-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    button {
+      padding: 8px 14px; border: none; border-radius: 8px;
+      background-color: #b3d7ff; color: #0055aa; font-weight: bold;
+      cursor: pointer; font-size: 13px; transition: 0.2s;
+    }
+    button:hover { background-color: #90c2ff; }
+    button.active { background-color: #2ecc71; color: white; }
+    button.danger { background-color: #ff7675; color: white; }
+    button.danger:hover { background-color: #ff5252; }
+
+    .popup {
+      display: none; position: fixed; top: 50%; right: 20px;
+      transform: translateY(-50%); z-index: 1000;
+    }
+    .popup img { width: 200px; }
+
+    #finishModal {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center;
+    }
+    .modal-content { background: white; padding: 30px; border-radius: 20px; text-align: center; }
+  </style>
+</head>
+<body>
+
+<canvas id="penCanvas"></canvas>
+
+<!-- Header chỉ chứa Tiêu đề -->
+<div class="header">
+  <h2>📝 Click & Drop Sentence 📝</h2>
+</div>
+
+<div class="main-content">
+  <div class="video-section" id="videoContainer"></div>
+  <div class="letters" id="letters"></div>
+  <div class="drop-zone" id="dropZone"></div>
+</div>
+
+<!-- Footer chứa toàn bộ Menu điều khiển -->
+<div class="app-footer">
+  <div class="score-area">✅ <span id="correctCount" style="color: green;">0</span> | ❌ <span id="wrongCount" style="color: red;">0</span></div>
+  
+  <div class="timer-area" id="timer">⏰ 00:00:00 | 🕒 --:--:--</div>
+  
+  <div class="header-ctrls">
+    <label>🔊 Vol <input type="range" id="volSlider" min="0" max="1" step="0.1" value="0.6" oninput="updateMedia()"></label>
+    <label>⏩ Spd <input type="range" id="speedSlider" min="0.5" max="1.5" step="0.1" value="1" oninput="updateMedia()"></label>
+  </div>
+
+  <div class="tool-group">
+    <button onclick="startGame()">▶ Play</button>
+    <button id="musicBtn" onclick="toggleMusic()">🎵 Music</button>
+    <button id="btnPen" onclick="togglePen()">✏️ Pen: OFF</button>
+    <button onclick="clearCanvas()">🧹 Clear</button>
+    <button onclick="undoMove()">↩ Undo</button>
+    <button onclick="redoGame()">↻ Redo</button>
+    <button class="danger" onclick="showFinish()">🏁 Finish</button>
+  </div>
+</div>
+
+<div class="popup" id="winPopup"><img src="images/win.gif"></div>
+<div class="popup" id="failPopup"><img src="images/wrong.gif"></div>
+
+<div id="finishModal">
+  <div class="modal-content">
+    <h1 style="color: #0055aa">TỔNG KẾT</h1>
+    <h2 id="finalTime"></h2>
+    <h2 id="finalCorrect" style="color: green"></h2>
+    <h2 id="finalWrong" style="color: red"></h2>
+    <button onclick="location.reload()" style="padding: 10px 30px; font-size: 18px; font-weight: bold; background: #0055aa; color: white; border-radius: 10px; border: none; cursor: pointer;">CHƠI LẠI</button>
+  </div>
+</div>
+
+<audio id="bgMusic" src="sounds/funny kids.mp3" loop></audio>
+
+<script>
+  // Dữ liệu đã được cập nhật từ dialogue và song
+  const words = [
+    // --- DIALOGUE ---
+    { word: "hello what's your name", video: "videos/hello.mp4" },
+    { word: "my name is mooncake", video: "videos/my name is mooncake.mp4" },
+    { word: "sweet and round", video: "videos/sweet and round.mp4" },
+    { word: "my name is lantern", video: "videos/my name is lantern.mp4" },
+    { word: "like the town cheer", video: "videos/like the town cheer.mp4" },
+    { word: "happy mid-autumn", video: "videos/happy mid autumn.mp4" },
+    { word: "lets all cheer", video: "videos/lets all cheer.mp4" },
+    { word: "time is here", video: "videos/time is here.mp4" },
+    { word: "happy mid-autum conv", video: "videos/happy mid-autum conv.mp4" },
+    
+    // --- SONG ---
+    { word: "hello what's your name", video: "videos/hello s.mp4" },
+    { word: "my name is mooncake", video: "videos/my name is mooncake s.mp4" },
+    { word: "sweet and round", video: "videos/sweet and round s.mp4" },
+    { word: "my name is lantern", video: "videos/my name is lantern s.mp4" },
+    { word: "like the town", video: "videos/like the town.mp4" },
+    { word: "happy mid-autumn", video: "videos/happy mid autumn s.mp4" },
+    { word: "lets all cheer", video: "videos/lets all cheer s.mp4" },
+    { word: "mooncakes sweet", video: "videos/mooncakes sweet.mp4" },
+    { word: "time is here", video: "videos/the time is here.mp4" },
+    { word: "happy mid-autum song", video: "videos/mid-Autunm song.mp4" },
+  { word: "happy mid-autum song ka", video: "videos/mid-Autunm song ka.mp4" }
+  ];
+
+  let currentWord = null, timerInterval, seconds = 0, moveHistory = [], correctCount = 0, wrongCount = 0, usedWords = [];
+  let isPenActive = false, isDrawing = false, selectedLetterElement = null;
+  const canvas = document.getElementById('penCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // --- GAME INIT ---
+  function startGame() {
+    seconds = 0; correctCount = 0; wrongCount = 0; usedWords = [];
+    document.getElementById('correctCount').textContent = 0;
+    document.getElementById('wrongCount').textContent = 0;
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(updateTimer, 1000);
+    loadNextWord();
+  }
+
+  function updateTimer() {
+    seconds++;
+    const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+    const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+    const secs = String(seconds % 60).padStart(2, '0');
+    const now = new Date();
+    // Chuyển format hiển thị timer ngang cho gọn với footer
+    document.getElementById('timer').innerHTML = `⏰ ${hrs}:${mins}:${secs} | 🕒 ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+  }
+
+  function loadNextWord() {
+    if (usedWords.length === words.length) usedWords = [];
+    let next;
+    do { next = words[Math.floor(Math.random() * words.length)]; } while (usedWords.includes(next) && words.length > 1);
+    usedWords.push(next);
+    currentWord = next.word;
+    selectedLetterElement = null; // Xóa trạng thái chọn khi chuyển câu mới
+
+    const videoContainer = document.getElementById('videoContainer');
+    videoContainer.innerHTML = `<video id="wordVideo" src="${next.video}" playsinline onclick="playMedia()"></video>`;
+    updateMedia();
+    setTimeout(() => { document.getElementById('wordVideo').play().catch(()=>{}); }, 300);
+    setupGame(currentWord);
+  }
+
+  function setupGame(word) {
+    const dz = document.getElementById('dropZone');
+    const lts = document.getElementById('letters');
+    dz.innerHTML = ''; lts.innerHTML = ''; moveHistory = [];
+    selectedLetterElement = null;
+    
+    const wordsArray = word.split(' ');
+    const shuffled = [...wordsArray].sort(() => 0.5 - Math.random());
+
+    wordsArray.forEach(w => {
+      const box = document.createElement('div');
+      box.className = 'drop-box';
+      box.dataset.expected = w;
+      box.dataset.filled = 'false';
+      box.innerHTML = `<span class="placeholder">${w}</span>`;
+      box.addEventListener('click', onDropBoxClick);
+      dz.appendChild(box);
+    });
+
+    shuffled.forEach(w => {
+      const el = document.createElement('div');
+      el.className = 'letter-box';
+      el.textContent = w;
+      el.addEventListener('click', onLetterClick);
+      lts.appendChild(el);
+    });
+  }
+
+  // --- PLAYBACK & PRESENTATION REMOTE ---
+  function playMedia() {
+    const v = document.getElementById('wordVideo');
+    if (v) { v.currentTime = 0; v.play(); }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.key === 'ArrowRight' || e.key === 'PageDown') {
+      e.preventDefault(); playMedia();
+    }
+  });
+
+  function updateMedia() {
+    const v = document.getElementById('wordVideo');
+    if (v) {
+      v.volume = document.getElementById('volSlider').value;
+      v.playbackRate = document.getElementById('speedSlider').value;
+    }
+  }
+
+  // --- PEN SYSTEM ---
+  function togglePen() {
+    isPenActive = !isPenActive;
+    canvas.classList.toggle('active', isPenActive);
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    document.getElementById('btnPen').textContent = isPenActive ? "✏️ Pen: ON" : "✏️ Pen: OFF";
+    document.getElementById('btnPen').classList.toggle('active', isPenActive);
+  }
+
+  function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+  canvas.addEventListener('mousedown', (e) => { if(!isPenActive) return; isDrawing = true; startPath(e.clientX, e.clientY); });
+  canvas.addEventListener('mousemove', (e) => { if(isDrawing) drawPath(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', () => { isDrawing = false; ctx.beginPath(); });
+
+  canvas.addEventListener('touchstart', (e) => { if(!isPenActive) return; isDrawing = true; const t = e.touches[0]; startPath(t.clientX, t.clientY); }, {passive:false});
+  canvas.addEventListener('touchmove', (e) => { if(isDrawing) { e.preventDefault(); const t = e.touches[0]; drawPath(t.clientX, t.clientY); } }, {passive:false});
+  canvas.addEventListener('touchend', () => { isDrawing = false; ctx.beginPath(); });
+
+  function startPath(x, y) { ctx.beginPath(); ctx.moveTo(x, y); }
+  function drawPath(x, y) { 
+    ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = 'red';
+    ctx.lineTo(x, y); ctx.stroke(); 
+  }
+
+  // --- CLICK & MOVE LOGIC (Replaced Drag & Drop) ---
+  function onLetterClick(e) {
+    if (isPenActive) return; // Không click được nếu đang bật bút vẽ
+    
+    speakWord(e.currentTarget.textContent);
+
+    // Nếu click lại vào từ đang chọn thì hủy chọn
+    if (selectedLetterElement === e.currentTarget) {
+      selectedLetterElement.classList.remove('selected');
+      selectedLetterElement = null;
+      return;
+    }
+
+    // Xóa hiệu ứng chọn ở từ cũ (nếu có)
+    if (selectedLetterElement) {
+      selectedLetterElement.classList.remove('selected');
+    }
+    
+    // Gắn hiệu ứng chọn cho từ mới
+    selectedLetterElement = e.currentTarget;
+    selectedLetterElement.classList.add('selected');
+  }
+
+  function onDropBoxClick(e) {
+    if (isPenActive) return;
+    
+    const box = e.currentTarget;
+    
+    // Nếu ô trống chưa được điền và đang có một từ được chọn sẵn
+    if (box.dataset.filled === 'false' && selectedLetterElement) {
+      const word = selectedLetterElement.textContent;
+      fillBox(box, word);
+      
+      // Xóa thẻ từ đã được điền ở danh sách chọn
+      selectedLetterElement.remove();
+      selectedLetterElement = null;
+    }
+  }
+
+  function fillBox(box, word) {
+    box.textContent = word; box.dataset.filled = 'true';
+    moveHistory.push({ word, dropBox: box });
+    checkWin();
+  }
+
+  function checkWin() {
+    const boxes = document.querySelectorAll('.drop-box');
+    const attempt = Array.from(boxes).map(box => box.dataset.filled === 'true' ? box.textContent.trim() : '').join(' ');
+    if (attempt === currentWord) {
+      correctCount++; document.getElementById('correctCount').textContent = correctCount;
+      document.getElementById('winPopup').style.display = 'block';
+      new Audio('sounds/win.mp3').play();
+      setTimeout(() => { document.getElementById('winPopup').style.display = 'none'; playMedia(); loadNextWord(); }, 1500);
+    } else if (Array.from(boxes).every(box => box.dataset.filled === 'true')) {
+      wrongCount++; document.getElementById('wrongCount').textContent = wrongCount;
+      document.getElementById('failPopup').style.display = 'block';
+      new Audio('sounds/wrong.mp3').play();
+      setTimeout(() => { document.getElementById('failPopup').style.display = 'none'; redoGame(); }, 1500);
+    }
+  }
+
+  // --- OTHERS ---
+  function undoMove() {
+    if (!moveHistory.length) return;
+    const last = moveHistory.pop();
+    last.dropBox.dataset.filled = 'false';
+    last.dropBox.innerHTML = `<span class="placeholder">${last.dropBox.dataset.expected}</span>`;
+    
+    const lts = document.getElementById('letters');
+    const el = document.createElement('div');
+    el.className = 'letter-box'; el.textContent = last.word;
+    el.addEventListener('click', onLetterClick); // Cập nhật lại event thay vì drag
+    lts.appendChild(el);
+  }
+
+  function redoGame() { setupGame(currentWord); }
+
+  function toggleMusic() {
+    const bg = document.getElementById('bgMusic');
+    if (bg.paused) { bg.play(); document.getElementById('musicBtn').classList.add('active'); }
+    else { bg.pause(); document.getElementById('musicBtn').classList.remove('active'); }
+  }
+
+  function speakWord(text) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+  }
+
+  function showFinish() {
+    document.getElementById('finishModal').style.display = 'flex';
+    document.getElementById('finalTime').textContent = "Time: " + document.getElementById('timer').innerText.split('|')[0].trim();
+    document.getElementById('finalCorrect').textContent = "Correct: " + correctCount;
+    document.getElementById('finalWrong').textContent = "Wrong: " + wrongCount;
+  }
+
+  window.onload = startGame;
+</script>
+</body>
+</html>

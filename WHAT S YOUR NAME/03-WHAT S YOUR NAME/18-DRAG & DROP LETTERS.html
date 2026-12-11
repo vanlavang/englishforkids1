@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Drag and Drop Game</title>
+  <style>
+
+/* ===== Footer Volume (luôn hiển thị) ===== */
+.footer-volume{
+  position:fixed; left:0; right:0; bottom:0;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  background:#fff; border-top:0.8px solid #ddd;
+  padding:8px 11.2px; z-index:9999;
+  box-shadow:0 -3.2px 9.6px rgba(0,0,0,.06);
+  font-weight:800;
+}
+.footer-volume input[type="range"]{ width:256px; }
+/* Chống footer che nội dung */
+.footer-spacer{ height:44.8px; }
+
+.chip.clock {
+  background: white;
+  color: blue; /* xanh lá neon */
+  font-family: 'Courier New', monospace;
+font-size:24px;
+font-weight:1000;
+  text-shadow: 0 0 4px #39ff14, 0 0 8px #39ff14;
+}
+
+
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('fonts/utm-avo.ttf');
+    }
+    body {
+      font-family: 'UTM Avo', sans-serif;
+      text-align: center;
+      margin: 0;
+      padding:0;
+      background-color: #f9fcff;
+    }
+    .timer {
+      font-size: 16px;
+      color: red;
+      position: absolute;
+      top: 8px;
+      left: 8px;
+    }
+    .score-board {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 16px;
+      color: #0055aa;
+      font-weight: bold;
+      background-color: #e0f7ff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      box-shadow: 0 0 4px rgba(0,0,0,0.1);
+    }
+    .top-section {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 40px;
+      margin-top: 4px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+    .audio-player {
+      padding: 8px 16px;
+      border-radius: 8px;
+      background-color: #b3d7ff;
+    }
+    .image-container {
+      border: 1.6px solid #b3d7ff;
+      padding: 8px;
+      border-radius: 8px;
+      background-color: #e9f4ff;
+    }
+    .image-container img {
+      width: 100px;
+      height: auto;
+      cursor: pointer;
+    }
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    .drop-zone {
+      background-color: #f1f8ec;
+      border: 1.6px solid #d2e3c8;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: nowrap;
+      margin-bottom: 12px;
+    }
+    .drop-box {
+      width: 80px;
+      height: 80px;
+      border: 1.6px solid #b3d7ff;
+      background-color: #fff;
+      margin: 0 4px;
+      border-radius: 8px;
+      font-size: 56px;
+      font-weight: bold;
+      color: rgb(0, 128, 0);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .letters {
+      background-color: #fff6ed;
+      border: 1.6px solid #ffd8b1;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: nowrap;
+    }
+    .letter-box {
+      background-color: #fbe6d5;
+      color: #0055aa;
+      font-weight: bold;
+      font-size: 56px;
+      width:80px;
+      height: 80px;
+      margin: 8px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+      position: relative;
+    }
+    button {
+      margin: 8px 4px;
+      font-size: 14.4px;
+      padding: 8px 16px;
+      background-color: #b3d7ff;
+      border: none;
+      border-radius: 6.4px;
+      color: #0055aa;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .popup img {
+      width: 160px;
+    }
+    .popup {
+      display: none;
+      position: fixed;
+      top: 30%;
+      right: 24px;
+      transform: translateY(-50%);
+      z-index: 1000;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      font-size: 56px;
+      font-weight: bold;
+      background-color: #fbe6d5;
+      color: #0055aa;
+      border-radius: 8px;
+      padding: 8px 16px;
+      box-shadow: 0 3.2px 8px rgba(0,0,0,0.2);
+      transform: scale(0.7);
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+<!-- Footer Volume -->
+<div class="footer-volume" role="group" aria-label="Điều chỉnh âm lượng">
+  <span>🔊 Volume</span>
+  <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4" aria-label="Volume slider">
+  <span id="volumeValue">40%</span>
+</div>
+<div class="footer-spacer" aria-hidden="true"></div>
+
+  <div class="timer" id="timer">⏰ time: 00:00:00</div> 
+<div class="chip clock" id="clock"><span>00:00</span></div>
+
+  <div class="score-board">
+    ✅ Correct: <span id="correctCount">0</span><br>
+    ❌ Wrong: <span id="wrongCount">0</span>
+  </div>
+
+  <div class="top-section">
+    <div class="audio-player">
+      <audio id="wordAudio" controls></audio>
+    </div>
+    <div class="image-container">
+      <img id="wordImage" src="" alt="word image" onclick="playCurrentAudio()">
+    </div>
+  </div>
+  <div class="drop-zone" id="dropZone"></div>
+  <div class="letters" id="letters"></div>
+  <div>
+    <button onclick="startGame()">▶ Play</button>
+    <button onclick="pauseGame()">⏸ Pause</button>
+    <button onclick="redoGame()">↻ Redo</button>
+    <button onclick="undoMove()">↩ Undo</button>
+  </div>
+  <div class="popup" id="winPopup">
+    <img src="images/win.gif" alt="win">
+  </div>
+  <div class="popup" id="failPopup">
+    <img src="images/wrong.gif" alt="try again">
+  </div>
+
+<script>
+  const words = [
+  { word: 'Alice', image: 'Alice.png', sound: 'Alice.mp3' },
+  { word: 'Smith', image: 'Smith.png', sound: 'Smith.mp3' },
+  { word: 'Mun mun', image: 'Mun mun.png', sound: 'Mun mun.mp3' },
+  { word: 'Mi mi', image: 'Mi mi.png', sound: 'Mi mi.mp3' },
+  { word: 'Suzy', image: 'Suzy.png', sound: 'Suzy.mp3' },
+  { word: 'Felix', image: 'Felix.png', sound: 'Felix.mp3' }
+
+];
+
+  let usedWords = [];
+  let currentWord = null;
+  let timerInterval;
+  let seconds = 0;
+  let offsetX = 0, offsetY = 0;
+  let moveHistory = [];
+
+  let correctCount = 0;
+  let wrongCount = 0;
+  let dragGhost = null;
+
+  function startTimer() {
+    timerInterval = setInterval(() => {
+      seconds++;
+      const hrs = String(Math.floor(seconds / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+      const secs = String(seconds % 60).padStart(2, '0');
+      document.getElementById('timer').innerText = `⏰ time: ${hrs}:${mins}:${secs}`;
+    }, 1000);
+  }
+
+  function pauseGame() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  function redoGame() {
+    setupGame(currentWord);
+  }
+
+  function undoMove() {
+    if (moveHistory.length === 0) return;
+    const lastMove = moveHistory.pop();
+    const dropBox = lastMove.dropBox;
+    const letter = lastMove.letter;
+    const lettersDiv = document.getElementById('letters');
+
+    const newLetter = document.createElement('div');
+    newLetter.className = 'letter-box';
+    newLetter.textContent = letter;
+    newLetter.draggable = true;
+    newLetter.addEventListener('dragstart', dragStart);
+    newLetter.addEventListener('touchstart', touchStart, { passive: false });
+    newLetter.addEventListener('touchmove', touchMove, { passive: false });
+    newLetter.addEventListener('touchend', touchEnd);
+    lettersDiv.appendChild(newLetter);
+
+    dropBox.textContent = '';
+  }
+
+  function startGame() {
+    clearInterval(timerInterval);
+    seconds = 0;
+    document.getElementById('timer').innerText = `⏰ time: 00:00:00`;
+    startTimer();
+
+    correctCount = 0;
+    wrongCount = 0;
+    document.getElementById('correctCount').textContent = correctCount;
+    document.getElementById('wrongCount').textContent = wrongCount;
+
+    loadNextWord();
+  }
+
+  function loadNextWord() {
+    if (usedWords.length === words.length) usedWords = [];
+    let next;
+    do {
+      next = words[Math.floor(Math.random() * words.length)];
+    } while (usedWords.includes(next));
+
+    usedWords.push(next);
+    currentWord = next.word.replace(/ /g, '');
+    document.getElementById('wordImage').src = `images/${next.image}`;
+    document.getElementById('wordAudio').src = next.sound.toLowerCase(); // ✅ sửa ở đây
+    document.getElementById('wordAudio').play().catch(()=>{});
+    setupGame(currentWord);
+  }
+
+  function setupGame(word) {
+    const dropZone = document.getElementById('dropZone');
+    const lettersDiv = document.getElementById('letters');
+    dropZone.innerHTML = '';
+    lettersDiv.innerHTML = '';
+    moveHistory = [];
+
+    const letters = word.split('').sort(() => 0.5 - Math.random());
+
+    word.split('').forEach(() => {
+      const box = document.createElement('div');
+      box.className = 'drop-box';
+      dropZone.appendChild(box);
+    });
+
+    letters.forEach(letter => {
+      const box = document.createElement('div');
+      box.className = 'letter-box';
+      box.textContent = letter;
+      box.draggable = true;
+      box.addEventListener('dragstart', dragStart);
+      box.addEventListener('touchstart', touchStart, { passive: false });
+      box.addEventListener('touchmove', touchMove, { passive: false });
+      box.addEventListener('touchend', touchEnd);
+      lettersDiv.appendChild(box);
+    });
+
+    document.querySelectorAll('.drop-box').forEach(box => {
+      box.addEventListener('dragover', e => e.preventDefault());
+      box.addEventListener('drop', drop);
+    });
+  }
+
+  function dragStart(e) {
+    const letter = e.target.textContent;
+    e.dataTransfer.setData('text', letter);
+    e.target.classList.add('dragging');
+    playLetterSound(letter);
+  }
+
+  function drop(e) {
+    e.preventDefault();
+    const dragged = document.querySelector('.dragging');
+    if (e.target.textContent === '') {
+      e.target.textContent = dragged.textContent;
+      moveHistory.push({ letter: dragged.textContent, dropBox: e.target });
+      dragged.remove();
+      checkWin();
+    }
+  }
+
+  function touchStart(e) {
+    const touch = e.touches[0];
+    const el = e.target;
+    el.classList.add('dragging');
+    offsetX = touch.clientX - el.getBoundingClientRect().left;
+    offsetY = touch.clientY - el.getBoundingClientRect().top;
+
+    // Tạo dragGhost
+    dragGhost = el.cloneNode(true);
+    dragGhost.classList.add('drag-ghost');
+    dragGhost.style.left = `${touch.clientX - offsetX}px`;
+    dragGhost.style.top = `${touch.clientY - offsetY}px`;
+    document.body.appendChild(dragGhost);
+
+    playLetterSound(el.textContent);
+  }
+
+  function touchMove(e) {
+    if (!dragGhost) return;
+    const touch = e.touches[0];
+    dragGhost.style.left = `${touch.clientX - offsetX}px`;
+    dragGhost.style.top = `${touch.clientY - offsetY}px`;
+  }
+
+  function touchEnd(e) {
+    const dragging = document.querySelector('.dragging');
+    const touch = e.changedTouches[0];
+    const dropBoxes = [...document.querySelectorAll('.drop-box')];
+    const target = document.elementFromPoint(touch.clientX, touch.clientY);
+
+    if (target && dropBoxes.includes(target) && target.textContent === '') {
+      target.textContent = dragging.textContent;
+      moveHistory.push({ letter: dragging.textContent, dropBox: target });
+      dragging.remove();
+      checkWin();
+    }
+
+    if (dragGhost) {
+      dragGhost.remove();
+      dragGhost = null;
+    }
+
+    if (dragging) {
+      dragging.classList.remove('dragging');
+      dragging.style.left = '0px';
+      dragging.style.top = '0px';
+    }
+  }
+
+  function checkWin() {
+    const boxes = document.querySelectorAll('.drop-box');
+    const attempt = Array.from(boxes).map(box => box.textContent).join('');
+    if (attempt.length !== currentWord.length) return;
+
+    if (attempt === currentWord) {
+      correctCount++;
+      document.getElementById('correctCount').textContent = correctCount;
+      document.getElementById('winPopup').style.display = 'block';
+      new Audio('sounds/win.mp3').play();
+
+      setTimeout(() => {
+        document.getElementById('winPopup').style.display = 'none';
+        loadNextWord();
+      }, 1500);
+
+    } else {
+      const allFilled = Array.from(boxes).every(box => box.textContent !== '');
+      if (allFilled) {
+        wrongCount++;
+        document.getElementById('wrongCount').textContent = wrongCount;
+        document.getElementById('failPopup').style.display = 'block';
+        new Audio('sounds/wrong.mp3').play();
+
+        setTimeout(() => {
+          document.getElementById('failPopup').style.display = 'none';
+          const lettersDiv = document.getElementById('letters');
+          boxes.forEach(box => {
+            const letter = box.textContent;
+            if (letter) {
+              const newLetter = document.createElement('div');
+              newLetter.className = 'letter-box';
+              newLetter.textContent = letter;
+              newLetter.draggable = true;
+              newLetter.addEventListener('dragstart', dragStart);
+              newLetter.addEventListener('touchstart', touchStart, { passive: false });
+              newLetter.addEventListener('touchmove', touchMove, { passive: false });
+              newLetter.addEventListener('touchend', touchEnd);
+              lettersDiv.appendChild(newLetter);
+            }
+            box.textContent = '';
+          });
+          moveHistory = [];
+        }, 1500);
+      }
+    }
+  }
+
+  function playLetterSound(letter) {
+    const audio = new Audio(`sounds/${letter.toLowerCase()}.mp3`);
+    audio.play().catch(()=>{});
+  }
+
+  function playCurrentAudio() {
+    document.getElementById('wordAudio').play().catch(()=>{});
+  }
+
+  window.onload = startGame;
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, "0");
+  const m = String(now.getMinutes()).padStart(2, "0");
+  document.getElementById("clock").textContent = `${h}:${m}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ===== Footer Volume: luôn ở footer, mặc định 40%, áp dụng cho TẤT CẢ âm thanh =====
+const volumeSlider = document.getElementById('volumeControl');
+const volumeValue  = document.getElementById('volumeValue');
+const bg = document.getElementById('bg-music');
+const VOLUME_DEFAULT = 0.4;
+
+// Áp dụng volume cho nhạc nền + cập nhật nhãn
+function applyVolume(v){
+  try { bg.volume = v; } catch(e){}
+  volumeValue.textContent = Math.round(v*100) + '%';
+}
+
+// Khởi tạo mặc định 40% + đồng bộ UI
+volumeSlider.value = String(VOLUME_DEFAULT);
+applyVolume(VOLUME_DEFAULT);
+
+// Khi kéo slider -> cập nhật toàn bộ
+volumeSlider.addEventListener('input', ()=>{
+  const v = parseFloat(volumeSlider.value);
+  applyVolume(v);
+});
+
+// === Monkey-patch Audio: mọi new Audio() đều tự nhận volume hiện tại ===
+(function(){
+  const _Audio = window.Audio;
+  window.Audio = function(src){
+    const a = new _Audio(src);
+    try {
+      a.volume = parseFloat(document.getElementById('volumeControl')?.value || '0.4');
+    } catch(e){}
+    return a;
+  };
+})();
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WILD ANIMALS 3</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'UTM Avo', 'Nunito', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(155deg, #fef6ff 0%, #fff9f3 50%, #eef9ff 100%);
+      color: #243047;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 16px 14px;
+      gap: 10px;
+    }
+
+    header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.9);
+      padding: 8px 16px;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(36, 48, 71, 0.06);
+    }
+
+    h1 {
+      font-size: clamp(18px, 2vw, 22px);
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #ff5e9c, #3b9cff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    #musicBtn {
+      border: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      background: #f1f5f9;
+      color: #243047;
+      transition: 0.2s;
+    }
+    #musicBtn.on {
+      background: #2ed573;
+      color: #fff;
+    }
+
+    .grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .card {
+      position: relative;
+      text-decoration: none;
+      color: inherit;
+      background: #fff;
+      border-radius: 16px;
+      padding: 10px 8px 8px;
+      box-shadow: 0 6px 16px rgba(36, 48, 71, 0.07);
+      border: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 0;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: #7cc6ff;
+      box-shadow: 0 10px 22px rgba(59, 156, 255, 0.16);
+    }
+
+    .num {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #3b9cff;
+      background: #eef6ff;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    .thumb {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 10px;
+    }
+
+    .thumb img {
+      max-width: 82%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .title {
+      flex-shrink: 0;
+      font-size: clamp(11px, 1vw, 13px);
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.2;
+      color: #243047;
+    }
+
+    @media (max-width: 960px) {
+      body { height: auto; overflow: auto; }
+      .grid {
+        grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+        grid-template-rows: auto;
+      }
+      .card { height: 135px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🦁 WILD ANIMALS 3</h1>
+    <button id="musicBtn" type="button">🎵 Music: OFF</button>
+  </header>
+
+  <main class="grid" id="grid"></main>
+
+  <audio id="bgMusic" src="sounds/funny kids.mp3" loop></audio>
+
+  <script>
+    const GAMES = [
+      { num: "01", title: "Vocabulary", file: "01-VOCABULARY.html", img: "images/VOCABULARY.png" },
+      { num: "03", title: "Quiz Game", file: "03-QUIZ GAME.html", img: "images/QUIZ GAME.png" },
+      { num: "04", title: "Matching Game", file: "04-MATCHING GAME.html", img: "images/matching 1.png" },
+      { num: "05", title: "Memory Game", file: "05-MEMORY GAME.html", img: "images/cards.png" },
+      { num: "06", title: "Spin Wheel 1", file: "06-SPIN WHEEL 1.html", img: "images/SPIN WHEEL.png" },
+      { num: "06", title: "Spin Wheel 2", file: "06-SPIN WHEEL 2.html", img: "images/SPIN WHEEL.png" },
+      { num: "07", title: "video quiz", file: "07-VOCABULARY VIDEO QUIZ.html", img: "images/video-playlist.png" },
+
+      { num: "08", title: "Type It Right L1", file: "08-TYPE IT RIGHT.html", img: "images/KEYBOARD.png" },
+      { num: "08", title: "Type It Right L2", file: "08-TYPE IT RIGHT L2.html", img: "images/KEYBOARD.png" },
+      { num: "10", title: "Hidden Picture", file: "10-HIDDEN PICTURE.html", img: "images/hidden.png" },
+      { num: "11", title: "Drag & Drop Letters", file: "11-DRAG & DROP LETTERS.html", img: "images/dragimage.png" },
+      { num: "11", title: "Drag & Drop", file: "11-DRAG & DROP.html", img: "images/dragimage.png" },
+      { num: "11", title: "Drag & Drop Game", file: "11-DRAG AND DROP GAME.html", img: "images/dragimage2.png" },
+      { num: "12", title: "Review Words", file: "12-REVIEW WORDS.html", img: "images/review.png" },
+
+      { num: "14", title: "Color & Learn", file: "14-COLOR  LEARN WORDS.html", img: "images/brush.png" },
+      { num: "14", title: "Flashcard Pair", file: "14-FLASHCARD MEMORY PAIR.html", img: "images/FLASHCARD PAIR.png" },
+      { num: "15", title: "Missing Image", file: "15-MISSING IMAGE.html", img: "images/missing.png" },
+      { num: "15", title: "Missing Picture", file: "15-MISSING PICTURE.html", img: "images/missing2.png" },
+      { num: "15", title: "Missing Letter", file: "15-MISSING LETTER.html", img: "images/MISSING LETTER.png" },
+      { num: "15", title: "Missing Letter L1", file: "15-MISSING LETTER L1.html", img: "images/MISSING LETTER.png" },
+      { num: "24", title: "Pronunciation", file: "24-PRONUNCIATION CHALLENGE.html", img: "images/SPEAKING.gif" },
+      { num: "29", title: "Jigsaw Puzzle", file: "29-JIGSAW PUZZLE.html", img: "images/JIGSAW PUZZLE.png" },
+ { num: "30", title: "SONG", file: "WILD-ANIMAL 3 SONG.html", img: "images/song.png" }
+
+    ];
+
+    const grid = document.getElementById("grid");
+    GAMES.forEach((g) => {
+      const a = document.createElement("a");
+      a.className = "card";
+      a.href = encodeURIComponent(g.file);
+      a.innerHTML = `
+        <span class="num">${g.num}</span>
+        <div class="thumb"><img src="${encodeURI(g.img)}" alt="${g.title}"></div>
+        <div class="title">${g.title}</div>
+      `;
+      grid.appendChild(a);
+    });
+
+    const bgMusic = document.getElementById("bgMusic");
+    const musicBtn = document.getElementById("musicBtn");
+    bgMusic.volume = 0.3;
+    musicBtn.addEventListener("click", () => {
+      if (bgMusic.paused) {
+        bgMusic.play().then(() => {
+          musicBtn.classList.add("on");
+          musicBtn.textContent = "🎶 Music: ON";
+        }).catch(() => {});
+      } else {
+        bgMusic.pause();
+        musicBtn.classList.remove("on");
+        musicBtn.textContent = "🎵 Music: OFF";
+      }
+    });
+  </script>
+
+  <style id="back-to-main-home-style">
+    #back-to-main-home-btn {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 999999;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5253);
+      color: #ffffff !important;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none !important;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    #back-to-main-home-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+      filter: brightness(1.06);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    #back-to-main-home-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+  </style>
+  <a id="back-to-main-home-btn" href="../../HOME.html" title="Về trang chủ tổng (HOME)">🏠 HOME</a>
+</body>
+</html>

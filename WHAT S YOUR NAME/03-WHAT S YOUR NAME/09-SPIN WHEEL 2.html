@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vocabulary Spin Wheel 2</title>
+  <style>
+#questionText {
+  color: green;
+  font-size: 35px;
+  font-weight: 700;
+  margin-bottom: 0px;
+}
+
+/*What is it? màu xanh: giữ nguyên #questionText như bạn đã có */
+
+/* Đổi màu liên tục cho từ vựng */
+.vocab-highlight {
+  display: block;
+  font-size: 70px;
+  font-weight: 900;
+  margin-top: 0px;
+  animation: colorLoop 1.2s linear infinite;
+}
+
+@keyframes colorLoop {
+  0%   { color: red; }
+  25%  { color: darkorange; }
+  50%  { color: green; }
+  75%  { color: blue; }
+  100% { color: pink; }
+}
+
+@keyframes blink {
+  0%, 50%, 100% { opacity: 1; }
+  25%, 75% { opacity: 0; }
+}
+
+    .chip.clock {
+      background: #fff;
+      color: blue;
+      font-size: 30px;
+      font-weight: 900;
+      font-family: 'Courier New', monospace;
+      text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14;
+    }
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('fonts/utm-avo.ttf') format('truetype');
+      font-weight: bold;
+      font-style: normal;
+    }
+    body{font-family:'UTM Avo',sans-serif;margin:0;background:#f0f0f0}
+    .container{display:flex;flex-direction:row;justify-content:center;align-items:center;min-height:100vh;gap:24px;box-sizing:border-box;padding:16px}
+    .left-column,.right-column{flex:1;padding:20px;box-sizing:border-box}
+    .left-column{display:flex;flex-direction:column;align-items:center}
+    canvas{background:#fff;border-radius:50%;box-shadow:0 10px 30px rgba(0,0,0,.12),inset 0 0 0 6px #2b2b2b}
+    #spinBtn{margin-top:20px;padding:10px 20px;font-size:20px;font-weight:700;border-radius:999px;border:none;color:#fff;background:linear-gradient(180deg,#1e88e5,#1565c0);cursor:pointer;box-shadow:0 8px 20px rgba(30,136,229,.35);transition:transform .15s}
+    #spinBtn:hover{transform:scale(1.05)}
+    .right-column{text-align:center;transition:opacity .5s;background:#ffffffcc;border:1px solid #e0e0e0;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center}
+    #question{font-size:40px;font-weight:700;margin:16px 10px 0;color:red}
+    #choices{margin:18px auto 8px;display:grid;grid-template-columns:repeat(2,minmax(140px,1fr));gap:14px;max-width:420px;justify-items:center}
+    .choice{width:170px;min-height:170px;text-align:center;padding:8px 10px;border-radius:14px;cursor:pointer;transition:transform .18s,background .18s,border-color .18s;font-weight:700;border:3px solid #90caf9;background:#fff;box-shadow:0 6px 14px rgba(0,0,0,.08);user-select:none}
+    .choice img{width:140px;height:140px;object-fit:contain;border-radius:10px;display:block;margin:0 auto}
+    .choice:hover{background:#e3f2fd;transform:translateY(-2px)}
+    .choice.correct{background:#c8e6c9;border-color:#2e7d32}
+    .choice.wrong{background:#ffcdd2;border-color:#c62828}
+    .choice:disabled{opacity:.75;cursor:default;transform:none!important}
+    .fade-out{opacity:0}.fade-in{opacity:1}
+    .scorebar{width:100%;max-width:420px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin:6px auto 20px;border:1px solid #e0e0e0;border-radius:12px;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.05);font-weight:700}
+    .score{display:inline-flex;align-items:center;gap:8px;font-size:18px}
+    .score .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+    .dot.correct{background:#2e7d32}.dot.incorrect{background:#c62828}
+    .scorebar button{padding:6px 10px;border-radius:10px;border:1px solid #90caf9;background:#e3f2fd;cursor:pointer;font-weight:700}
+    .scorebar button:hover{filter:brightness(.98)}
+    #winPopup,#wrongPopup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:999;display:none}
+    #winPopup img,#wrongPopup img{width:300px}
+    @keyframes popupWrong{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}50%{transform:translate(-50%,-50%) scale(1.1);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+    #wrongPopup.show{display:block;animation:popupWrong 1.8s ease-out}
+    @media (max-width:960px){.container{flex-direction:column;min-height:auto}}
+    /* Footer Volume */
+    .footer-volume{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border-top:1px solid #ddd;padding:10px 14px;z-index:9999;box-shadow:0 -4px 12px rgba(0,0,0,.06);font-weight:700}
+    .footer-volume input[type="range"]{width:320px}
+    .footer-spacer{height:56px}
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="left-column">
+    <canvas id="wheel" width="500" height="500"></canvas>
+    <button id="spinBtn">🎯 Spin</button>
+  </div>
+
+  <div class="right-column fade-in" id="qaArea">
+    <div id="question">🔍What is it?</div>
+    <div class="chip clock" id="clock"><span>00:00</span></div>
+
+    <div id="choices"></div>
+
+    <div class="scorebar" id="scoreBar" aria-live="polite">
+      <div class="score"><span class="dot correct"></span> Correct: <span id="correctCount">0</span></div>
+      <div class="score"><span class="dot incorrect"></span> Incorrect: <span id="incorrectCount">0</span></div>
+      <button type="button" id="toggleMusicBtn" title="Toggle background music">🎵 Music On</button>
+      <button type="button" id="resetScoreBtn" title="Reset scores">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Popups -->
+<div id="winPopup"><img src="images/win.gif" alt="You Win!"></div>
+<div id="wrongPopup"><img src="images/wrong.gif" alt="Wrong Answer!"></div>
+
+<!-- Audio -->
+<audio id="spinSound" src="sounds/spin.mp3"></audio>
+<audio id="correctSound" src="sounds/win.mp3"></audio>
+<audio id="incorrectSound" src="sounds/wrong.wav"></audio>
+<audio id="wordAudio"></audio>
+<audio id="bgMusic" src="sounds/funny kids.mp3" loop></audio>
+
+<!-- Footer Volume (luôn hiển thị) -->
+<div class="footer-volume" role="group" aria-label="Volume control">
+  <span>🔊 Volume</span>
+  <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4" aria-label="Volume slider">
+  <span id="volumeValue">40%</span>
+</div>
+<div class="footer-spacer" aria-hidden="true"></div>
+
+<script>
+window.speechSynthesis.onvoiceschanged = () => { speechSynthesis.getVoices(); };
+
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const spinBtn = document.getElementById("spinBtn");
+const question = document.getElementById("question");
+const choices = document.getElementById("choices");
+const qaArea = document.getElementById("qaArea");
+
+const spinSound = document.getElementById("spinSound");
+const correctSound = document.getElementById("correctSound");
+const incorrectSound = document.getElementById("incorrectSound");
+const wordAudio = document.getElementById("wordAudio");
+const bgMusic = document.getElementById("bgMusic");
+
+const toggleMusicBtn = document.getElementById('toggleMusicBtn');
+const correctCountEl = document.getElementById('correctCount');
+const incorrectCountEl = document.getElementById('incorrectCount');
+const resetScoreBtn = document.getElementById('resetScoreBtn');
+
+let correctCount = 0, incorrectCount = 0;
+let musicPlaying = false;
+
+const animals = [
+  { name: "noodle",   img: "images/noodle.png",   color: "#ffccbc" },
+  { name: "blossom",  img: "images/blossom.png",  color: "#d1c4e9" },
+  { name: "Let's be", img: "images/Let's be.png", color: "#fff9c4" },
+  { name: "friends",  img: "images/friends.png",  color: "#c8e6c9" },
+  { name: "my name",  img: "images/my name.png",  color: "#f8bbd0" }
+];
+
+let usedCorrectAnswers = [];
+let clickableAreas = [];
+const centerX = canvas.width / 2;
+const centerY = canvas.height / 2;
+const radius = 230;
+let angle = 0;
+// --- Highlight state (only for selected slice) ---
+let highlightIndex = -1;   // chỉ số ô đang highlight; -1 = chưa ô nào
+let flashTimer = null;     // id của setInterval để nhấp nháy
+let blinkOn = false;       // trạng thái nhấp nháy (toggle)
+// --- Blink helpers for highlight ---
+function startFlash() {
+  stopFlash();
+  blinkOn = true;
+  flashTimer = setInterval(() => {
+    blinkOn = !blinkOn;     // đảo trạng thái để tạo “nhấp nháy”
+    drawWheel();            // vẽ lại bánh xe
+  }, 220);                   // tốc độ nhấp nháy (ms) – có thể chỉnh
+  // tự dừng nhấp nháy sau ~2.2s, vẫn giữ highlightIndex để có viền đậm
+  setTimeout(stopFlash, 2200);
+}
+
+function stopFlash() {
+  if (flashTimer) {
+    clearInterval(flashTimer);
+    flashTimer = null;
+  }
+  blinkOn = false;
+}
+
+function drawWheel() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const sliceAngle = 2 * Math.PI / animals.length;
+  clickableAreas = [];
+  for (let i = 0; i < animals.length; i++) {
+    const start = angle + i * sliceAngle;
+    const end = start + sliceAngle;
+
+    ctx.beginPath(); ctx.moveTo(centerX, centerY);
+    ctx.arc(centerX, centerY, radius, start, end);
+    ctx.fillStyle = animals[i].color; ctx.fill(); ctx.stroke();
+
+    const angleMiddle = start + sliceAngle / 2;
+    const x = centerX + Math.cos(angleMiddle) * 150;
+    const y = centerY + Math.sin(angleMiddle) * 150;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angleMiddle + Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "green";
+    ctx.shadowColor = "#ccc"; ctx.shadowBlur = 4;
+    ctx.font = "bold 30px 'utm avo'";
+    ctx.fillText(animals[i].name, 0, 0);
+    ctx.restore();
+    // >>> HIGHLIGHT ô trúng (không đụng logic khác) <<<
+    if (i === highlightIndex) {
+      // lớp phủ sáng mỏng; nếu đang flash thì chớp theo blinkOn
+      if (!flashTimer || blinkOn) {
+        ctx.save();
+        ctx.globalAlpha = 0.18;     // độ sáng phủ
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, radius, start, end);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      // viền đậm + glow hồng để nổi bật
+      ctx.save();
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = "#ff4081";  // màu viền
+      ctx.shadowColor = "#ff80ab";  // ánh sáng
+      ctx.shadowBlur = 24;
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.arc(centerX, centerY, radius, start, end);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    clickableAreas.push({ name: animals[i].name, x: x - 60, y: y - 20, width: 120, height: 40 });
+  }
+  drawPointer();
+}
+function drawPointer() {
+  ctx.fillStyle = "#e91e63";
+  ctx.beginPath();
+  ctx.moveTo(centerX, centerY - radius - -20);
+  ctx.lineTo(centerX - 90, centerY - radius - 120);
+  ctx.lineTo(centerX + 90, centerY - radius - 120);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function spinWheel() {
+  safePlay(spinSound);
+  // reset highlight cũ khi quay mới
+  highlightIndex = -1;
+  stopFlash();
+
+  qaArea.classList.remove("fade-in"); qaArea.classList.add("fade-out");
+  question.textContent = ""; choices.innerHTML = "";
+  hidePopup();
+
+  const duration = 4000;
+  const sliceAngle = 2 * Math.PI / animals.length;
+
+  const available = animals.filter(a => !usedCorrectAnswers.includes(a.name));
+  const pool = available.length ? available : animals;
+  if (!available.length) usedCorrectAnswers = [];
+
+  const selected = pool[Math.floor(Math.random() * pool.length)];
+  const index = animals.findIndex(a => a.name === selected.name);
+
+  const targetSliceAngle = sliceAngle * index + sliceAngle / 2;
+  const targetAngle = 2 * Math.PI * 5 + (3 * Math.PI / 2 - targetSliceAngle);
+
+  const start = performance.now();
+  function easeOutCubic(t){return 1-Math.pow(1-t,3)}
+  function animate(t){
+    const elapsed = t - start;
+    if (elapsed < duration) {
+      const progress = easeOutCubic(elapsed / duration);
+      angle = progress * targetAngle; drawWheel();
+      requestAnimationFrame(animate);
+    } else {
+      angle = targetAngle % (2 * Math.PI); drawWheel();
+      usedCorrectAnswers.push(selected.name);
+      showQuestion(selected.name);
+      // đánh dấu ô trúng và chạy nhấp nháy highlight
+      highlightIndex = index;
+      drawWheel();
+      startFlash();
+
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+function showQuestion(correctAnimal) {
+question.innerHTML = `
+  <div id="questionText">🌀What is it?</div>
+  <span class="vocab-highlight vocab-darkorange">${correctAnimal}</span>`;
+  speak(`What is it? ${correctAnimal}`);
+
+  const wrong3 = animals.filter(a => a.name !== correctAnimal).sort(()=>0.5-Math.random()).slice(0,3);
+  const options = [...wrong3, animals.find(a => a.name === correctAnimal)].sort(()=>0.5-Math.random());
+
+  choices.innerHTML = "";
+  options.forEach((animal) => {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "choice"; btn.setAttribute("aria-label", animal.name);
+
+    const img = document.createElement("img");
+    img.src = animal.img; img.alt = animal.name; btn.appendChild(img);
+
+    btn.addEventListener("mouseenter", () => playWord(animal.name));
+    btn.onclick = () => {
+      playWord(animal.name);
+      const all = Array.from(choices.querySelectorAll(".choice"));
+      if (animal.name === correctAnimal) {
+        safePlay(correctSound);
+        btn.classList.add("correct");
+        all.forEach(b => b.disabled = true);
+        incrementCorrect(); showPopup();
+      } else {
+        safePlay(incorrectSound);
+        btn.classList.add("wrong");
+        incrementIncorrect(); showWrongPopup();
+      }
+    };
+    choices.appendChild(btn);
+  });
+
+  setTimeout(()=>{ qaArea.classList.remove("fade-out"); qaArea.classList.add("fade-in"); },300);
+}
+
+// Score
+function incrementCorrect(){ correctCount+=1; correctCountEl.textContent=String(correctCount) }
+function incrementIncorrect(){ incorrectCount+=1; incorrectCountEl.textContent=String(incorrectCount) }
+resetScoreBtn.addEventListener('click', ()=>{ correctCount=0; incorrectCount=0; correctCountEl.textContent='0'; incorrectCountEl.textContent='0' });
+
+// Speech & audio helpers
+function speak(text){
+  const u=new SpeechSynthesisUtterance(text); u.lang="en-US";
+  const vs=window.speechSynthesis.getVoices();
+  const gv=vs.find(v=>v.name.includes("Google US English")&&v.lang==="en-US");
+  if(gv) u.voice=gv; speechSynthesis.speak(u);
+}
+function playWord(word){
+  const encoded=encodeURIComponent(word.toLowerCase());
+  wordAudio.src=`sounds/${encoded}.mp3`;
+  safePlay(wordAudio);
+}
+function safePlay(audioEl){
+  try{ audioEl.currentTime=0; audioEl.play().catch(()=>{}); }catch(e){}
+}
+
+// Popups
+function showPopup(){ document.getElementById("winPopup").style.display="block"; setTimeout(()=>{document.getElementById("winPopup").style.display="none"},2500) }
+function hidePopup(){ document.getElementById("winPopup").style.display="none" }
+function showWrongPopup(){
+  const el=document.getElementById("wrongPopup");
+  el.style.display="block"; el.classList.add("show");
+  setTimeout(()=>{el.classList.remove("show"); el.style.display="none"},1800);
+}
+
+// Music control
+toggleMusicBtn.addEventListener('click', ()=>{
+  if (bgMusic.paused) {
+    bgMusic.play().then(()=>{ toggleMusicBtn.textContent="🎵 Music Off"; }).catch(()=>{});
+  } else {
+    bgMusic.pause(); toggleMusicBtn.textContent="🎵 Music On";
+  }
+});
+
+// Vùng click phát âm trên bánh xe
+canvas.addEventListener("click", (e)=>{
+  const rect=canvas.getBoundingClientRect();
+  const x=e.clientX-rect.left, y=e.clientY-rect.top;
+  for(const area of clickableAreas){
+    if(x>=area.x && x<=area.x+area.width && y>=area.y && y<=area.y+area.height){ playWord(area.name); break; }
+  }
+});
+spinBtn.addEventListener("click", spinWheel);
+
+// Vẽ bánh xe & đồng hồ
+drawWheel();
+function updateClock(){const now=new Date();const h=String(now.getHours()).padStart(2,"0");const m=String(now.getMinutes()).padStart(2,"0");document.getElementById("clock").textContent=`${h}:${m}`;}
+setInterval(updateClock,1000); updateClock();
+
+/* ===== Footer Volume – điều khiển TẤT CẢ âm thanh ===== */
+const volumeSlider = document.getElementById('volumeControl');
+const volumeValue  = document.getElementById('volumeValue');
+const ALL_AUDIO = [bgMusic, wordAudio, spinSound, correctSound, incorrectSound];
+
+// mặc định 40%
+volumeSlider.value = "0.4";
+volumeValue.textContent = "40%";
+ALL_AUDIO.forEach(a => a.volume = 0.4);
+
+// khi kéo thanh -> áp dụng cho NHẠC NỀN + TỪ VỰNG + SFX
+volumeSlider.addEventListener('input', ()=>{
+  const v = parseFloat(volumeSlider.value);
+  ALL_AUDIO.forEach(a => a.volume = v);
+  volumeValue.textContent = Math.round(v*100) + "%";
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,2579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LISTEN AND FIND – FARM ANIMALS</title>
+  <!-- Load rounded child-friendly fallback fonts if UTM Avo is not installed locally -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --font-main: 'UTM Avo', 'Fredoka', 'Nunito', 'Quicksand', 'Varela Round', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1e3a1e 0%, #0d1f0d 100%);
+      font-family: var(--font-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 16:9 Responsive Stage Container */
+    #stage-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 56.25vw; /* 16:9 ratio */
+      max-height: 100vh;
+      max-width: 177.78vh; /* 16:9 ratio */
+      margin: auto;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 0 6px rgba(255, 255, 255, 0.15);
+      border-radius: clamp(8px, 1.5vw, 24px);
+      overflow: hidden;
+      background: #87CEEB;
+    }
+
+    #farm-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Top Control Bar */
+    .hud-bar {
+      position: absolute;
+      top: 1.5%;
+      left: 2%;
+      right: 2%;
+      height: 10%;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #FFFDF7 0%, #FFF3D1 100%);
+      border: clamp(2px, 0.3vw, 5px) solid #8C5220;
+      border-radius: 9999px;
+      box-shadow: 0 clamp(4px, 0.5vw, 8px) 0 #5E340E, 0 8px 20px rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      padding: 0.4vw 1.4vw;
+      color: #4A2508;
+    }
+
+    .game-title {
+      font-weight: 800;
+      font-size: clamp(13px, 1.8vw, 32px);
+      letter-spacing: 0.03em;
+      color: #522906;
+      text-shadow: 0 2px 0 #FFE6A3;
+      white-space: nowrap;
+    }
+
+    /* Interactive 3D Toy Buttons */
+    .toy-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      border: clamp(2px, 0.3vw, 5px) solid #FFFFFF;
+      border-radius: 9999px;
+      font-family: var(--font-main);
+      font-weight: 800;
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, filter 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6vw;
+    }
+
+    .toy-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px) scale(1.03);
+    }
+
+    .toy-btn:active {
+      transform: translateY(4px) scale(0.97) !important;
+    }
+
+    .speaker-btn {
+      background: linear-gradient(180deg, #FF9E2C 0%, #F26400 100%);
+      box-shadow: 0 clamp(4px, 0.5vw, 8px) 0 #B34100, 0 10px 24px rgba(0,0,0,0.3);
+      padding: 0.55vw 1.6vw;
+      color: white;
+      font-size: clamp(14px, 1.65vw, 28px);
+    }
+
+    .speaker-btn.speaking {
+      animation: pulseSpeaker 0.8s infinite alternate ease-in-out;
+      background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+      box-shadow: 0 clamp(4px, 0.5vw, 8px) 0 #14532D, 0 0 25px rgba(74, 222, 128, 0.8);
+    }
+
+    @keyframes pulseSpeaker {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.08); }
+    }
+
+    .restart-btn {
+      background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+      box-shadow: 0 clamp(4px, 0.5vw, 8px) 0 #0369A1, 0 8px 18px rgba(0,0,0,0.25);
+      padding: 0.55vw 1.2vw;
+      color: white;
+      font-size: clamp(12px, 1.4vw, 24px);
+    }
+
+    .vocab-btn {
+      background: linear-gradient(180deg, #A855F7 0%, #7E22CE 100%);
+      box-shadow: 0 clamp(4px, 0.5vw, 8px) 0 #581C87, 0 8px 18px rgba(0,0,0,0.25);
+      padding: 0.55vw 1.2vw;
+      color: white;
+      font-size: clamp(12px, 1.4vw, 24px);
+    }
+    .vocab-btn:hover {
+      background: linear-gradient(180deg, #C084FC 0%, #9333EA 100%);
+    }
+
+    .progress-badge {
+      font-weight: 900;
+      font-size: clamp(14px, 1.8vw, 32px);
+      color: #6B3409;
+      gap: 0.5vw;
+    }
+
+    /* Animal SVG interaction styles */
+    .animal-actor {
+      cursor: pointer;
+      transition: filter 0.2s ease;
+    }
+
+    .animal-actor:hover {
+      filter: drop-shadow(0 0 12px rgba(255, 255, 190, 0.95)) brightness(1.05);
+    }
+
+    .animal-actor.in-pen {
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .animal-actor.in-pen:hover {
+      filter: drop-shadow(0 0 16px rgba(253, 224, 71, 0.95)) brightness(1.12);
+    }
+
+    .animal-actor.wrong-shake {
+      animation: wrongWiggle 0.55s ease-in-out;
+      filter: drop-shadow(0 0 20px rgba(255, 120, 80, 0.95));
+    }
+
+    .animal-actor.pen-bounce {
+      animation: penBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes penBounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18) translateY(-14px); }
+    }
+
+    @keyframes wrongWiggle {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-10px, -4px) rotate(-6deg); }
+      40% { transform: translate(10px, 0px) rotate(6deg); }
+      60% { transform: translate(-8px, -2px) rotate(-4deg); }
+      80% { transform: translate(8px, 0px) rotate(4deg); }
+    }
+
+    /* Idle breathing for animals */
+    .idle-breathe {
+      transform-origin: center bottom;
+      animation: gentleBreathe 3.2s infinite ease-in-out;
+    }
+
+    @keyframes gentleBreathe {
+      0%, 100% { transform: scaleY(1) scaleX(1); }
+      50% { transform: scaleY(1.035) scaleX(0.985); }
+    }
+
+    /* Floating clouds */
+    .cloud-drift-1 {
+      animation: driftCloud 55s linear infinite;
+    }
+    .cloud-drift-2 {
+      animation: driftCloud 75s linear infinite reverse;
+    }
+    @keyframes driftCloud {
+      0% { transform: translateX(-80px); }
+      50% { transform: translateX(80px); }
+      100% { transform: translateX(-80px); }
+    }
+
+    /* Found Animal Celebration Popup Badge (only shown AFTER finding) */
+    #found-toast {
+      position: absolute;
+      top: 14%;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      background: linear-gradient(180deg, #FFFDF5 0%, #FFEFA6 100%);
+      border: clamp(3px, 0.4vw, 6px) solid #F59E0B;
+      border-radius: 9999px;
+      padding: 0.6vw 2.4vw;
+      box-shadow: 0 8px 0 #B45309, 0 15px 35px rgba(0,0,0,0.35);
+      z-index: 40;
+      pointer-events: none;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      align-items: center;
+      gap: 0.8vw;
+    }
+
+    #found-toast.show {
+      transform: translateX(-50%) scale(1);
+    }
+
+    #found-toast-text {
+      font-size: clamp(18px, 2.6vw, 46px);
+      font-weight: 900;
+      color: #78350F;
+      text-transform: lowercase;
+    }
+
+    /* Welcome & Completion Overlays */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 42, 18, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.35s ease;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, #FFFDF9 0%, #FFF3D6 100%);
+      border: clamp(4px, 0.5vw, 8px) solid #9A5820;
+      border-radius: clamp(20px, 2.5vw, 44px);
+      box-shadow: 0 clamp(8px, 1vw, 16px) 0 #5E330E, 0 25px 60px rgba(0,0,0,0.5);
+      padding: 2.5vw 3.5vw;
+      text-align: center;
+      max-width: 78%;
+      animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Completion Banner stays near top/bottom so the full pen of 8 animals remains visible in the center! */
+    #completion-overlay {
+      background: radial-gradient(circle at center, rgba(255,255,255,0) 35%, rgba(15, 38, 15, 0.55) 100%);
+      backdrop-filter: none;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 7.5% 4% 3% 4%;
+      pointer-events: none;
+    }
+
+    #completion-overlay.active {
+      display: flex;
+    }
+
+    .completion-banner {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #FFFDF9 0%, #FFEFA8 100%);
+      border: clamp(4px, 0.45vw, 7px) solid #D97706;
+      border-radius: 9999px;
+      padding: 0.9vw 3vw;
+      box-shadow: 0 8px 0 #92400E, 0 15px 35px rgba(0,0,0,0.4);
+      margin: 0 auto;
+      animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .completion-footer {
+      pointer-events: auto;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.8vw;
+      animation: popIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Video Reward & Learning Modal Styles ("It's a ...") */
+    .video-modal-card {
+      background: linear-gradient(180deg, #FFFDF7 0%, #FFF4DE 100%);
+      border: clamp(4px, 0.5vw, 8px) solid #F59E0B;
+      border-radius: clamp(20px, 2.5vw, 36px);
+      box-shadow: 0 clamp(8px, 1vw, 16px) 0 #B45309, 0 25px 60px rgba(0,0,0,0.55);
+      padding: clamp(12px, 1.6vw, 24px);
+      text-align: center;
+      width: min(92%, 580px);
+      max-height: 94%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: popIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .video-modal-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: clamp(8px, 1vw, 14px);
+    }
+
+    .video-modal-badge {
+      background: linear-gradient(180deg, #FBBF24 0%, #F59E0B 100%);
+      color: #78350F;
+      font-size: clamp(15px, 1.8vw, 28px);
+      font-weight: 900;
+      padding: 0.35vw 1.4vw;
+      border-radius: 9999px;
+      box-shadow: 0 clamp(3px, 0.4vw, 5px) 0 #B45309;
+      letter-spacing: 0.03em;
+    }
+
+    .modal-close-btn {
+      background: #EF4444;
+      color: white;
+      border: clamp(2px, 0.25vw, 4px) solid #FFFFFF;
+      box-shadow: 0 clamp(3px, 0.35vw, 5px) 0 #991B1B;
+      width: clamp(30px, 3vw, 44px);
+      height: clamp(30px, 3vw, 44px);
+      border-radius: 9999px;
+      font-size: clamp(15px, 1.6vw, 24px);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s, background-color 0.15s;
+    }
+    .modal-close-btn:hover {
+      background: #DC2626;
+      transform: scale(1.08);
+    }
+
+    .video-wrapper {
+      width: 100%;
+      border-radius: clamp(12px, 1.5vw, 22px);
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 clamp(4px, 0.5vw, 8px) rgba(0,0,0,0.25);
+      border: clamp(3px, 0.35vw, 5px) solid #FDE68A;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      max-height: 48vh;
+    }
+
+    #animal-video-player {
+      width: 100%;
+      max-height: 44vh;
+      object-fit: contain;
+      border-radius: clamp(9px, 1.2vw, 17px);
+      outline: none;
+    }
+
+    .video-modal-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: clamp(8px, 1vw, 14px);
+      margin-top: clamp(10px, 1.2vw, 16px);
+      width: 100%;
+    }
+
+    .media-btn {
+      font-family: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      border-radius: 9999px;
+      border: clamp(2px, 0.25vw, 4px) solid #FFFFFF;
+      padding: clamp(6px, 0.75vw, 12px) clamp(12px, 1.5vw, 24px);
+      display: flex;
+      align-items: center;
+      gap: 0.45vw;
+      font-size: clamp(13px, 1.4vw, 22px);
+      transition: transform 0.15s;
+    }
+    .media-btn:hover {
+      transform: scale(1.05);
+    }
+    .media-btn:active {
+      transform: scale(0.96);
+    }
+
+    .vocab-media-btn {
+      background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+      color: white;
+      box-shadow: 0 clamp(3px, 0.4vw, 5px) 0 #0369A1;
+    }
+    .replay-media-btn {
+      background: linear-gradient(180deg, #FB923C 0%, #EA580C 100%);
+      color: white;
+      box-shadow: 0 clamp(3px, 0.4vw, 5px) 0 #C2410C;
+    }
+    .continue-media-btn {
+      background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+      color: white;
+      box-shadow: 0 clamp(3px, 0.4vw, 5px) 0 #15803D;
+    }
+
+    /* Vocabulary Explorer Modal (Flashcards) */
+    .vocab-modal-card {
+      background: linear-gradient(180deg, #FFFDF7 0%, #FFF3D6 100%);
+      border: clamp(4px, 0.5vw, 8px) solid #9A5820;
+      border-radius: clamp(20px, 2.5vw, 36px);
+      box-shadow: 0 clamp(8px, 1vw, 16px) 0 #5E330E, 0 25px 60px rgba(0,0,0,0.55);
+      padding: clamp(14px, 1.8vw, 26px);
+      text-align: center;
+      width: min(94%, 860px);
+      max-height: 92%;
+      display: flex;
+      flex-direction: column;
+      animation: popIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .vocab-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.3vw;
+    }
+
+    .vocab-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(clamp(115px, 13vw, 165px), 1fr));
+      gap: clamp(8px, 1vw, 14px);
+      max-height: 58vh;
+      overflow-y: auto;
+      padding: 0.4vw;
+      margin-top: 0.4vw;
+    }
+
+    .vocab-card {
+      background: #FFFFFF;
+      border: clamp(2.5px, 0.3vw, 4px) solid #FDE68A;
+      border-radius: clamp(12px, 1.4vw, 20px);
+      padding: clamp(6px, 0.8vw, 12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3vw;
+      box-shadow: 0 clamp(3px, 0.4vw, 6px) 0 #F59E0B, 0 5px 12px rgba(0,0,0,0.06);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .vocab-card:hover {
+      transform: translateY(-3px) scale(1.02);
+      border-color: #F59E0B;
+    }
+
+    .vocab-card-emoji {
+      font-size: clamp(32px, 3.8vw, 48px);
+      line-height: 1.1;
+    }
+
+    .vocab-card-name {
+      font-size: clamp(13px, 1.5vw, 20px);
+      font-weight: 900;
+      color: #78350F;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .vocab-card-sentence {
+      font-size: clamp(11px, 1.1vw, 15px);
+      font-weight: 700;
+      color: #0284C7;
+      margin-bottom: 0.2vw;
+    }
+
+    .vocab-card-actions {
+      display: flex;
+      gap: 0.4vw;
+      width: 100%;
+      margin-top: 0.2vw;
+    }
+
+    .vocab-action-btn {
+      flex: 1;
+      padding: clamp(4px, 0.45vw, 7px);
+      border-radius: 9999px;
+      font-size: clamp(11px, 1.1vw, 14px);
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25vw;
+      border: 2px solid white;
+      transition: transform 0.15s;
+    }
+    .vocab-action-btn:hover {
+      transform: scale(1.06);
+    }
+    .vocab-action-audio {
+      background: #0EA5E9;
+      color: white;
+      box-shadow: 0 3px 0 #0369A1;
+    }
+    .vocab-action-video {
+      background: #F97316;
+      color: white;
+      box-shadow: 0 3px 0 #C2410C;
+    }
+
+    .play-big-btn {
+      background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+      border: clamp(3px, 0.4vw, 6px) solid #FFFFFF;
+      box-shadow: 0 clamp(5px, 0.6vw, 10px) 0 #14532D, 0 12px 30px rgba(0,0,0,0.4);
+      color: #FFFFFF;
+      font-size: clamp(18px, 2.2vw, 38px);
+      padding: 0.8vw 2.8vw;
+      border-radius: 9999px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 16:9 Main Game Container -->
+  <div id="stage-wrapper">
+
+    <!-- TOP FLOATING HUD CONTROLS -->
+    <header class="hud-bar">
+      <!-- Game Title -->
+      <div class="hud-pill">
+        <span class="game-title">LISTEN AND FIND – FARM ANIMALS</span>
+      </div>
+
+      <!-- Center Speaker Replay Button (No target animal name shown!) -->
+      <button id="speaker-btn" class="toy-btn speaker-btn" aria-label="Listen to instruction" title="Listen Again">
+        <svg class="w-[2.2vw] h-[2.2vw] min-w-[22px] min-h-[22px]" viewBox="0 0 36 36" fill="none">
+          <path d="M6 13.5H12.5L21 6.5V29.5L12.5 22.5H6C4.895 22.5 4 21.605 4 20.5V15.5C4 14.395 4.895 13.5 6 13.5Z" fill="white"/>
+          <path id="sound-wave-1" d="M25.5 12.5C27.4 14.1 28.5 16 28.5 18C28.5 20 27.4 21.9 25.5 23.5" stroke="white" stroke-width="3.2" stroke-linecap="round"/>
+          <path id="sound-wave-2" d="M29.5 8.5C32.8 11.1 34.5 14.4 34.5 18C34.5 21.6 32.8 24.9 29.5 27.5" stroke="white" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+        <span>LISTEN</span>
+      </button>
+
+      <!-- Right Progress & Controls -->
+      <div class="flex items-center gap-[0.7vw]">
+        <div class="hud-pill progress-badge" title="Animals Found">
+          <svg class="w-[2vw] h-[2vw] min-w-[20px] min-h-[20px]" viewBox="0 0 36 36">
+            <path d="M18 2.5L22.6 11.8L32.9 13.3L25.4 20.6L27.2 30.8L18 26L8.8 30.8L10.6 20.6L3.1 13.3L13.4 11.8L18 2.5Z" fill="#FBBF24" stroke="#B45309" stroke-width="2.5" stroke-linejoin="round"/>
+          </svg>
+          <span id="progress-text">0 / 8</span>
+        </div>
+
+        <button id="vocab-btn" class="toy-btn vocab-btn" aria-label="Vocabulary & Videos" title="Học Từ vựng & Video câu 'It's a...'">
+          <svg class="w-[1.8vw] h-[1.8vw] min-w-[18px] min-h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span>TỪ VỰNG</span>
+        </button>
+
+        <button id="restart-btn" class="toy-btn restart-btn" aria-label="Restart Game" title="New Round">
+          <svg class="w-[1.8vw] h-[1.8vw] min-w-[18px] min-h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span>RESTART</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CELEBRATION TOAST (Shown briefly ONLY after an animal is found) -->
+    <div id="found-toast">
+      <svg class="w-[2.6vw] h-[2.6vw] min-w-[24px] min-h-[24px]" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="16" fill="#22C55E"/>
+        <path d="M11 18.5L15.5 23L25.5 13" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+      <span id="found-toast-text">dog</span>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- MAIN 16:9 FARM ILLUSTRATION SVG (1920 x 1080 Coherent Coordinate Stage) -->
+    <!-- ======================================================================= -->
+    <svg id="farm-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Sky & Hill Gradients for 3D Cartoon Depth -->
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#56CCF2"/>
+          <stop offset="55%" stop-color="#A6E3FF"/>
+          <stop offset="100%" stop-color="#E0F8FF"/>
+        </linearGradient>
+
+        <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0%" stop-color="#FFF9C4" stop-opacity="1"/>
+          <stop offset="40%" stop-color="#FFE066" stop-opacity="0.7"/>
+          <stop offset="100%" stop-color="#FFE066" stop-opacity="0"/>
+        </radialGradient>
+
+        <linearGradient id="farHillGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#8CE063"/>
+          <stop offset="100%" stop-color="#5BB53B"/>
+        </linearGradient>
+
+        <linearGradient id="midHillGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#76D34E"/>
+          <stop offset="100%" stop-color="#489E2A"/>
+        </linearGradient>
+
+        <linearGradient id="mainMeadowGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#68C740"/>
+          <stop offset="45%" stop-color="#52B22C"/>
+          <stop offset="100%" stop-color="#3B8F1C"/>
+        </linearGradient>
+
+        <linearGradient id="dirtPathGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#E7C27D"/>
+          <stop offset="100%" stop-color="#C89B54"/>
+        </linearGradient>
+
+        <!-- Barn & Wood Gradients -->
+        <linearGradient id="barnWallGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#EF4444"/>
+          <stop offset="100%" stop-color="#B91C1C"/>
+        </linearGradient>
+
+        <linearGradient id="barnRoofGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#78350F"/>
+          <stop offset="100%" stop-color="#451A03"/>
+        </linearGradient>
+
+        <linearGradient id="woodLightGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#DDA15E"/>
+          <stop offset="50%" stop-color="#BC6C25"/>
+          <stop offset="100%" stop-color="#8C4A15"/>
+        </linearGradient>
+
+        <linearGradient id="woodPostGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#E6A968"/>
+          <stop offset="55%" stop-color="#B86B28"/>
+          <stop offset="100%" stop-color="#7F4312"/>
+        </linearGradient>
+
+        <!-- Pen Floor Straw/Grass Gradient -->
+        <radialGradient id="penFloorGrad" cx="0.5" cy="0.5" r="0.55">
+          <stop offset="0%" stop-color="#FDE68A"/>
+          <stop offset="65%" stop-color="#F59E0B"/>
+          <stop offset="100%" stop-color="#D97706"/>
+        </radialGradient>
+
+        <!-- Bush & Tree Foliage 3D Gradients -->
+        <radialGradient id="foliageLight" cx="0.35" cy="0.3" r="0.65">
+          <stop offset="0%" stop-color="#84EC5A"/>
+          <stop offset="65%" stop-color="#38A825"/>
+          <stop offset="100%" stop-color="#1E6F14"/>
+        </radialGradient>
+
+        <radialGradient id="foliageRich" cx="0.35" cy="0.3" r="0.65">
+          <stop offset="0%" stop-color="#6EE748"/>
+          <stop offset="60%" stop-color="#2D961C"/>
+          <stop offset="100%" stop-color="#15570C"/>
+        </radialGradient>
+
+        <!-- Golden Haystack Gradient -->
+        <radialGradient id="hayGrad" cx="0.4" cy="0.3" r="0.7">
+          <stop offset="0%" stop-color="#FEF08A"/>
+          <stop offset="55%" stop-color="#FACC15"/>
+          <stop offset="100%" stop-color="#CA8A04"/>
+        </radialGradient>
+
+        <!-- Terracotta Clay Pot Gradient -->
+        <linearGradient id="clayPotGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#F97316"/>
+          <stop offset="40%" stop-color="#EA580C"/>
+          <stop offset="100%" stop-color="#9A3412"/>
+        </linearGradient>
+
+        <!-- Water Trough Gradients -->
+        <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7DD3FC"/>
+          <stop offset="50%" stop-color="#38BDF8"/>
+          <stop offset="100%" stop-color="#0284C7"/>
+        </linearGradient>
+
+        <!-- Soft Drop Shadow Filter -->
+        <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="135%">
+          <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#143309" flood-opacity="0.38"/>
+        </filter>
+        <filter id="softShadow" x="-10%" y="-10%" width="120%" height="125%">
+          <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#000000" flood-opacity="0.28"/>
+        </filter>
+      </defs>
+
+      <!-- =================================================================== -->
+      <!-- 1. SKY, SUN & DISTANT SCENERY                                       -->
+      <!-- =================================================================== -->
+      <rect width="1920" height="1080" fill="url(#skyGrad)"/>
+
+      <!-- Warm Sun in upper left-center -->
+      <circle cx="380" cy="145" r="145" fill="url(#sunGlow)"/>
+      <circle cx="380" cy="145" r="56" fill="#FFFBEB"/>
+
+      <!-- Fluffy Cartoon Clouds -->
+      <g class="cloud-drift-1" opacity="0.92">
+        <g transform="translate(260, 110)">
+          <ellipse cx="60" cy="40" rx="55" ry="32" fill="#FFFFFF"/>
+          <ellipse cx="105" cy="28" rx="48" ry="38" fill="#FFFFFF"/>
+          <ellipse cx="155" cy="42" rx="50" ry="28" fill="#FFFFFF"/>
+        </g>
+        <g transform="translate(1280, 95) scale(1.1)">
+          <ellipse cx="60" cy="40" rx="55" ry="32" fill="#FFFFFF"/>
+          <ellipse cx="110" cy="25" rx="52" ry="40" fill="#FFFFFF"/>
+          <ellipse cx="165" cy="42" rx="48" ry="28" fill="#FFFFFF"/>
+        </g>
+      </g>
+      <g class="cloud-drift-2" opacity="0.8">
+        <g transform="translate(760, 130) scale(0.85)">
+          <ellipse cx="60" cy="40" rx="55" ry="32" fill="#FFFFFF"/>
+          <ellipse cx="110" cy="28" rx="45" ry="35" fill="#FFFFFF"/>
+          <ellipse cx="155" cy="42" rx="45" ry="26" fill="#FFFFFF"/>
+        </g>
+      </g>
+
+      <!-- Rolling Far Hills -->
+      <path d="M0 430 Q 340 290 760 390 T 1520 355 Q 1750 320 1920 385 L 1920 600 L 0 600 Z" fill="url(#farHillGrad)"/>
+      <path d="M0 470 Q 520 380 1020 440 T 1920 410 L 1920 650 L 0 650 Z" fill="url(#midHillGrad)"/>
+
+      <!-- Main Lush Farm Meadow -->
+      <rect x="0" y="455" width="1920" height="625" fill="url(#mainMeadowGrad)"/>
+
+      <!-- Winding Dirt Paths Connecting Farm Areas to the Central Pen -->
+      <path d="M 280 460 Q 560 580 960 740" stroke="url(#dirtPathGrad)" stroke-width="58" stroke-linecap="round" fill="none" opacity="0.65"/>
+      <path d="M 1640 500 Q 1350 610 960 740" stroke="url(#dirtPathGrad)" stroke-width="52" stroke-linecap="round" fill="none" opacity="0.6"/>
+      <path d="M 300 900 Q 640 840 960 755" stroke="url(#dirtPathGrad)" stroke-width="54" stroke-linecap="round" fill="none" opacity="0.65"/>
+      <path d="M 1620 910 Q 1300 840 960 755" stroke="url(#dirtPathGrad)" stroke-width="54" stroke-linecap="round" fill="none" opacity="0.65"/>
+      <ellipse cx="960" cy="765" rx="150" ry="48" fill="url(#dirtPathGrad)" opacity="0.8"/>
+
+      <!-- Decorative Background Wooden Fence along the Horizon -->
+      <g opacity="0.9">
+        <!-- Left horizon fence -->
+        <rect x="420" y="425" width="440" height="10" rx="4" fill="#D99B52" stroke="#78350F" stroke-width="2"/>
+        <rect x="420" y="448" width="440" height="10" rx="4" fill="#D99B52" stroke="#78350F" stroke-width="2"/>
+        <g fill="#E6A968" stroke="#78350F" stroke-width="2">
+          <rect x="440" y="408" width="14" height="62" rx="4"/>
+          <rect x="510" y="408" width="14" height="62" rx="4"/>
+          <rect x="580" y="408" width="14" height="62" rx="4"/>
+          <rect x="650" y="408" width="14" height="62" rx="4"/>
+          <rect x="720" y="408" width="14" height="62" rx="4"/>
+          <rect x="790" y="408" width="14" height="62" rx="4"/>
+          <rect x="850" y="408" width="14" height="62" rx="4"/>
+        </g>
+        <!-- Center-right horizon fence -->
+        <rect x="1050" y="415" width="430" height="10" rx="4" fill="#D99B52" stroke="#78350F" stroke-width="2"/>
+        <rect x="1050" y="438" width="430" height="10" rx="4" fill="#D99B52" stroke="#78350F" stroke-width="2"/>
+        <g fill="#E6A968" stroke="#78350F" stroke-width="2">
+          <rect x="1065" y="398" width="14" height="62" rx="4"/>
+          <rect x="1135" y="398" width="14" height="62" rx="4"/>
+          <rect x="1205" y="398" width="14" height="62" rx="4"/>
+          <rect x="1275" y="398" width="14" height="62" rx="4"/>
+          <rect x="1345" y="398" width="14" height="62" rx="4"/>
+          <rect x="1415" y="398" width="14" height="62" rx="4"/>
+        </g>
+      </g>
+
+      <!-- Meadow Grass Tufts & Wildflowers -->
+      <g opacity="0.85">
+        <path d="M520 560 l-8 -18 l10 12 l4 -20 l4 20 l10 -12 l-8 18 Z" fill="#2E7D18"/>
+        <path d="M1380 570 l-8 -18 l10 12 l4 -20 l4 20 l10 -12 l-8 18 Z" fill="#2E7D18"/>
+        <path d="M620 860 l-8 -18 l10 12 l4 -20 l4 20 l10 -12 l-8 18 Z" fill="#2E7D18"/>
+        <path d="M1310 870 l-8 -18 l10 12 l4 -20 l4 20 l10 -12 l-8 18 Z" fill="#2E7D18"/>
+        <path d="M820 960 l-8 -18 l10 12 l4 -20 l4 20 l10 -12 l-8 18 Z" fill="#2E7D18"/>
+        <path d="M1110 950 l-8 -18 l10 12 l4 -20 l4 20 l10 -12 l-8 18 Z" fill="#2E7D18"/>
+        <!-- Cute Meadow Flowers -->
+        <g transform="translate(560, 575)">
+          <circle cx="0" cy="0" r="9" fill="#F472B6"/><circle cx="0" cy="0" r="4" fill="#FACC15"/>
+        </g>
+        <g transform="translate(1345, 585)">
+          <circle cx="0" cy="0" r="9" fill="#FBBF24"/><circle cx="0" cy="0" r="4" fill="#FFF"/>
+        </g>
+        <g transform="translate(750, 880)">
+          <circle cx="0" cy="0" r="10" fill="#FB7185"/><circle cx="0" cy="0" r="4" fill="#FEF08A"/>
+        </g>
+        <g transform="translate(1190, 885)">
+          <circle cx="0" cy="0" r="10" fill="#60A5FA"/><circle cx="0" cy="0" r="4" fill="#FEF08A"/>
+        </g>
+      </g>
+
+      <!-- =================================================================== -->
+      <!-- 2. HIDING SPOT BACKGROUNDS (Behind the Hiding Animals)              -->
+      <!-- =================================================================== -->
+      <g id="hiding-props-back">
+        <!-- [BARN BACK LAYER - Top Left] (Horse peeks from right side of barn) -->
+        <g transform="translate(65, 165)" filter="url(#dropShadow)">
+          <!-- Silo behind barn -->
+          <rect x="260" y="35" width="76" height="235" rx="8" fill="#E2E8F0" stroke="#64748B" stroke-width="3"/>
+          <path d="M258 40 Q298 -15 338 40 Z" fill="#EF4444" stroke="#991B1B" stroke-width="3"/>
+          <!-- Tree trunk on top right (Bird perches in upper right tree) -->
+        </g>
+
+        <!-- [TREE TRUNK & BACK CANOPY - Top Right] (Bird perches at 1615, 290) -->
+        <g filter="url(#dropShadow)">
+          <!-- Sturdy Tree Trunk -->
+          <path d="M 1640 480 Q 1655 370 1635 260 L 1705 260 Q 1685 370 1715 485 Z" fill="#8C4A15" stroke="#5C2E09" stroke-width="4"/>
+          <path d="M 1650 320 Q 1595 295 1565 280" stroke="#8C4A15" stroke-width="22" stroke-linecap="round" fill="none"/>
+          <!-- Back Canopy -->
+          <circle cx="1675" cy="215" r="115" fill="url(#foliageRich)"/>
+          <circle cx="1575" cy="235" r="90" fill="url(#foliageRich)"/>
+          <circle cx="1765" cy="245" r="90" fill="url(#foliageRich)"/>
+        </g>
+
+        <!-- [HAYSTACK BACK BALE - Mid Right] (Cow peeks from behind main haystack) -->
+        <g filter="url(#softShadow)">
+          <ellipse cx="1775" cy="595" rx="85" ry="62" fill="url(#hayGrad)" stroke="#B45309" stroke-width="3"/>
+        </g>
+
+        <!-- [WOODEN FENCE NEAR GOAT - Bottom Right] -->
+        <g filter="url(#softShadow)">
+          <rect x="1480" y="885" width="350" height="18" rx="6" fill="url(#woodLightGrad)" stroke="#5E300B" stroke-width="3"/>
+          <rect x="1480" y="925" width="350" height="18" rx="6" fill="url(#woodLightGrad)" stroke="#5E300B" stroke-width="3"/>
+          <rect x="1505" y="855" width="24" height="115" rx="6" fill="url(#woodPostGrad)" stroke="#5E300B" stroke-width="3"/>
+          <rect x="1655" y="855" width="24" height="115" rx="6" fill="url(#woodPostGrad)" stroke="#5E300B" stroke-width="3"/>
+          <rect x="1800" y="855" width="24" height="115" rx="6" fill="url(#woodPostGrad)" stroke="#5E300B" stroke-width="3"/>
+        </g>
+
+        <!-- [CLAY POT BACK - Bottom Center-Left] (Cat peeks from inside/behind pots) -->
+        <g filter="url(#softShadow)">
+          <!-- Back rim of the big pot so the cat looks tucked inside/behind -->
+          <ellipse cx="645" cy="865" rx="68" ry="20" fill="#7C2D12" stroke="#431407" stroke-width="3"/>
+        </g>
+
+        <!-- [WATER TROUGH BACK RIM - Mid-Bottom Right] (Duck peeks from trough) -->
+        <g filter="url(#softShadow)">
+          <path d="M 1245 795 L 1465 795 L 1450 865 L 1260 865 Z" fill="#64748B" stroke="#334155" stroke-width="4"/>
+          <ellipse cx="1355" cy="802" rx="108" ry="26" fill="#475569" stroke="#1E293B" stroke-width="4"/>
+          <ellipse cx="1355" cy="806" rx="98" ry="20" fill="url(#waterGrad)"/>
+        </g>
+      </g>
+
+      <!-- =================================================================== -->
+      <!-- 3. CENTRAL ANIMAL PEN BACK WALL & FLOOR (Center of 16:9 Screen)     -->
+      <!-- =================================================================== -->
+      <g id="central-pen-back">
+        <!-- Pen Ground Shadow -->
+        <ellipse cx="960" cy="605" rx="395" ry="185" fill="#255E12" opacity="0.55"/>
+
+        <!-- Soft Golden Straw & Grass Enclosure Floor -->
+        <ellipse cx="960" cy="595" rx="375" ry="168" fill="url(#penFloorGrad)" stroke="#B45309" stroke-width="6"/>
+        <ellipse cx="960" cy="592" rx="345" ry="145" fill="#FDE047" opacity="0.45"/>
+        <!-- Straw texture lines inside pen -->
+        <g stroke="#D97706" stroke-width="3" stroke-linecap="round" opacity="0.55">
+          <path d="M720 560 l35 -8 M750 630 l40 6 M890 520 l38 -5 M1080 540 l35 8 M1140 625 l-40 7 M860 650 l45 -4 M1020 660 l35 -6"/>
+        </g>
+
+        <!-- Back & Upper Side Wooden Fence Rails of the Central Pen -->
+        <g filter="url(#softShadow)">
+          <!-- Back Top & Bottom Horizontal Rails -->
+          <path d="M 610 535 Q 960 410 1310 535" stroke="#8C4A15" stroke-width="22" stroke-linecap="round" fill="none"/>
+          <path d="M 610 535 Q 960 410 1310 535" stroke="url(#woodLightGrad)" stroke-width="15" stroke-linecap="round" fill="none"/>
+
+          <path d="M 600 570 Q 960 445 1320 570" stroke="#8C4A15" stroke-width="22" stroke-linecap="round" fill="none"/>
+          <path d="M 600 570 Q 960 445 1320 570" stroke="url(#woodLightGrad)" stroke-width="15" stroke-linecap="round" fill="none"/>
+
+          <!-- Back Fence Posts -->
+          <g fill="url(#woodPostGrad)" stroke="#5E300B" stroke-width="3.5">
+            <rect x="595" y="495" width="26" height="105" rx="8"/>
+            <rect x="705" y="455" width="26" height="105" rx="8"/>
+            <rect x="825" y="430" width="26" height="105" rx="8"/>
+            <rect x="947" y="420" width="26" height="105" rx="8"/>
+            <rect x="1069" y="430" width="26" height="105" rx="8"/>
+            <rect x="1189" y="455" width="26" height="105" rx="8"/>
+            <rect x="1299" y="495" width="26" height="105" rx="8"/>
+          </g>
+
+          <!-- Cute Pen Welcome Arch Sign on Back Fence -->
+          <g transform="translate(960, 425)">
+            <rect x="-95" y="-26" width="190" height="42" rx="12" fill="#FFFBEB" stroke="#92400E" stroke-width="4"/>
+            <circle cx="-80" cy="-5" r="4" fill="#92400E"/>
+            <circle cx="80" cy="-5" r="4" fill="#92400E"/>
+            <text x="0" y="2" text-anchor="middle" font-family="var(--font-main)" font-weight="900" font-size="20" fill="#78350F">ANIMAL PEN</text>
+          </g>
+        </g>
+      </g>
+
+      <!-- =================================================================== -->
+      <!-- 4. HIDDEN ANIMALS LAYER (Behind Foreground Props Initially)         -->
+      <!-- =================================================================== -->
+      <g id="animals-hiding-layer">
+
+        <!-- 1. HORSE (Peeking from beside the Red Barn - Top Left) -->
+        <g id="animal-horse" class="animal-actor" data-animal="horse" transform="translate(360, 410)">
+          <g class="animal-inner idle-breathe">
+            <!-- Generous Invisible Hitbox for Young Learners -->
+            <ellipse cx="0" cy="-45" rx="85" ry="85" fill="transparent"/>
+            <!-- Shadow -->
+            <ellipse cx="0" cy="12" rx="48" ry="15" fill="rgba(0,0,0,0.22)"/>
+            <!-- Swishing Tail -->
+            <path d="M -42 -35 Q -72 -25 -64 5 Q -50 -5 -40 -20 Z" fill="#451A03" stroke="#270E02" stroke-width="3"/>
+            <!-- Legs -->
+            <rect x="-32" y="-18" width="14" height="32" rx="6" fill="#9A5820" stroke="#5E300B" stroke-width="3"/>
+            <rect x="-32" y="6" width="14" height="9" rx="3" fill="#3B1D06"/>
+            <rect x="-12" y="-15" width="14" height="30" rx="6" fill="#B4692A" stroke="#5E300B" stroke-width="3"/>
+            <rect x="-12" y="7" width="14" height="9" rx="3" fill="#3B1D06"/>
+            <rect x="12" y="-18" width="14" height="32" rx="6" fill="#9A5820" stroke="#5E300B" stroke-width="3"/>
+            <rect x="12" y="6" width="14" height="9" rx="3" fill="#3B1D06"/>
+            <rect x="28" y="-15" width="14" height="30" rx="6" fill="#B4692A" stroke="#5E300B" stroke-width="3"/>
+            <rect x="28" y="7" width="14" height="9" rx="3" fill="#3B1D06"/>
+            <!-- Body -->
+            <ellipse cx="-2" cy="-35" rx="48" ry="30" fill="#C87533" stroke="#5E300B" stroke-width="3.5"/>
+            <ellipse cx="-8" cy="-42" rx="30" ry="15" fill="#DF8E49" opacity="0.5"/>
+            <!-- Neck & Mane -->
+            <path d="M 18 -58 Q 25 -95 42 -95 Q 35 -50 18 -38 Z" fill="#451A03"/>
+            <path d="M 15 -42 L 32 -88 L 54 -78 L 40 -30 Z" fill="#C87533" stroke="#5E300B" stroke-width="3.5"/>
+            <!-- Ears -->
+            <ellipse cx="32" cy="-98" rx="7" ry="15" transform="rotate(-15 32 -98)" fill="#C87533" stroke="#5E300B" stroke-width="3"/>
+            <ellipse cx="46" cy="-96" rx="7" ry="15" transform="rotate(15 46 -96)" fill="#C87533" stroke="#5E300B" stroke-width="3"/>
+            <!-- Head & Snout -->
+            <ellipse cx="48" cy="-76" rx="26" ry="19" transform="rotate(18 48 -76)" fill="#D6833E" stroke="#5E300B" stroke-width="3.5"/>
+            <ellipse cx="66" cy="-69" rx="15" ry="14" transform="rotate(18 66 -69)" fill="#FDE68A" stroke="#5E300B" stroke-width="3"/>
+            <!-- White Blaze on Forehead -->
+            <path d="M 44 -90 Q 52 -82 54 -72 Q 46 -75 44 -90 Z" fill="#FFFFFF"/>
+            <!-- Expressive Eyes & Nostrils -->
+            <circle cx="48" cy="-80" r="5.5" fill="#1E1B18"/>
+            <circle cx="46.5" cy="-82" r="2" fill="#FFFFFF"/>
+            <circle cx="68" cy="-71" r="2.5" fill="#5E300B"/>
+            <path d="M 60 -62 Q 66 -58 72 -63" stroke="#5E300B" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          </g>
+        </g>
+
+        <!-- 2. DOG (Peeking from behind Leafy Green Bush - Mid Left) -->
+        <g id="animal-dog" class="animal-actor" data-animal="dog" transform="translate(215, 650)">
+          <g class="animal-inner idle-breathe">
+            <ellipse cx="0" cy="-35" rx="80" ry="75" fill="transparent"/>
+            <ellipse cx="0" cy="12" rx="42" ry="13" fill="rgba(0,0,0,0.22)"/>
+            <!-- Wagging Tail -->
+            <path d="M -34 -32 Q -58 -52 -46 -64 Q -32 -52 -26 -30 Z" fill="#D97706" stroke="#78350F" stroke-width="3"/>
+            <!-- Legs -->
+            <rect x="-26" y="-14" width="13" height="24" rx="6" fill="#F59E0B" stroke="#78350F" stroke-width="3"/>
+            <rect x="-10" y="-12" width="13" height="24" rx="6" fill="#FBBF24" stroke="#78350F" stroke-width="3"/>
+            <rect x="10" y="-14" width="13" height="24" rx="6" fill="#F59E0B" stroke="#78350F" stroke-width="3"/>
+            <rect x="24" y="-12" width="13" height="24" rx="6" fill="#FBBF24" stroke="#78350F" stroke-width="3"/>
+            <!-- Body -->
+            <ellipse cx="0" cy="-28" rx="38" ry="25" fill="#FBBF24" stroke="#78350F" stroke-width="3.5"/>
+            <ellipse cx="-8" cy="-30" rx="14" ry="10" fill="#92400E" opacity="0.8"/>
+            <!-- Red Collar -->
+            <path d="M 14 -45 Q 25 -32 32 -42" stroke="#EF4444" stroke-width="7" stroke-linecap="round" fill="none"/>
+            <circle cx="26" cy="-34" r="5" fill="#FEF08A" stroke="#B45309" stroke-width="2"/>
+            <!-- Head -->
+            <circle cx="26" cy="-58" r="25" fill="#FBBF24" stroke="#78350F" stroke-width="3.5"/>
+            <!-- Floppy Ears -->
+            <ellipse cx="8" cy="-56" rx="9" ry="18" transform="rotate(20 8 -56)" fill="#92400E" stroke="#451A03" stroke-width="3"/>
+            <ellipse cx="44" cy="-58" rx="8" ry="17" transform="rotate(-18 44 -58)" fill="#92400E" stroke="#451A03" stroke-width="3"/>
+            <!-- Muzzle & Happy Tongue -->
+            <ellipse cx="32" cy="-50" rx="14" ry="11" fill="#FFFBEB" stroke="#78350F" stroke-width="2.5"/>
+            <path d="M 30 -41 Q 34 -30 40 -38" fill="#FB7185" stroke="#9F1239" stroke-width="2"/>
+            <ellipse cx="36" cy="-54" rx="5.5" ry="4" fill="#1E1B18"/>
+            <!-- Eyes -->
+            <circle cx="20" cy="-64" r="4.5" fill="#1E1B18"/>
+            <circle cx="19" cy="-65.5" r="1.8" fill="#FFFFFF"/>
+            <circle cx="34" cy="-64" r="4.5" fill="#1E1B18"/>
+            <circle cx="33" cy="-65.5" r="1.8" fill="#FFFFFF"/>
+          </g>
+        </g>
+
+        <!-- 3. CHICKEN (Peeking from behind Wooden Barrels - Bottom Left) -->
+        <g id="animal-chicken" class="animal-actor" data-animal="chicken" transform="translate(275, 860)">
+          <g class="animal-inner idle-breathe">
+            <ellipse cx="0" cy="-35" rx="75" ry="70" fill="transparent"/>
+            <ellipse cx="0" cy="10" rx="34" ry="11" fill="rgba(0,0,0,0.22)"/>
+            <!-- Orange Legs -->
+            <path d="M -8 -8 L -8 8 M -14 8 L -2 8" stroke="#F97316" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 8 -8 L 8 8 M 2 8 L 14 8" stroke="#F97316" stroke-width="4" stroke-linecap="round"/>
+            <!-- Tail Feathers -->
+            <path d="M -24 -32 Q -48 -52 -36 -62 Q -25 -52 -20 -38" fill="#FFFBEB" stroke="#78350F" stroke-width="3"/>
+            <path d="M -26 -26 Q -52 -38 -42 -48 Q -28 -42 -20 -30" fill="#FDE68A" stroke="#78350F" stroke-width="3"/>
+            <!-- Plump Body & Head -->
+            <ellipse cx="0" cy="-28" rx="30" ry="25" fill="#FFFBEB" stroke="#78350F" stroke-width="3.5"/>
+            <circle cx="18" cy="-48" r="19" fill="#FFFBEB" stroke="#78350F" stroke-width="3.5"/>
+            <!-- Red Comb & Wattle -->
+            <path d="M 10 -65 Q 14 -78 20 -67 Q 26 -78 30 -66 Q 35 -72 34 -60 Z" fill="#EF4444" stroke="#991B1B" stroke-width="2.5"/>
+            <ellipse cx="28" cy="-36" rx="5" ry="7" fill="#EF4444" stroke="#991B1B" stroke-width="2"/>
+            <!-- Wing -->
+            <ellipse cx="-2" cy="-26" rx="16" ry="11" transform="rotate(-10 -2 -26)" fill="#FDE68A" stroke="#78350F" stroke-width="3"/>
+            <!-- Beak & Eye -->
+            <polygon points="34,-52 48,-46 34,-41" fill="#F59E0B" stroke="#78350F" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="24" cy="-52" r="4.2" fill="#1E1B18"/>
+            <circle cx="22.8" cy="-53.5" r="1.6" fill="#FFFFFF"/>
+          </g>
+        </g>
+
+        <!-- 4. CAT (Peeking from inside/behind Large Terracotta Clay Pots - Bottom Center-Left) -->
+        <g id="animal-cat" class="animal-actor" data-animal="cat" transform="translate(645, 865)">
+          <g class="animal-inner idle-breathe">
+            <ellipse cx="0" cy="-35" rx="78" ry="72" fill="transparent"/>
+            <ellipse cx="0" cy="10" rx="36" ry="11" fill="rgba(0,0,0,0.22)"/>
+            <!-- Graceful Curved Tail -->
+            <path d="M -28 -22 Q -56 -48 -42 -68 Q -32 -75 -28 -64 Q -38 -48 -22 -26" fill="#FB923C" stroke="#7C2D12" stroke-width="3"/>
+            <!-- Paws/Legs -->
+            <rect x="-20" y="-12" width="11" height="22" rx="5" fill="#FB923C" stroke="#7C2D12" stroke-width="3"/>
+            <rect x="-6" y="-10" width="11" height="20" rx="5" fill="#FDBA74" stroke="#7C2D12" stroke-width="3"/>
+            <rect x="8" y="-12" width="11" height="22" rx="5" fill="#FB923C" stroke="#7C2D12" stroke-width="3"/>
+            <rect x="20" y="-10" width="11" height="20" rx="5" fill="#FDBA74" stroke="#7C2D12" stroke-width="3"/>
+            <!-- Body -->
+            <ellipse cx="0" cy="-26" rx="32" ry="22" fill="#FB923C" stroke="#7C2D12" stroke-width="3.5"/>
+            <!-- Tabby Stripes -->
+            <path d="M -10 -46 L -6 -34 M 0 -47 L 2 -35" stroke="#9A3412" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- Cute Head & Pointy Ears -->
+            <polygon points="4,-66 10,-88 24,-70" fill="#FB923C" stroke="#7C2D12" stroke-width="3.5" stroke-linejoin="round"/>
+            <polygon points="9,-68 12,-82 20,-70" fill="#FDA4AF"/>
+            <polygon points="24,-70 38,-88 42,-64" fill="#FB923C" stroke="#7C2D12" stroke-width="3.5" stroke-linejoin="round"/>
+            <polygon points="27,-70 36,-82 38,-66" fill="#FDA4AF"/>
+            <circle cx="22" cy="-54" r="22" fill="#FB923C" stroke="#7C2D12" stroke-width="3.5"/>
+            <!-- White Cheeks & Pink Nose -->
+            <ellipse cx="18" cy="-48" rx="9" ry="7" fill="#FFF7ED"/>
+            <ellipse cx="29" cy="-48" rx="9" ry="7" fill="#FFF7ED"/>
+            <polygon points="20,-52 27,-52 23.5,-47" fill="#F43F5E"/>
+            <path d="M 18 -44 Q 23.5 -40 29 -44" stroke="#7C2D12" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            <!-- Whiskers -->
+            <path d="M 6 -49 L -6 -52 M 6 -45 L -6 -45 M 38 -49 L 50 -52 M 38 -45 L 50 -45" stroke="#7C2D12" stroke-width="2" stroke-linecap="round"/>
+            <!-- Eyes -->
+            <circle cx="15" cy="-57" r="4.2" fill="#064E3B"/>
+            <circle cx="14" cy="-58.5" r="1.6" fill="#FFFFFF"/>
+            <circle cx="31" cy="-57" r="4.2" fill="#064E3B"/>
+            <circle cx="30" cy="-58.5" r="1.6" fill="#FFFFFF"/>
+          </g>
+        </g>
+
+        <!-- 5. DUCK (Peeking from behind the Water Trough - Mid-Bottom Right) -->
+        <g id="animal-duck" class="animal-actor" data-animal="duck" transform="translate(1355, 800)">
+          <g class="animal-inner idle-breathe">
+            <ellipse cx="0" cy="-35" rx="75" ry="70" fill="transparent"/>
+            <ellipse cx="0" cy="10" rx="34" ry="10" fill="rgba(0,0,0,0.2)"/>
+            <!-- Webbed Orange Feet -->
+            <path d="M -8 -6 L -8 8 L -16 11 L -2 11 Z" fill="#F97316" stroke="#9A3412" stroke-width="2"/>
+            <path d="M 8 -6 L 8 8 L 2 11 L 16 11 Z" fill="#F97316" stroke="#9A3412" stroke-width="2"/>
+            <!-- Cute Duck Body -->
+            <ellipse cx="0" cy="-24" rx="31" ry="21" fill="#FDE047" stroke="#A16207" stroke-width="3.5"/>
+            <path d="M -25 -28 L -38 -38 L -28 -18 Z" fill="#FDE047" stroke="#A16207" stroke-width="3" stroke-linejoin="round"/>
+            <!-- Wing -->
+            <ellipse cx="-2" cy="-24" rx="17" ry="10" transform="rotate(-8 -2 -24)" fill="#FACC15" stroke="#A16207" stroke-width="3"/>
+            <!-- Duck Head & Fluffy Tuft -->
+            <circle cx="18" cy="-48" r="18" fill="#FDE047" stroke="#A16207" stroke-width="3.5"/>
+            <path d="M 14 -65 Q 18 -74 24 -65" fill="#FDE047" stroke="#A16207" stroke-width="3" stroke-linecap="round"/>
+            <!-- Orange Duck Bill -->
+            <path d="M 32 -52 Q 49 -52 49 -45 Q 49 -39 32 -41 Z" fill="#FB923C" stroke="#9A3412" stroke-width="2.8"/>
+            <!-- Eye -->
+            <circle cx="23" cy="-51" r="4" fill="#1E1B18"/>
+            <circle cx="21.8" cy="-52.5" r="1.5" fill="#FFFFFF"/>
+          </g>
+        </g>
+
+        <!-- 6. GOAT (Peeking from behind Flower Bush & Rocks near Fence - Bottom Right) -->
+        <g id="animal-goat" class="animal-actor" data-animal="goat" transform="translate(1640, 885)">
+          <g class="animal-inner idle-breathe">
+            <ellipse cx="0" cy="-40" rx="80" ry="75" fill="transparent"/>
+            <ellipse cx="0" cy="12" rx="40" ry="12" fill="rgba(0,0,0,0.22)"/>
+            <!-- Legs -->
+            <rect x="-24" y="-14" width="11" height="26" rx="5" fill="#D6D3D1" stroke="#57534E" stroke-width="3"/>
+            <rect x="-10" y="-12" width="11" height="24" rx="5" fill="#E7E5E4" stroke="#57534E" stroke-width="3"/>
+            <rect x="8" y="-14" width="11" height="26" rx="5" fill="#D6D3D1" stroke="#57534E" stroke-width="3"/>
+            <rect x="20" y="-12" width="11" height="24" rx="5" fill="#E7E5E4" stroke="#57534E" stroke-width="3"/>
+            <!-- Body & Tail -->
+            <path d="M 28 -36 L 42 -48 L 36 -28 Z" fill="#E7E5E4" stroke="#57534E" stroke-width="3"/>
+            <ellipse cx="2" cy="-30" rx="36" ry="24" fill="#F5F5F4" stroke="#57534E" stroke-width="3.5"/>
+            <!-- Curved Goat Horns -->
+            <path d="M -18 -72 Q -8 -95 6 -84 Q -4 -76 -10 -68 Z" fill="#D6D3D1" stroke="#57534E" stroke-width="3"/>
+            <path d="M -28 -72 Q -20 -95 -6 -84 Q -15 -76 -20 -68 Z" fill="#A8A29E" stroke="#57534E" stroke-width="3"/>
+            <!-- Head, Ears & Cute Goatee Beard -->
+            <ellipse cx="-2" cy="-60" rx="10" ry="5" transform="rotate(25 -2 -60)" fill="#F5F5F4" stroke="#57534E" stroke-width="3"/>
+            <ellipse cx="-24" cy="-58" rx="22" ry="17" transform="rotate(-12 -24 -58)" fill="#F5F5F4" stroke="#57534E" stroke-width="3.5"/>
+            <!-- Goatee Beard -->
+            <path d="M -36 -43 L -42 -28 L -32 -32 L -28 -42 Z" fill="#E7E5E4" stroke="#57534E" stroke-width="2.5"/>
+            <!-- Snout & Smile -->
+            <ellipse cx="-38" cy="-53" rx="9" ry="8" fill="#FDA4AF" stroke="#57534E" stroke-width="2.5"/>
+            <circle cx="-40" cy="-55" r="2" fill="#881337"/>
+            <path d="M -38 -48 Q -32 -45 -28 -49" stroke="#57534E" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            <!-- Eye -->
+            <circle cx="-24" cy="-62" r="4.5" fill="#1E1B18"/>
+            <circle cx="-25" cy="-63.5" r="1.6" fill="#FFFFFF"/>
+          </g>
+        </g>
+
+        <!-- 7. COW (Peeking from behind Large Golden Haystack - Mid Right) -->
+        <g id="animal-cow" class="animal-actor" data-animal="cow" transform="translate(1685, 595)">
+          <g class="animal-inner idle-breathe">
+            <ellipse cx="0" cy="-42" rx="88" ry="82" fill="transparent"/>
+            <ellipse cx="0" cy="12" rx="48" ry="15" fill="rgba(0,0,0,0.22)"/>
+            <!-- Tail -->
+            <path d="M 40 -35 Q 58 -22 52 -5" stroke="#57534E" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <ellipse cx="52" cy="-3" rx="5" ry="8" fill="#1E1B18"/>
+            <!-- Legs -->
+            <rect x="-30" y="-16" width="14" height="28" rx="6" fill="#FFFFFF" stroke="#1E1B18" stroke-width="3"/>
+            <rect x="-12" y="-14" width="14" height="28" rx="6" fill="#F5F5F4" stroke="#1E1B18" stroke-width="3"/>
+            <rect x="10" y="-16" width="14" height="28" rx="6" fill="#FFFFFF" stroke="#1E1B18" stroke-width="3"/>
+            <rect x="26" y="-14" width="14" height="28" rx="6" fill="#F5F5F4" stroke="#1E1B18" stroke-width="3"/>
+            <!-- Plump Body with Black Patches -->
+            <ellipse cx="0" cy="-34" rx="46" ry="30" fill="#FFFFFF" stroke="#1E1B18" stroke-width="3.5"/>
+            <ellipse cx="12" cy="-42" rx="18" ry="13" fill="#1E1B18"/>
+            <ellipse cx="-14" cy="-26" rx="12" ry="9" fill="#1E1B18"/>
+            <!-- Head, Horns & Ears -->
+            <path d="M -38 -78 Q -44 -90 -32 -86" fill="#FDE68A" stroke="#78350F" stroke-width="3"/>
+            <path d="M -14 -78 Q -8 -90 -20 -86" fill="#FDE68A" stroke="#78350F" stroke-width="3"/>
+            <ellipse cx="-48" cy="-66" rx="10" ry="6" transform="rotate(-20 -48 -66)" fill="#FFFFFF" stroke="#1E1B18" stroke-width="3"/>
+            <ellipse cx="-4" cy="-66" rx="10" ry="6" transform="rotate(20 -4 -66)" fill="#1E1B18" stroke="#1E1B18" stroke-width="3"/>
+            <circle cx="-26" cy="-58" r="24" fill="#FFFFFF" stroke="#1E1B18" stroke-width="3.5"/>
+            <!-- Big Pink Muzzle -->
+            <ellipse cx="-28" cy="-48" rx="20" ry="13" fill="#FBCFE8" stroke="#9D174D" stroke-width="3"/>
+            <circle cx="-35" cy="-50" r="3" fill="#831843"/>
+            <circle cx="-21" cy="-50" r="3" fill="#831843"/>
+            <path d="M -34 -42 Q -28 -37 -22 -42" stroke="#831843" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <!-- Eyes -->
+            <circle cx="-34" cy="-64" r="4.5" fill="#1E1B18"/>
+            <circle cx="-35" cy="-65.5" r="1.6" fill="#FFFFFF"/>
+            <circle cx="-18" cy="-64" r="4.5" fill="#1E1B18"/>
+            <circle cx="-19" cy="-65.5" r="1.6" fill="#FFFFFF"/>
+          </g>
+        </g>
+
+        <!-- 8. BIRD (Perched and Peeking from Tree Branches - Top Right) -->
+        <g id="animal-bird" class="animal-actor" data-animal="bird" transform="translate(1600, 265)">
+          <g class="animal-inner idle-breathe">
+            <ellipse cx="0" cy="-22" rx="72" ry="68" fill="transparent"/>
+            <ellipse cx="0" cy="8" rx="24" ry="8" fill="rgba(0,0,0,0.2)"/>
+            <!-- Tiny Legs -->
+            <path d="M -5 -4 L -5 6 M 5 -4 L 5 6" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- Tail Feathers -->
+            <path d="M 18 -18 L 38 -28 L 34 -12 Z" fill="#0284C7" stroke="#0C4A6E" stroke-width="3" stroke-linejoin="round"/>
+            <!-- Round Bluebird Body -->
+            <ellipse cx="0" cy="-20" rx="24" ry="20" fill="#38BDF8" stroke="#0C4A6E" stroke-width="3.5"/>
+            <ellipse cx="-4" cy="-14" rx="15" ry="11" fill="#BAE6FD"/>
+            <!-- Head Crest -->
+            <path d="M -4 -39 Q 0 -52 8 -40" fill="#38BDF8" stroke="#0C4A6E" stroke-width="3" stroke-linecap="round"/>
+            <!-- Wing -->
+            <ellipse cx="4" cy="-20" rx="13" ry="9" transform="rotate(12 4 -20)" fill="#0284C7" stroke="#0C4A6E" stroke-width="3"/>
+            <!-- Yellow Beak & Expressive Eye -->
+            <polygon points="-22,-25 -36,-20 -22,-15" fill="#FACC15" stroke="#854D0E" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="-11" cy="-24" r="4.5" fill="#1E1B18"/>
+            <circle cx="-12.5" cy="-25.5" r="1.7" fill="#FFFFFF"/>
+            <!-- Rosy Cheek -->
+            <ellipse cx="-6" cy="-18" rx="4" ry="2.5" fill="#FB7185" opacity="0.7"/>
+          </g>
+        </g>
+
+      </g>
+
+      <!-- =================================================================== -->
+      <!-- 5. FOREGROUND PROPS LAYER (Partially Covers Hiding Animals!)        -->
+      <!-- =================================================================== -->
+      <g id="hiding-props-front" pointer-events="none">
+
+        <!-- [1. RED BARN FOREGROUND - Covers Left Side of Horse] -->
+        <g transform="translate(55, 165)" filter="url(#dropShadow)">
+          <!-- Main Red Barn Building -->
+          <polygon points="20,95 160,10 300,95 300,265 20,265" fill="url(#barnWallGrad)" stroke="#7F1D1D" stroke-width="5" stroke-linejoin="round"/>
+          <!-- White Barn Trim & X Doors -->
+          <rect x="65" y="145" width="190" height="120" rx="6" fill="#991B1B" stroke="#FFFFFF" stroke-width="6"/>
+          <line x1="65" y1="145" x2="160" y2="265" stroke="#FFFFFF" stroke-width="6"/>
+          <line x1="160" y1="145" x2="65" y2="265" stroke="#FFFFFF" stroke-width="6"/>
+          <line x1="160" y1="145" x2="255" y2="265" stroke="#FFFFFF" stroke-width="6"/>
+          <line x1="255" y1="145" x2="160" y2="265" stroke="#FFFFFF" stroke-width="6"/>
+          <line x1="160" y1="145" x2="160" y2="265" stroke="#FFFFFF" stroke-width="6"/>
+          <!-- Hayloft Window -->
+          <rect x="130" y="68" width="60" height="50" rx="6" fill="#451A03" stroke="#FFFFFF" stroke-width="5"/>
+          <line x1="160" y1="68" x2="160" y2="118" stroke="#FFFFFF" stroke-width="4"/>
+          <line x1="130" y1="93" x2="190" y2="93" stroke="#FFFFFF" stroke-width="4"/>
+          <!-- Gambrel Barn Roof -->
+          <polyline points="5,105 70,38 160,2 250,38 315,105" fill="none" stroke="url(#barnRoofGrad)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="12,108 73,44 160,10 247,44 308,108" fill="none" stroke="#FEF2F2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+
+        <!-- [2. LEAFY GREEN BUSH - Covers Lower Body of Dog at (215, 650)] -->
+        <g filter="url(#dropShadow)">
+          <ellipse cx="210" cy="672" rx="105" ry="22" fill="#1E5610" opacity="0.45"/>
+          <circle cx="150" cy="645" r="46" fill="url(#foliageRich)" stroke="#14532D" stroke-width="3"/>
+          <circle cx="265" cy="648" r="44" fill="url(#foliageRich)" stroke="#14532D" stroke-width="3"/>
+          <circle cx="208" cy="638" r="54" fill="url(#foliageLight)" stroke="#14532D" stroke-width="3"/>
+          <!-- Cute Berries/Blossoms on Bush -->
+          <circle cx="170" cy="635" r="6" fill="#F43F5E"/><circle cx="235" cy="628" r="6" fill="#F43F5E"/><circle cx="205" cy="655" r="6" fill="#F43F5E"/>
+        </g>
+
+        <!-- [3. WOODEN BARRELS - Covers Lower Body of Chicken at (275, 860)] -->
+        <g filter="url(#dropShadow)">
+          <!-- Left Barrel -->
+          <g transform="translate(185, 805)">
+            <rect x="0" y="0" width="76" height="96" rx="22" fill="url(#woodLightGrad)" stroke="#5E300B" stroke-width="4"/>
+            <rect x="2" y="18" width="72" height="10" rx="3" fill="#475569" stroke="#1E293B" stroke-width="2"/>
+            <rect x="2" y="66" width="72" height="10" rx="3" fill="#475569" stroke="#1E293B" stroke-width="2"/>
+          </g>
+          <!-- Front Barrel directly in front of Chicken's legs -->
+          <g transform="translate(245, 835)">
+            <rect x="0" y="0" width="74" height="86" rx="20" fill="url(#woodPostGrad)" stroke="#5E300B" stroke-width="4"/>
+            <rect x="2" y="16" width="70" height="9" rx="3" fill="#475569" stroke="#1E293B" stroke-width="2"/>
+            <rect x="2" y="58" width="70" height="9" rx="3" fill="#475569" stroke="#1E293B" stroke-width="2"/>
+          </g>
+        </g>
+
+        <!-- [4. LARGE TERRACOTTA CLAY POTS - Covers Lower Body of Cat at (645, 865)] -->
+        <g filter="url(#dropShadow)">
+          <!-- Main Large Clay Pot -->
+          <path d="M 582 865 Q 575 935 608 955 L 682 955 Q 715 935 708 865 Z" fill="url(#clayPotGrad)" stroke="#7C2D12" stroke-width="4"/>
+          <rect x="572" y="852" width="146" height="22" rx="10" fill="#FB923C" stroke="#7C2D12" stroke-width="4"/>
+          <!-- Smaller Side Clay Pot -->
+          <path d="M 692 895 Q 688 945 710 960 L 760 960 Q 782 945 778 895 Z" fill="url(#clayPotGrad)" stroke="#7C2D12" stroke-width="4"/>
+          <rect x="685" y="885" width="100" height="16" rx="8" fill="#FB923C" stroke="#7C2D12" stroke-width="3.5"/>
+        </g>
+
+        <!-- [5. WATER TROUGH FRONT WALL & SPLASHES - Covers Lower Body of Duck at (1355, 800)] -->
+        <g filter="url(#dropShadow)">
+          <!-- Ripples & Water Splashes in front of Duck -->
+          <path d="M 1295 806 Q 1355 818 1415 806" stroke="#E0F2FE" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <circle cx="1310" cy="792" r="5" fill="#BAE6FD"/>
+          <circle cx="1405" cy="788" r="6" fill="#BAE6FD"/>
+          <!-- Front Trough Basin -->
+          <path d="M 1248 804 Q 1355 824 1462 804 L 1450 868 Q 1355 882 1260 868 Z" fill="url(#woodLightGrad)" stroke="#5E300B" stroke-width="4"/>
+          <rect x="1252" y="828" width="206" height="9" rx="4" fill="#475569" stroke="#1E293B" stroke-width="2"/>
+        </g>
+
+        <!-- [6. FLOWER BUSH & ROCKS - Covers Lower Body of Goat at (1640, 885)] -->
+        <g filter="url(#dropShadow)">
+          <!-- Smooth Farm Rocks -->
+          <ellipse cx="1565" cy="910" rx="45" ry="28" fill="#94A3B8" stroke="#475569" stroke-width="3.5"/>
+          <!-- Flowering Shrub in front of Goat -->
+          <circle cx="1615" cy="902" r="42" fill="url(#foliageRich)" stroke="#14532D" stroke-width="3"/>
+          <circle cx="1695" cy="904" r="40" fill="url(#foliageRich)" stroke="#14532D" stroke-width="3"/>
+          <circle cx="1655" cy="895" r="48" fill="url(#foliageLight)" stroke="#14532D" stroke-width="3"/>
+          <!-- Bright Flowers -->
+          <circle cx="1625" cy="892" r="9" fill="#F472B6"/><circle cx="1625" cy="892" r="4" fill="#FDE047"/>
+          <circle cx="1662" cy="882" r="10" fill="#FB7185"/><circle cx="1662" cy="882" r="4" fill="#FDE047"/>
+          <circle cx="1690" cy="902" r="9" fill="#C084FC"/><circle cx="1690" cy="902" r="4" fill="#FDE047"/>
+        </g>
+
+        <!-- [7. GOLDEN HAYSTACK - Covers Lower Body of Cow at (1685, 595)] -->
+        <g filter="url(#dropShadow)">
+          <path d="M 1560 635 Q 1585 535 1675 535 Q 1765 535 1790 635 Z" fill="url(#hayGrad)" stroke="#B45309" stroke-width="4" stroke-linejoin="round"/>
+          <!-- Wispy Straw Details -->
+          <path d="M 1615 585 l 25 -15 M 1675 568 l 20 12 M 1720 595 l -25 10 M 1640 615 l 45 -5" stroke="#CA8A04" stroke-width="4" stroke-linecap="round"/>
+        </g>
+
+        <!-- [8. TREE FOREGROUND FOLIAGE CLUSTERS - Frames Bird at (1600, 265)] -->
+        <g filter="url(#softShadow)">
+          <circle cx="1535" cy="285" r="44" fill="url(#foliageLight)" stroke="#15803D" stroke-width="3"/>
+          <circle cx="1665" cy="292" r="48" fill="url(#foliageLight)" stroke="#15803D" stroke-width="3"/>
+          <!-- Red Apples on Tree -->
+          <circle cx="1530" cy="278" r="8" fill="#EF4444" stroke="#991B1B" stroke-width="2"/>
+          <circle cx="1675" cy="282" r="8" fill="#EF4444" stroke="#991B1B" stroke-width="2"/>
+          <circle cx="1735" cy="215" r="8" fill="#EF4444" stroke="#991B1B" stroke-width="2"/>
+        </g>
+
+      </g>
+
+      <!-- =================================================================== -->
+      <!-- 6. ACTIVE & PEN ANIMALS LAYER (Above Props, Behind Pen Front Fence) -->
+      <!-- =================================================================== -->
+      <g id="animals-active-layer"></g>
+
+      <!-- =================================================================== -->
+      <!-- 7. CENTRAL ANIMAL PEN FRONT FENCE & ANIMATED SWINGING GATE          -->
+      <!-- =================================================================== -->
+      <g id="central-pen-front" pointer-events="none" filter="url(#dropShadow)">
+        <!-- Left Front Curved Fence Wing (From x=585 to Gate Left Post x=855) -->
+        <path d="M 605 565 Q 690 685 855 710" stroke="#78350F" stroke-width="22" stroke-linecap="round" fill="none"/>
+        <path d="M 605 565 Q 690 685 855 710" stroke="url(#woodLightGrad)" stroke-width="15" stroke-linecap="round" fill="none"/>
+
+        <path d="M 605 600 Q 690 720 855 745" stroke="#78350F" stroke-width="22" stroke-linecap="round" fill="none"/>
+        <path d="M 605 600 Q 690 720 855 745" stroke="url(#woodLightGrad)" stroke-width="15" stroke-linecap="round" fill="none"/>
+
+        <!-- Right Front Curved Fence Wing (From Gate Right Post x=1065 to x=1315) -->
+        <path d="M 1315 565 Q 1230 685 1065 710" stroke="#78350F" stroke-width="22" stroke-linecap="round" fill="none"/>
+        <path d="M 1315 565 Q 1230 685 1065 710" stroke="url(#woodLightGrad)" stroke-width="15" stroke-linecap="round" fill="none"/>
+
+        <path d="M 1315 600 Q 1230 720 1065 745" stroke="#78350F" stroke-width="22" stroke-linecap="round" fill="none"/>
+        <path d="M 1315 600 Q 1230 720 1065 745" stroke="url(#woodLightGrad)" stroke-width="15" stroke-linecap="round" fill="none"/>
+
+        <!-- Side & Gate Pillar Posts -->
+        <g fill="url(#woodPostGrad)" stroke="#5E300B" stroke-width="4">
+          <rect x="588" y="535" width="28" height="105" rx="8"/>
+          <rect x="698" y="610" width="28" height="110" rx="8"/>
+          <rect x="1194" y="610" width="28" height="110" rx="8"/>
+          <rect x="1304" y="535" width="28" height="105" rx="8"/>
+          <!-- Main Front Gate Pillars -->
+          <rect x="840" y="660" width="32" height="118" rx="9"/>
+          <rect x="1048" y="660" width="32" height="118" rx="9"/>
+        </g>
+
+        <!-- ANIMATED SWINGING FRONT PEN GATE (Double-Leaf Wooden Gate) -->
+        <!-- Left Gate Leaf (Pivots at 868, 725) -->
+        <g id="pen-gate-left" transform="translate(868, 725)">
+          <rect x="0" y="-22" width="92" height="14" rx="5" fill="#F59E0B" stroke="#78350F" stroke-width="3.5"/>
+          <rect x="0" y="12" width="92" height="14" rx="5" fill="#F59E0B" stroke="#78350F" stroke-width="3.5"/>
+          <line x1="6" y1="-16" x2="84" y2="18" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+          <rect x="78" y="-30" width="14" height="64" rx="5" fill="url(#woodPostGrad)" stroke="#5E300B" stroke-width="3.5"/>
+        </g>
+
+        <!-- Right Gate Leaf (Pivots at 1052, 725) -->
+        <g id="pen-gate-right" transform="translate(1052, 725)">
+          <rect x="-92" y="-22" width="92" height="14" rx="5" fill="#F59E0B" stroke="#78350F" stroke-width="3.5"/>
+          <rect x="-92" y="12" width="92" height="14" rx="5" fill="#F59E0B" stroke="#78350F" stroke-width="3.5"/>
+          <line x1="-6" y1="-16" x2="-84" y2="18" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+          <rect x="-92" y="-30" width="14" height="64" rx="5" fill="url(#woodPostGrad)" stroke="#5E300B" stroke-width="3.5"/>
+        </g>
+      </g>
+
+      <!-- =================================================================== -->
+      <!-- 8. CELEBRATION PARTICLES LAYER (Stars & Confetti Burst)             -->
+      <!-- =================================================================== -->
+      <g id="particles-layer" pointer-events="none"></g>
+
+    </svg>
+
+    <!-- ======================================================================= -->
+    <!-- INITIAL WELCOME OVERLAY (Unlocks Web Audio & Speech Synthesis on click) -->
+    <!-- ======================================================================= -->
+    <div id="welcome-overlay" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="flex justify-center mb-[1vw]">
+          <div class="w-[5.5vw] h-[5.5vw] min-w-[54px] min-h-[54px] rounded-full bg-amber-400 border-4 border-amber-700 flex items-center justify-center shadow-lg">
+            <svg class="w-[3.2vw] h-[3.2vw] min-w-[32px] min-h-[32px]" viewBox="0 0 36 36" fill="none">
+              <path d="M6 13.5H12.5L21 6.5V29.5L12.5 22.5H6C4.895 22.5 4 21.605 4 20.5V15.5C4 14.395 4.895 13.5 6 13.5Z" fill="#78350F"/>
+              <path d="M25.5 12.5C27.4 14.1 28.5 16 28.5 18C28.5 20 27.4 21.9 25.5 23.5" stroke="#78350F" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M29.5 8.5C32.8 11.1 34.5 14.4 34.5 18C34.5 21.6 32.8 24.9 29.5 27.5" stroke="#78350F" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+        <h1 class="text-[clamp(22px,3vw,52px)] font-black text-amber-900 tracking-wide mb-[0.6vw]">
+          LISTEN AND FIND – FARM ANIMALS
+        </h1>
+        <p class="text-[clamp(14px,1.6vw,26px)] font-bold text-amber-800 mb-[2vw]">
+          Listen carefully and tap the hidden farm animal!
+        </p>
+        <button id="start-game-btn" class="toy-btn play-big-btn mx-auto">
+          <svg class="w-[2.2vw] h-[2.2vw] min-w-[22px] min-h-[22px]" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          <span>TAP TO PLAY!</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- COMPLETION OVERLAY (Keeps the Central Pen with all 8 Animals Visible!)  -->
+    <!-- ======================================================================= -->
+    <div id="completion-overlay" class="modal-backdrop">
+      <div class="completion-banner">
+        <h2 class="text-[clamp(20px,2.7vw,48px)] font-black text-amber-900">
+          Amazing! You found all the farm animals!
+        </h2>
+      </div>
+
+      <div class="completion-footer">
+        <!-- Lowercase badges of all 8 animals found -->
+        <div class="flex flex-wrap justify-center gap-[0.6vw] bg-amber-950/75 px-[1.6vw] py-[0.6vw] rounded-full border-2 border-amber-300/60">
+          <span class="px-[0.9vw] py-[0.2vw] bg-amber-100 text-amber-900 rounded-full font-extrabold text-[clamp(12px,1.2vw,20px)]">dog</span>
+          <span class="px-[0.9vw] py-[0.2vw] bg-amber-100 text-amber-900 rounded-full font-extrabold text-[clamp(12px,1.2vw,20px)]">cat</span>
+          <span class="px-[0.9vw] py-[0.2vw] bg-amber-100 text-amber-900 rounded-full font-extrabold text-[clamp(12px,1.2vw,20px)]">duck</span>
+          <span class="px-[0.9vw] py-[0.2vw] bg-amber-100 text-amber-900 rounded-full font-extrabold text-[clamp(12px,1.2vw,20px)]">horse</span>
+          <span class="px-[0.9vw] py-[0.2vw] bg-amber-100 text-amber-900 rounded-full font-extrabold text-[clamp(12px,1.2vw,20px)]">cow</span>
+          <span class="px-[0.9vw] py-[0.2vw] bg-amber-100 text-amber-900 rounded-full font-extrabold text-[clamp(12px,1.2vw,20px)]">chicken</span>
+          <span class="px-[0.9vw] py-[0.2vw] bg-amber-100 text-amber-900 rounded-full font-extrabold text-[clamp(12px,1.2vw,20px)]">bird</span>
+          <span class="px-[0.9vw] py-[0.2vw] bg-amber-100 text-amber-900 rounded-full font-extrabold text-[clamp(12px,1.2vw,20px)]">goat</span>
+        </div>
+
+        <button id="play-again-btn" class="toy-btn play-big-btn">
+          <svg class="w-[2.2vw] h-[2.2vw] min-w-[22px] min-h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span>Play Again</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- REWARD & LEARNING VIDEO MODAL ("It's a ...")                            -->
+    <!-- ======================================================================= -->
+    <div id="animal-video-modal" class="modal-backdrop" style="display: none; z-index: 70;">
+      <div class="video-modal-card">
+        <div class="video-modal-header">
+          <span class="video-modal-badge" id="video-modal-title">It's a Dog! 🐶</span>
+          <button id="video-modal-close" class="modal-close-btn" aria-label="Close" title="Đóng">✕</button>
+        </div>
+        
+        <div class="video-wrapper">
+          <video id="animal-video-player" playsinline preload="auto"></video>
+        </div>
+
+        <div class="video-modal-controls">
+          <button id="video-btn-vocab" class="media-btn vocab-media-btn" title="Nghe từ vựng">
+            <span>🔊</span>
+            <span id="video-vocab-word">DOG</span>
+          </button>
+
+          <button id="video-btn-replay" class="media-btn replay-media-btn" title="Xem lại video">
+            <span>🎬</span>
+            <span id="video-sentence-text">It's a dog!</span>
+          </button>
+
+          <button id="video-btn-continue" class="media-btn continue-media-btn" title="Tiếp tục chơi">
+            <span>TIẾP TỤC ➔</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VOCABULARY & SENTENCES FLASHCARD EXPLORER MODAL                         -->
+    <!-- ======================================================================= -->
+    <div id="vocab-modal" class="modal-backdrop" style="display: none; z-index: 80;">
+      <div class="vocab-modal-card">
+        <div class="vocab-modal-header">
+          <div class="flex items-center gap-[0.8vw]">
+            <span class="text-[clamp(22px,2.8vw,42px)]">📚</span>
+            <h2 class="text-[clamp(17px,2.2vw,32px)] font-black text-amber-900 tracking-wide">
+              BẢNG TỪ VỰNG &amp; CÂU "IT'S A..."
+            </h2>
+          </div>
+          <button id="vocab-modal-close" class="modal-close-btn" aria-label="Close" title="Đóng">✕</button>
+        </div>
+
+        <p class="text-amber-800 text-[clamp(12px,1.2vw,17px)] mb-[0.6vw] font-bold">
+          Bấm 🔊 để nghe từ vựng con vật • Bấm 🎬 để xem video câu "It's a..."
+        </p>
+
+        <div class="vocab-grid" id="vocab-grid">
+          <!-- Dynamically populated cards -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- GAME LOGIC, ANIMATION ENGINE & OFFLINE AUDIO/SPEECH CONTROLLER            -->
+  <!-- ========================================================================= -->
+  <script>
+    /**
+     * ANIMAL CONFIGURATION
+     * Defines hiding coordinates, pen resting coordinates (arranged in two neat rows
+     * inside the central pen so all 8 fit clearly without overlapping), and gait styles.
+     */
+    const ANIMAL_CONFIG = {
+      dog: {
+        name: 'dog',
+        hidePos: { x: 215, y: 650 },
+        peekPos: { x: 330, y: 655 },
+        penPos:  { x: 745, y: 555 },
+        scaleInPen: 0.88,
+        gait: 'run',       // Runs quickly and wags tail
+        duration: 1850
+      },
+      cat: {
+        name: 'cat',
+        hidePos: { x: 645, y: 865 },
+        peekPos: { x: 665, y: 785 },
+        penPos:  { x: 875, y: 535 },
+        scaleInPen: 0.9,
+        gait: 'graceful',  // Walks gracefully
+        duration: 1750
+      },
+      duck: {
+        name: 'duck',
+        hidePos: { x: 1355, y: 800 },
+        peekPos: { x: 1215, y: 790 },
+        penPos:  { x: 1015, y: 535 },
+        scaleInPen: 0.92,
+        gait: 'waddle',    // Waddles side to side
+        duration: 1950
+      },
+      horse: {
+        name: 'horse',
+        hidePos: { x: 360, y: 410 },
+        peekPos: { x: 445, y: 495 },
+        penPos:  { x: 1155, y: 560 },
+        scaleInPen: 0.85,
+        gait: 'trot',      // Trots rhythmically
+        duration: 2100
+      },
+      cow: {
+        name: 'cow',
+        hidePos: { x: 1685, y: 595 },
+        peekPos: { x: 1495, y: 655 },
+        penPos:  { x: 720, y: 645 },
+        scaleInPen: 0.85,
+        gait: 'slowWalk',  // Walks steadily and slowly
+        duration: 2450
+      },
+      chicken: {
+        name: 'chicken',
+        hidePos: { x: 275, y: 860 },
+        peekPos: { x: 405, y: 825 },
+        penPos:  { x: 865, y: 650 },
+        scaleInPen: 0.92,
+        gait: 'flapWalk',  // Walks quickly and flaps wings
+        duration: 1850
+      },
+      bird: {
+        name: 'bird',
+        hidePos: { x: 1600, y: 265 },
+        peekPos: { x: 1470, y: 315 },
+        penPos:  { x: 1025, y: 645 },
+        scaleInPen: 0.95,
+        gait: 'fly',       // Flies smoothly through the air
+        duration: 1900
+      },
+      goat: {
+        name: 'goat',
+        hidePos: { x: 1640, y: 885 },
+        peekPos: { x: 1485, y: 865 },
+        penPos:  { x: 1175, y: 645 },
+        scaleInPen: 0.88,
+        gait: 'hop',       // Hops playfully in arcs
+        duration: 2050
+      }
+    };
+
+    // Gate entrance coordinates in the 1920x1080 SVG coordinate space
+    const PEN_GATE_APPROACH = { x: 960, y: 785 };
+    const PEN_GATE_INSIDE   = { x: 960, y: 675 };
+
+    // Local prerecorded MP3 lookup table from sounds folder
+    const LOCAL_AUDIO_MAP = {
+      find_dog: 'sounds/find_dog.mp3',
+      find_cat: 'sounds/find_cat.mp3',
+      find_duck: 'sounds/find_duck.mp3',
+      find_horse: 'sounds/find_horse.mp3',
+      find_cow: 'sounds/find_cow.mp3',
+      find_chicken: 'sounds/find_chicken.mp3',
+      find_bird: 'sounds/find_bird.mp3',
+      find_goat: 'sounds/find_goat.mp3',
+      found_dog: 'sounds/found_dog.mp3',
+      found_cat: 'sounds/found_cat.mp3',
+      found_duck: 'sounds/found_duck.mp3',
+      found_horse: 'sounds/found_horse.mp3',
+      found_cow: 'sounds/found_cow.mp3',
+      found_chicken: 'sounds/found_chicken.mp3',
+      found_bird: 'sounds/found_bird.mp3',
+      found_goat: 'sounds/found_goat.mp3',
+      try_again: 'sounds/try_again.mp3',
+      complete: 'sounds/complete.mp3'
+    };
+
+    // Preload audio files for instant playback with zero latency
+    const AUDIO_CACHE = {};
+    try {
+      Object.entries(LOCAL_AUDIO_MAP).forEach(([key, src]) => {
+        const audio = new Audio();
+        audio.preload = 'auto';
+        audio.src = src;
+        AUDIO_CACHE[key] = audio;
+      });
+    } catch (e) {
+      console.warn('Audio preloading error:', e);
+    }
+
+    // Enable local MP3 voice playback directly from sounds folder
+    const USE_LOCAL_MP3 = true;
+
+    // Animal Media Map: Pairs vocabulary pronunciation with "It's a ..." animated video
+    const ANIMAL_MEDIA_MAP = {
+      dog: {
+        name: 'Dog',
+        emoji: '🐶',
+        vocabAudio: 'sounds/dog.mp3',
+        sentenceVideo: 'videos/guessdoga.mp4',
+        sentenceText: "It's a dog!"
+      },
+      cat: {
+        name: 'Cat',
+        emoji: '🐱',
+        vocabAudio: 'sounds/cat.mp3',
+        sentenceVideo: 'videos/guesscata.mp4',
+        sentenceText: "It's a cat!"
+      },
+      duck: {
+        name: 'Duck',
+        emoji: '🦆',
+        vocabAudio: 'sounds/duck.mp3',
+        sentenceVideo: 'videos/guessducka.mp4',
+        sentenceText: "It's a duck!"
+      },
+      horse: {
+        name: 'Horse',
+        emoji: '🐴',
+        vocabAudio: 'sounds/horse.mp3',
+        sentenceVideo: 'videos/guesshorsea.mp4',
+        sentenceText: "It's a horse!"
+      },
+      cow: {
+        name: 'Cow',
+        emoji: '🐮',
+        vocabAudio: 'sounds/cow.mp3',
+        sentenceVideo: 'videos/cowa.mp4',
+        sentenceText: "It's a cow!"
+      },
+      chicken: {
+        name: 'Chicken',
+        emoji: '🐔',
+        vocabAudio: 'sounds/chicken.mp3',
+        sentenceVideo: 'videos/guesschickena.mp4',
+        sentenceText: "It's a chicken!"
+      },
+      bird: {
+        name: 'Bird',
+        emoji: '🐦',
+        vocabAudio: 'sounds/bird.mp3',
+        sentenceVideo: 'videos/guessbirda.mp4',
+        sentenceText: "It's a bird!"
+      },
+      goat: {
+        name: 'Goat',
+        emoji: '🐐',
+        vocabAudio: 'sounds/goat.mp3',
+        sentenceVideo: 'videos/guessgoata.mp4',
+        sentenceText: "It's a goat!"
+      },
+      pig: {
+        name: 'Pig',
+        emoji: '🐷',
+        vocabAudio: 'sounds/pig.mp3',
+        sentenceVideo: 'videos/guesspiga.mp4',
+        sentenceText: "It's a pig!"
+      }
+    };
+
+    // Preload animal vocabulary audio objects
+    const VOCAB_AUDIO_CACHE = {};
+    try {
+      Object.entries(ANIMAL_MEDIA_MAP).forEach(([key, info]) => {
+        const audio = new Audio();
+        audio.preload = 'auto';
+        audio.src = info.vocabAudio;
+        VOCAB_AUDIO_CACHE[key] = audio;
+      });
+    } catch (e) {
+      console.warn('Vocab audio preload error:', e);
+    }
+
+    // Game State
+    let animalOrder = [];
+    let currentIndex = 0;
+    let foundCount = 0;
+    let isLocked = true; // Locked during animations or before game starts
+    let activeAudioElement = null;
+    let preferredVoice = null;
+    let audioCtx = null;
+    let currentRoundId = 0;
+    let activeRewardResolve = null;
+    let currentModalAnimal = null;
+    let autoVocabTimer = null;
+
+    // DOM Elements
+    const hidingLayer = document.getElementById('animals-hiding-layer');
+    const activeLayer = document.getElementById('animals-active-layer');
+    const particlesLayer = document.getElementById('particles-layer');
+    const gateLeft = document.getElementById('pen-gate-left');
+    const gateRight = document.getElementById('pen-gate-right');
+    const speakerBtn = document.getElementById('speaker-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const vocabBtn = document.getElementById('vocab-btn');
+    const progressText = document.getElementById('progress-text');
+    const foundToast = document.getElementById('found-toast');
+    const foundToastText = document.getElementById('found-toast-text');
+    const welcomeOverlay = document.getElementById('welcome-overlay');
+    const startGameBtn = document.getElementById('start-game-btn');
+    const completionOverlay = document.getElementById('completion-overlay');
+    const playAgainBtn = document.getElementById('play-again-btn');
+
+    // Video & Vocabulary Modal Elements
+    const animalVideoModal = document.getElementById('animal-video-modal');
+    const animalVideoPlayer = document.getElementById('animal-video-player');
+    const videoModalTitle = document.getElementById('video-modal-title');
+    const videoModalClose = document.getElementById('video-modal-close');
+    const videoBtnVocab = document.getElementById('video-btn-vocab');
+    const videoVocabWord = document.getElementById('video-vocab-word');
+    const videoBtnReplay = document.getElementById('video-btn-replay');
+    const videoSentenceText = document.getElementById('video-sentence-text');
+    const videoBtnContinue = document.getElementById('video-btn-continue');
+    const vocabModal = document.getElementById('vocab-modal');
+    const vocabModalClose = document.getElementById('vocab-modal-close');
+    const vocabGrid = document.getElementById('vocab-grid');
+
+    // =========================================================================
+    // WEB AUDIO API SYNTHESIZER (100% Offline Sound Effects)
+    // =========================================================================
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type, startTime, duration, peakGain = 0.18, endFreq = null) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+      if (endFreq) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
+      }
+      gain.gain.setValueAtTime(0.001, startTime);
+      gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.02);
+    }
+
+    function playSuccessSfx() {
+      initAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      // Happy ascending major arpeggio chime
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => {
+        playTone(n, 'triangle', now + i * 0.085, 0.32, 0.22);
+      });
+    }
+
+    function playGentleErrorSfx() {
+      initAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      // Soft, friendly marimba-like two-note boing (never harsh)
+      playTone(330, 'sine', now, 0.16, 0.16, 290);
+      playTone(261.63, 'sine', now + 0.15, 0.24, 0.16, 240);
+    }
+
+    function playGateSfx(opening = true) {
+      initAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      if (opening) {
+        playTone(392, 'sine', now, 0.18, 0.09, 523.25);
+      } else {
+        playTone(523.25, 'sine', now, 0.18, 0.09, 392);
+      }
+    }
+
+    function playFanfareSfx() {
+      initAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const melody = [
+        { f: 523.25, t: 0.0, d: 0.15 },
+        { f: 659.25, t: 0.14, d: 0.15 },
+        { f: 783.99, t: 0.28, d: 0.15 },
+        { f: 1046.5, t: 0.42, d: 0.42 },
+        { f: 783.99, t: 0.85, d: 0.15 },
+        { f: 1046.5, t: 1.02, d: 0.55 }
+      ];
+      melody.forEach(m => playTone(m.f, 'triangle', now + m.t, m.d, 0.22));
+    }
+
+    // =========================================================================
+    // SPEECH SYNTHESIS & AUDIO FALLBACK ENGINE (Clear Female American English)
+    // =========================================================================
+    function selectFemaleUSVoice() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || !voices.length) return;
+
+      // Prioritize known high-quality female American English voices across OS/browsers
+      const preferredNames = [
+        'Samantha', 'Google US English', 'Microsoft Aria', 'Microsoft Jenny',
+        'Microsoft Zira', 'Ava', 'Allison', 'Victoria', 'Susan', 'Siri'
+      ];
+
+      const usVoices = voices.filter(v =>
+        v.lang && (v.lang.toLowerCase() === 'en-us' || v.lang.toLowerCase() === 'en_us')
+      );
+
+      for (const name of preferredNames) {
+        const match = usVoices.find(v => v.name.toLowerCase().includes(name.toLowerCase()));
+        if (match) {
+          preferredVoice = match;
+          return;
+        }
+      }
+
+      if (usVoices.length > 0) {
+        preferredVoice = usVoices[0];
+        return;
+      }
+
+      const anyEn = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+      if (anyEn) preferredVoice = anyEn;
+    }
+
+    if ('speechSynthesis' in window) {
+      selectFemaleUSVoice();
+      window.speechSynthesis.onvoiceschanged = selectFemaleUSVoice;
+    }
+
+    function stopCurrentSpeech() {
+      if (activeAudioElement) {
+        activeAudioElement.pause();
+        activeAudioElement.currentTime = 0;
+        activeAudioElement = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      speakerBtn.classList.remove('speaking');
+    }
+
+    /**
+     * Speaks a phrase using local MP3 audio from sounds/ folder.
+     * Falls back to SpeechSynthesis only if audio cannot be played.
+     * Returns a Promise that resolves when audio completes.
+     */
+    function speakInstruction(text, audioKey = null) {
+      stopCurrentSpeech();
+
+      return new Promise(resolve => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          speakerBtn.classList.remove('speaking');
+          if (activeAudioElement) {
+            activeAudioElement = null;
+          }
+          resolve();
+        };
+
+        // Safety timeout so game never hangs if audio stalls
+        const safetyTimer = setTimeout(finish, 5000);
+
+        const speakWithWebSpeech = () => {
+          if (!('speechSynthesis' in window)) {
+            clearTimeout(safetyTimer);
+            setTimeout(finish, 800);
+            return;
+          }
+
+          selectFemaleUSVoice();
+          const utterance = new SpeechSynthesisUtterance(text);
+          if (preferredVoice) utterance.voice = preferredVoice;
+          utterance.lang = 'en-US';
+          utterance.rate = 0.88;
+          utterance.pitch = 1.12;
+
+          speakerBtn.classList.add('speaking');
+
+          utterance.onend = () => {
+            clearTimeout(safetyTimer);
+            finish();
+          };
+          utterance.onerror = () => {
+            clearTimeout(safetyTimer);
+            finish();
+          };
+
+          window.speechSynthesis.speak(utterance);
+        };
+
+        if (USE_LOCAL_MP3 && audioKey && LOCAL_AUDIO_MAP[audioKey]) {
+          const audio = AUDIO_CACHE[audioKey] || new Audio(LOCAL_AUDIO_MAP[audioKey]);
+          audio.currentTime = 0;
+          activeAudioElement = audio;
+          speakerBtn.classList.add('speaking');
+
+          audio.onended = () => {
+            clearTimeout(safetyTimer);
+            finish();
+          };
+          audio.onerror = () => {
+            activeAudioElement = null;
+            speakWithWebSpeech();
+          };
+
+          const playPromise = audio.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(err => {
+              console.warn('MP3 playback blocked or failed, falling back:', err);
+              activeAudioElement = null;
+              speakWithWebSpeech();
+            });
+          }
+        } else {
+          speakWithWebSpeech();
+        }
+      });
+    }
+
+    /**
+     * Plays animal single-word vocabulary pronunciation from sounds/ folder
+     * (e.g. sounds/dog.mp3 -> "Dog")
+     */
+    function playVocabAudio(animalKey) {
+      stopCurrentSpeech();
+      initAudioContext();
+      const media = ANIMAL_MEDIA_MAP[animalKey];
+      if (!media) return Promise.resolve();
+
+      const audio = VOCAB_AUDIO_CACHE[animalKey] || new Audio(media.vocabAudio);
+      audio.currentTime = 0;
+      activeAudioElement = audio;
+      speakerBtn.classList.add('speaking');
+
+      return new Promise(resolve => {
+        let done = false;
+        const complete = () => {
+          if (done) return;
+          done = true;
+          speakerBtn.classList.remove('speaking');
+          if (activeAudioElement === audio) activeAudioElement = null;
+          resolve();
+        };
+
+        const timer = setTimeout(complete, 3000);
+        audio.onended = () => {
+          clearTimeout(timer);
+          complete();
+        };
+        audio.onerror = () => {
+          clearTimeout(timer);
+          complete();
+        };
+
+        const p = audio.play();
+        if (p !== undefined) {
+          p.catch(() => {
+            clearTimeout(timer);
+            complete();
+          });
+        }
+      });
+    }
+
+    /**
+     * Opens the animated Reward & Learning Video Modal for the animal.
+     * Plays the video ("It's a [animal]!") from videos/ folder,
+     * then reinforces with vocabulary sound ("Dog!", "Cat!").
+     */
+    function openAnimalVideoModal(animalKey, isReward = false) {
+      stopCurrentSpeech();
+      initAudioContext();
+      currentModalAnimal = animalKey;
+      const info = ANIMAL_MEDIA_MAP[animalKey];
+      if (!info) return Promise.resolve();
+
+      videoModalTitle.textContent = `${info.sentenceText} ${info.emoji}`;
+      videoVocabWord.textContent = info.name.toUpperCase();
+      videoSentenceText.textContent = info.sentenceText;
+
+      animalVideoPlayer.src = info.sentenceVideo;
+      animalVideoPlayer.currentTime = 0;
+      animalVideoModal.style.display = 'flex';
+
+      videoBtnContinue.querySelector('span').textContent = isReward ? 'TIẾP TỤC ➔' : 'ĐÓNG ✕';
+
+      const p = animalVideoPlayer.play();
+      if (p !== undefined) {
+        p.catch(err => console.warn('Video autoplay failed:', err));
+      }
+
+      // Reinforce vocabulary right after the video finishes:
+      // Video says: "It's a dog!" -> Then audio plays: "Dog!"
+      animalVideoPlayer.onended = () => {
+        clearTimeout(autoVocabTimer);
+        autoVocabTimer = setTimeout(() => {
+          playVocabAudio(animalKey);
+        }, 320);
+      };
+
+      return new Promise(resolve => {
+        activeRewardResolve = resolve;
+      });
+    }
+
+    function closeAnimalVideoModal() {
+      clearTimeout(autoVocabTimer);
+      if (animalVideoPlayer) {
+        animalVideoPlayer.pause();
+        animalVideoPlayer.removeAttribute('src');
+        animalVideoPlayer.load();
+      }
+      animalVideoModal.style.display = 'none';
+      if (activeRewardResolve) {
+        const res = activeRewardResolve;
+        activeRewardResolve = null;
+        res();
+      }
+    }
+
+    // Modal Control Event Listeners
+    videoModalClose.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      closeAnimalVideoModal();
+    });
+
+    videoBtnContinue.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      closeAnimalVideoModal();
+    });
+
+    videoBtnVocab.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (currentModalAnimal) {
+        if (!animalVideoPlayer.paused) animalVideoPlayer.pause();
+        playVocabAudio(currentModalAnimal);
+      }
+    });
+
+    videoBtnReplay.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (currentModalAnimal) {
+        stopCurrentSpeech();
+        animalVideoPlayer.currentTime = 0;
+        animalVideoPlayer.play().catch(err => console.warn(err));
+      }
+    });
+
+    /**
+     * Builds and opens the Flashcard Vocabulary Explorer
+     */
+    function populateVocabGrid() {
+      vocabGrid.innerHTML = '';
+      Object.entries(ANIMAL_MEDIA_MAP).forEach(([key, info]) => {
+        const card = document.createElement('div');
+        card.className = 'vocab-card';
+        card.innerHTML = `
+          <div class="vocab-card-emoji">${info.emoji}</div>
+          <div class="vocab-card-name">${info.name}</div>
+          <div class="vocab-card-sentence">${info.sentenceText}</div>
+          <div class="vocab-card-actions">
+            <button class="vocab-action-btn vocab-action-audio" data-animal="${key}" title="Nghe từ vựng ${info.name}">
+              <span>🔊</span><span>Từ</span>
+            </button>
+            <button class="vocab-action-btn vocab-action-video" data-animal="${key}" title="Xem video ${info.sentenceText}">
+              <span>🎬</span><span>Video</span>
+            </button>
+          </div>
+        `;
+        vocabGrid.appendChild(card);
+      });
+
+      vocabGrid.querySelectorAll('.vocab-action-audio').forEach(btn => {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          const k = btn.getAttribute('data-animal');
+          playVocabAudio(k);
+        });
+      });
+
+      vocabGrid.querySelectorAll('.vocab-action-video').forEach(btn => {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          const k = btn.getAttribute('data-animal');
+          vocabModal.style.display = 'none';
+          openAnimalVideoModal(k, false);
+        });
+      });
+    }
+
+    vocabBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      stopCurrentSpeech();
+      initAudioContext();
+      populateVocabGrid();
+      vocabModal.style.display = 'flex';
+    });
+
+    vocabModalClose.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      vocabModal.style.display = 'none';
+    });
+
+    // =========================================================================
+    // VISUAL CELEBRATION PARTICLES (Stars & Confetti around Central Pen)
+    // =========================================================================
+    function spawnCelebrationParticles(cx, cy, count = 22) {
+      const colors = ['#FACC15', '#4ADE80', '#38BDF8', '#FB7185', '#F97316', '#C084FC'];
+      for (let i = 0; i < count; i++) {
+        const star = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        star.setAttribute('points', '0,-12 3.5,-4 12,-3 6,3 7.5,11 0,7 -7.5,11 -6,3 -12,-3 -3.5,-4');
+        star.setAttribute('fill', colors[i % colors.length]);
+        star.setAttribute('stroke', '#FFFFFF');
+        star.setAttribute('stroke-width', '1.5');
+        particlesLayer.appendChild(star);
+
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 90 + Math.random() * 140;
+        const dx = Math.cos(angle) * speed;
+        const dy = Math.sin(angle) * speed - 40;
+        const start = performance.now();
+        const dur = 850 + Math.random() * 350;
+
+        function tickParticle(now) {
+          const t = Math.min(1, (now - start) / dur);
+          const easeOut = 1 - Math.pow(1 - t, 3);
+          const x = cx + dx * easeOut;
+          const y = cy + dy * easeOut + 110 * t * t; // gentle gravity
+          const scale = (1 - t * 0.7) * 1.3;
+          const rot = t * 260;
+          star.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rot.toFixed(0)}) scale(${scale.toFixed(2)})`);
+          star.setAttribute('opacity', (1 - t).toFixed(2));
+          if (t < 1) {
+            requestAnimationFrame(tickParticle);
+          } else {
+            star.remove();
+          }
+        }
+        requestAnimationFrame(tickParticle);
+      }
+    }
+
+    // =========================================================================
+    // CENTRAL PEN GATE ANIMATION (Swings Open and Closed Automatically)
+    // =========================================================================
+    function animatePenGate(open) {
+      playGateSfx(open);
+      const duration = 340;
+      const start = performance.now();
+      const startAngle = open ? 0 : 1;
+      const endAngle = open ? 1 : 0;
+
+      return new Promise(resolve => {
+        function stepGate(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 0.5 - Math.cos(t * Math.PI) / 2;
+          const k = startAngle + (endAngle - startAngle) * eased;
+
+          // Swing gate doors open by scaling horizontal projection and skewing slightly
+          const scaleX = 1 - k * 0.72;
+          const skewYLeft = -k * 26;
+          const skewYRight = k * 26;
+
+          gateLeft.setAttribute(
+            'transform',
+            `translate(868, 725) scale(${scaleX.toFixed(3)}, 1) skewY(${skewYLeft.toFixed(1)})`
+          );
+          gateRight.setAttribute(
+            'transform',
+            `translate(1052, 725) scale(${scaleX.toFixed(3)}, 1) skewY(${skewYRight.toFixed(1)})`
+          );
+
+          if (t < 1) {
+            requestAnimationFrame(stepGate);
+          } else {
+            resolve();
+          }
+        }
+        requestAnimationFrame(stepGate);
+      });
+    }
+
+    // =========================================================================
+    // ANIMAL MOVEMENT & GAIT ANIMATION TO CENTRAL PEN
+    // =========================================================================
+    function quadraticBezier(p0, p1, p2, t) {
+      const inv = 1 - t;
+      return {
+        x: inv * inv * p0.x + 2 * inv * t * p1.x + t * t * p2.x,
+        y: inv * inv * p0.y + 2 * inv * t * p1.y + t * t * p2.y
+      };
+    }
+
+    /**
+     * Computes animal-specific bounce, tilt, and wing/body motion based on gait type.
+     */
+    function computeGaitOffset(gait, elapsedMs, progress) {
+      const sec = elapsedMs / 1000;
+      let dy = 0;
+      let rot = 0;
+      let scaleY = 1;
+
+      switch (gait) {
+        case 'run': // Dog: fast energetic bounds + wag
+          dy = -Math.abs(Math.sin(sec * 16)) * 18;
+          rot = Math.sin(sec * 16) * 8;
+          break;
+        case 'graceful': // Cat: smooth graceful stride
+          dy = -Math.abs(Math.sin(sec * 11)) * 10;
+          rot = Math.sin(sec * 11) * 4;
+          break;
+        case 'waddle': // Duck: playful side-to-side waddle
+          dy = -Math.abs(Math.sin(sec * 14)) * 9;
+          rot = Math.sin(sec * 14) * 13;
+          break;
+        case 'trot': // Horse: rhythmic high-stepping trot
+          dy = -Math.abs(Math.sin(sec * 13)) * 20;
+          rot = Math.cos(sec * 13) * 6;
+          break;
+        case 'slowWalk': // Cow: steady, unhurried walk
+          dy = -Math.abs(Math.sin(sec * 7.5)) * 9;
+          rot = Math.sin(sec * 7.5) * 3.5;
+          break;
+        case 'flapWalk': // Chicken: quick scurrying steps + wing flutter
+          dy = -Math.abs(Math.sin(sec * 22)) * 15;
+          rot = Math.sin(sec * 22) * 9;
+          scaleY = 1 + Math.sin(sec * 28) * 0.06;
+          break;
+        case 'fly': // Bird: smooth swooping flight arc + rapid wingbeat
+          dy = -Math.sin(progress * Math.PI) * 95 + Math.sin(sec * 24) * 8;
+          rot = Math.cos(progress * Math.PI) * 14;
+          scaleY = 1 + Math.sin(sec * 30) * 0.08;
+          break;
+        case 'hop': // Goat: high playful hopping arcs
+          dy = -Math.abs(Math.sin(sec * 10.5)) * 34;
+          rot = Math.cos(sec * 10.5) * 11;
+          break;
+      }
+      return { dy, rot, scaleY };
+    }
+
+    /**
+     * Animates the found animal jumping out from its hiding spot, travelling along
+     * a curved path to the pen gate, entering the pen as the gate opens, and settling
+     * in its designated spot inside the pen.
+     */
+    async function animateAnimalToPen(animalKey) {
+      const cfg = ANIMAL_CONFIG[animalKey];
+      const el = document.getElementById(`animal-${animalKey}`);
+      const inner = el.querySelector('.animal-inner');
+      inner.classList.remove('idle-breathe');
+      el.classList.add('in-pen');
+
+      // Move SVG element above foreground props so it jumps out in front of bushes/barrels/pots
+      activeLayer.appendChild(el);
+
+      // Show animal sentence badge after the child has found it
+      const media = ANIMAL_MEDIA_MAP[animalKey];
+      foundToastText.textContent = media ? `${media.sentenceText} ${media.emoji}` : `It's a ${cfg.name}!`;
+      foundToast.classList.add('show');
+
+      // Step 1: Excited jump out from behind hiding prop (360ms)
+      await new Promise(resolve => {
+        const start = performance.now();
+        const jumpDur = 360;
+        function stepJump(now) {
+          const t = Math.min(1, (now - start) / jumpDur);
+          const x = cfg.hidePos.x + (cfg.peekPos.x - cfg.hidePos.x) * t;
+          const y = cfg.hidePos.y + (cfg.peekPos.y - cfg.hidePos.y) * t - Math.sin(t * Math.PI) * 48;
+          const scale = 1 + Math.sin(t * Math.PI) * 0.16;
+          el.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${scale.toFixed(2)})`);
+          if (t < 1) {
+            requestAnimationFrame(stepJump);
+          } else {
+            resolve();
+          }
+        }
+        requestAnimationFrame(stepJump);
+      });
+
+      // Step 2: Travel along a natural curved Bezier path toward the central pen entrance
+      // Open the gate automatically as the animal approaches
+      let gateOpened = false;
+      const controlPoint = {
+        x: (cfg.peekPos.x + PEN_GATE_APPROACH.x) / 2,
+        y: Math.min(cfg.peekPos.y, PEN_GATE_APPROACH.y) + (cfg.gait === 'fly' ? -90 : 55)
+      };
+
+      await new Promise(resolve => {
+        const start = performance.now();
+        const travelDur = cfg.duration * 0.68;
+
+        function stepTravel(now) {
+          const elapsed = now - start;
+          const t = Math.min(1, elapsed / travelDur);
+          const easeT = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+          // Trigger gate opening when animal is 55% of the way to the gate
+          if (!gateOpened && t >= 0.52) {
+            gateOpened = true;
+            animatePenGate(true);
+          }
+
+          const pos = quadraticBezier(cfg.peekPos, controlPoint, PEN_GATE_APPROACH, easeT);
+          const gait = computeGaitOffset(cfg.gait, elapsed, t);
+
+          el.setAttribute(
+            'transform',
+            `translate(${pos.x.toFixed(1)}, ${(pos.y + gait.dy).toFixed(1)}) rotate(${gait.rot.toFixed(1)}) scale(1, ${gait.scaleY.toFixed(2)})`
+          );
+
+          if (t < 1) {
+            requestAnimationFrame(stepTravel);
+          } else {
+            resolve();
+          }
+        }
+        requestAnimationFrame(stepTravel);
+      });
+
+      // Step 3: Enter through the open gate and settle into its designated pen position
+      await new Promise(resolve => {
+        const start = performance.now();
+        const enterDur = cfg.duration * 0.35;
+
+        function stepEnter(now) {
+          const elapsed = now - start;
+          const t = Math.min(1, elapsed / enterDur);
+          const easeOut = 1 - Math.pow(1 - t, 2);
+
+          const pos = quadraticBezier(PEN_GATE_APPROACH, PEN_GATE_INSIDE, cfg.penPos, easeOut);
+          const gait = computeGaitOffset(cfg.gait, elapsed, t);
+          const currentScale = 1 + (cfg.scaleInPen - 1) * easeOut;
+
+          el.setAttribute(
+            'transform',
+            `translate(${pos.x.toFixed(1)}, ${(pos.y + gait.dy * (1 - t * 0.5)).toFixed(1)}) rotate(${(gait.rot * (1 - t)).toFixed(1)}) scale(${currentScale.toFixed(2)})`
+          );
+
+          if (t < 1) {
+            requestAnimationFrame(stepEnter);
+          } else {
+            el.setAttribute(
+              'transform',
+              `translate(${cfg.penPos.x}, ${cfg.penPos.y}) scale(${cfg.scaleInPen})`
+            );
+            inner.classList.add('idle-breathe');
+            resolve();
+          }
+        }
+        requestAnimationFrame(stepEnter);
+      });
+
+      // Step 4: Close the pen gate smoothly behind the animal
+      await animatePenGate(false);
+    }
+
+    // =========================================================================
+    // GAMEPLAY LOOP & INTERACTION HANDLERS
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function resetFarmScene() {
+      currentRoundId++;
+      stopCurrentSpeech();
+      foundToast.classList.remove('show');
+      completionOverlay.classList.remove('active');
+
+      // Reset gate to closed position
+      gateLeft.setAttribute('transform', 'translate(868, 725)');
+      gateRight.setAttribute('transform', 'translate(1052, 725)');
+
+      // Move all 8 animals back to their hiding spots behind foreground props
+      Object.keys(ANIMAL_CONFIG).forEach(key => {
+        const cfg = ANIMAL_CONFIG[key];
+        const el = document.getElementById(`animal-${key}`);
+        const inner = el.querySelector('.animal-inner');
+        el.classList.remove('in-pen', 'wrong-shake');
+        inner.classList.add('idle-breathe');
+        el.setAttribute('transform', `translate(${cfg.hidePos.x}, ${cfg.hidePos.y}) scale(1)`);
+        hidingLayer.appendChild(el);
+      });
+
+      // Randomize the 8 animals for the new round
+      animalOrder = shuffleArray(Object.keys(ANIMAL_CONFIG));
+      currentIndex = 0;
+      foundCount = 0;
+      progressText.textContent = `0 / 8`;
+    }
+
+    async function startNewRound() {
+      initAudioContext();
+      resetFarmScene();
+      const roundId = currentRoundId;
+      isLocked = false;
+      await playCurrentInstruction(roundId);
+    }
+
+    let activeInstructionId = 0;
+
+    async function playCurrentInstruction(roundId = currentRoundId) {
+      if (roundId !== currentRoundId) return;
+      const targetAnimal = animalOrder[currentIndex];
+      if (!targetAnimal) return;
+
+      const instructionId = ++activeInstructionId;
+
+      // 1. Phát câu hướng dẫn tìm con vật: "Find the [animal]!" (từ file sounds/find_[animal].mp3)
+      await speakInstruction(`Find the ${targetAnimal}!`, `find_${targetAnimal}`);
+      if (roundId !== currentRoundId || instructionId !== activeInstructionId || isLocked) return;
+
+      // Khoảng nghỉ tự nhiên (380ms) để tai trẻ kịp phân biệt giữa câu và từ đơn
+      await new Promise(r => setTimeout(r, 380));
+      if (roundId !== currentRoundId || instructionId !== activeInstructionId || isLocked) return;
+
+      // 2. Phát tiếp âm thanh từ vựng con vật: "[Animal]!" (lấy trực tiếp từ file sounds/[animal].mp3)
+      await playVocabAudio(targetAnimal);
+    }
+
+    async function handleAnimalSelection(clickedKey) {
+      if (isLocked) return;
+
+      const roundId = currentRoundId;
+      const targetKey = animalOrder[currentIndex];
+      const clickedEl = document.getElementById(`animal-${clickedKey}`);
+
+      if (!targetKey) return;
+
+      // When child taps an animal that is ALREADY inside the pen:
+      // Play its vocabulary audio ("Dog", "Cat", etc.) and happy bounce!
+      if (clickedEl.classList.contains('in-pen')) {
+        playVocabAudio(clickedKey);
+        clickedEl.classList.remove('pen-bounce');
+        void clickedEl.offsetWidth; // Force reflow
+        clickedEl.classList.add('pen-bounce');
+        setTimeout(() => clickedEl.classList.remove('pen-bounce'), 460);
+
+        const media = ANIMAL_MEDIA_MAP[clickedKey];
+        foundToastText.textContent = media ? `${media.sentenceText} ${media.emoji}` : `It's a ${clickedKey}!`;
+        foundToast.classList.add('show');
+        setTimeout(() => foundToast.classList.remove('show'), 2000);
+        return;
+      }
+
+      // CORRECT ANIMAL SELECTED
+      if (clickedKey === targetKey) {
+        isLocked = true; // Prevent double-clicks or selecting other animals during animation
+        stopCurrentSpeech();
+        playSuccessSfx();
+
+        // Update progress counter
+        foundCount++;
+        progressText.textContent = `${foundCount} / 8`;
+
+        // Run animal jump, curved path walk/flight, gate opening, pen entry, and gate closing
+        await animateAnimalToPen(clickedKey);
+        if (roundId !== currentRoundId) return;
+
+        // Visual celebration burst and voice praise: "Great job! You found the [animal]!"
+        const penSpot = ANIMAL_CONFIG[clickedKey].penPos;
+        spawnCelebrationParticles(penSpot.x, penSpot.y - 30, 24);
+        playSuccessSfx();
+
+        await speakInstruction(`Great job! You found the ${clickedKey}!`, `found_${clickedKey}`);
+        if (roundId !== currentRoundId) return;
+
+        // SHOW THE ANIMATED REWARD VIDEO MODAL:
+        // Child listens to the video ("It's a [animal]!") + vocabulary audio ("Dog", "Cat")!
+        await openAnimalVideoModal(clickedKey, true);
+        if (roundId !== currentRoundId) return;
+
+        foundToast.classList.remove('show');
+        currentIndex++;
+
+        // Check if all 8 animals are now inside the central pen
+        if (currentIndex >= animalOrder.length) {
+          await triggerCompletionCelebration(roundId);
+        } else {
+          // Automatically play the next instruction once animation and audio have finished
+          isLocked = false;
+          await playCurrentInstruction(roundId);
+        }
+      } else {
+        // INCORRECT ANIMAL SELECTED
+        isLocked = true;
+        stopCurrentSpeech();
+        playGentleErrorSfx();
+
+        clickedEl.classList.remove('wrong-shake');
+        void clickedEl.offsetWidth; // Force reflow to restart gentle wiggle animation
+        clickedEl.classList.add('wrong-shake');
+
+        await speakInstruction('Try again!', 'try_again');
+        if (roundId !== currentRoundId) return;
+
+        clickedEl.classList.remove('wrong-shake');
+        isLocked = false;
+      }
+    }
+
+    async function triggerCompletionCelebration(roundId) {
+      if (roundId !== currentRoundId) return;
+      playFanfareSfx();
+      spawnCelebrationParticles(960, 560, 38);
+      setTimeout(() => {
+        if (roundId === currentRoundId) spawnCelebrationParticles(820, 590, 28);
+      }, 350);
+      setTimeout(() => {
+        if (roundId === currentRoundId) spawnCelebrationParticles(1100, 590, 28);
+      }, 700);
+
+      completionOverlay.classList.add('active');
+      await speakInstruction('Amazing! You found all the farm animals!', 'complete');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS (Mouse & Touchscreen Support)
+    // =========================================================================
+    Object.keys(ANIMAL_CONFIG).forEach(key => {
+      const el = document.getElementById(`animal-${key}`);
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        handleAnimalSelection(key);
+      });
+    });
+
+    // Speaker Button: Replays current instruction without overlapping audio
+    speakerBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (isLocked && currentIndex >= animalOrder.length) return;
+      initAudioContext();
+      stopCurrentSpeech();
+      playCurrentInstruction(currentRoundId);
+    });
+
+    // Restart Button: Starts a fresh randomized game at any time
+    restartBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      startNewRound();
+    });
+
+    // Initial Tap to Play Overlay Button
+    startGameBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      welcomeOverlay.style.opacity = '0';
+      setTimeout(() => {
+        welcomeOverlay.style.display = 'none';
+      }, 320);
+      startNewRound();
+    });
+
+    // Completion Screen "Play Again" Button
+    playAgainBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      startNewRound();
+    });
+
+    // Initialize hiding positions on window load
+    window.onload = function () {
+      resetFarmScene();
+      isLocked = true;
+    };
+  </script>
+</body>
+</html>

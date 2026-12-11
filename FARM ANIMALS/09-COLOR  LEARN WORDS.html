@@ -1,0 +1,310 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>COLOR & LEARN WORDS - FARM ANIMALS</title>
+  <style>
+    :root {
+      --primary: #4a6edb;
+    }
+    .footer-volume{
+      position:fixed; left:0; right:0; bottom:0;
+      display:flex; align-items:center; justify-content:center; gap:10px;
+      background:#fff; border-top:1px solid #ddd;
+      padding:10px 14px; z-index:9999;
+      box-shadow:0 -4px 12px rgba(0,0,0,.06);
+      font-weight:800;
+    }
+    .footer-volume input[type="range"]{ width:320px; }
+    .footer-spacer{ height:56px; }
+
+    .chip.clock {
+      background: pink;
+      color: blue;
+      font-family: 'Courier New', monospace;
+      font-size:26px;
+      font-weight:900;
+      text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    body { font-family: 'UTM Avo', sans-serif; margin: 0; display: flex; height: 100vh; overflow: hidden; }
+    .left, .right { width: 220px; padding: 15px; box-sizing: border-box; background: #fafafa; display: flex; flex-direction: column; align-items: center; }
+    .center { flex-grow: 1; padding: 10px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #edf7f7; }
+    canvas { background: #fff; border: 3px solid #ccc; border-radius: 15px; display: block; box-shadow: 0 8px 20px rgba(0,0,0,0.05); }
+    .color-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 15px; }
+    .color-cell { width: 45px; height: 45px; cursor: pointer; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,0.2); transition: 0.2s; }
+    .color-cell:hover, .color-cell.selected { transform: scale(1.15); outline: 3px solid #ff4757; }
+    .color-cell[style*="background-color: white"] { border: 1px solid #ccc; }
+    .audio-select { width: 100%; margin: 10px 0; padding: 5px; border-radius: 8px; font-weight: bold; }
+    .image-select { text-align: center; margin-top: 20px; width: 100%; }
+    .image-select select { width: 100%; padding: 8px; font-size: 16px; font-weight: bold; border-radius: 8px; border: 2px solid var(--primary); }
+    .image-select img { width: 120px; height: 120px; object-fit: contain; cursor: pointer; margin: 20px 0; border: 3px solid #fff; border-radius: 15px; background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .button { margin: 5px; padding: 10px 20px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; }
+    .button:hover { background: #3557b7; }
+    #timer { color: red; font-size: 16px; font-weight: bold; text-align: center; margin-bottom: 10px; }
+    #winPopup { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 99; }
+    #winPopup img { width: 200px; }
+    #colorName { text-align: center; margin-top: 10px; font-weight: bold; font-size: 20px; text-transform: uppercase; color: #333; }
+  </style>
+</head>
+<body>
+
+<div class="left">
+  <div id="timer">⏰ Time: 00:00:00</div>
+  <div class="chip clock" id="clock"><span>00:00</span></div>
+
+  <select id="bgMusic" class="audio-select">
+    <option value="sounds/funny kids.mp3">Funny Kids 🎵</option>
+    <option value="">-- Tắt nhạc --</option>
+  </select>
+  <div class="color-grid" id="colorPalette"></div>
+  <div id="colorName">red</div>
+</div>
+
+<div class="center">
+  <canvas id="drawingCanvas"></canvas>
+  <div id="winPopup"><img src="images/win.gif" alt="Win!"></div>
+</div>
+
+<div class="right">
+  <div class="image-select">
+    <label for="imageSelector" style="font-weight: bold; display: block; margin-bottom: 5px;">Chọn con vật:</label>
+    <select id="imageSelector">
+      <option value="bird">🐦 bird</option>
+      <option value="cat">🐱 cat</option>
+      <option value="chicken">🐔 chicken</option>
+      <option value="cow">🐮 cow</option>
+      <option value="dog">🐶 dog</option>
+      <option value="duck">🦆 duck</option>
+      <option value="goat">🐐 goat</option>
+      <option value="horse">🐴 horse</option>
+      <option value="pig">🐷 pig</option>
+    </select>
+    <br>
+    <img id="sampleImage" src="images/bird.png" alt="Sample" title="Click to hear sound">
+  </div>
+
+  <div class="controls" style="width: 100%;">
+    <button class="button" id="replayBtn">🔄 REPLAY</button>
+    <button class="button" id="finishBtn">🏁 FINISH</button>
+  </div>
+  
+  <div style="text-align: center; margin-top: 15px; width: 100%;">
+    <label for="letterSpacing" style="font-size: 13px; font-weight: bold;">🔠 Letter Spacing:</label><br>
+    <input type="range" id="letterSpacing" min="0.5" max="2" step="0.1" value="1" style="width: 100%;">
+  </div>
+
+  <div style="text-align: center; margin-top: 10px; width: 100%;">
+    <label for="zoomSlider" style="font-size: 13px; font-weight: bold;">🔍 Zoom Text:</label><br>
+    <input type="range" id="zoomSlider" min="0.6" max="2" step="0.1" value="1" style="width: 100%;">
+  </div>
+</div>
+
+<div class="footer-volume">
+  <span>🔊 Volume</span>
+  <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4">
+  <span id="volumeValue">40%</span>
+</div>
+<div class="footer-spacer"></div>
+
+<script>
+const colors = ['red', 'blue', 'green', 'yellow', 'orange', 'purple', 'pink', 'brown', 'black', 'white', 'grey'];
+const canvas = document.getElementById('drawingCanvas');
+const ctx = canvas.getContext('2d');
+const sampleImage = document.getElementById('sampleImage');
+const imageSelector = document.getElementById('imageSelector');
+const bgMusicSelect = document.getElementById('bgMusic');
+const finishBtn = document.getElementById('finishBtn');
+const replayBtn = document.getElementById('replayBtn');
+const timerEl = document.getElementById('timer');
+const winPopup = document.getElementById('winPopup');
+const spacingSlider = document.getElementById('letterSpacing');
+const zoomSlider = document.getElementById('zoomSlider');
+const colorPalette = document.getElementById('colorPalette');
+const colorName = document.getElementById('colorName');
+
+let startTime, timerInterval;
+let selectedColor = 'red';
+let currentWord = 'bird';
+let audio = new Audio();
+let bgMusic = new Audio('sounds/funny kids.mp3');
+bgMusic.loop = true;
+let paintedLetters = {};
+let spacingFactor = 1;
+let zoomFactor = 1;
+let animalImg = new Image();
+
+canvas.width = 650;
+canvas.height = 550;
+
+function setupColors() {
+  colors.forEach(color => {
+    const div = document.createElement('div');
+    div.className = 'color-cell';
+    div.style.backgroundColor = color;
+    if (color === selectedColor) div.classList.add('selected');
+    div.addEventListener('click', () => {
+      selectedColor = color;
+      colorName.innerText = color;
+      playSound(`sounds/${color}.mp3`);
+      document.querySelectorAll('.color-cell').forEach(cell => cell.classList.remove('selected'));
+      div.classList.add('selected');
+    });
+    colorPalette.appendChild(div);
+  });
+}
+
+function playSound(file) {
+  audio.src = file;
+  audio.play().catch(()=>{});
+}
+
+function startTimer() {
+  if (timerInterval) return;
+  startTime = Date.now();
+  timerInterval = setInterval(() => {
+    const elapsed = Date.now() - startTime;
+    const sec = Math.floor(elapsed / 1000);
+    const min = Math.floor(sec / 60);
+    const hrs = Math.floor(min / 60);
+    timerEl.innerText = `⏰ Time: ${String(hrs).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  }, 1000);
+}
+
+function drawWord(word) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const imgW = 200;
+  const imgH = 200;
+  const imgX = (canvas.width - imgW) / 2;
+  const imgY = 40;
+  if (animalImg.complete && animalImg.naturalWidth !== 0) {
+    ctx.drawImage(animalImg, imgX, imgY, imgW, imgH);
+  }
+
+  const fontSize = Math.floor(90 * zoomFactor);
+  ctx.font = `bold ${fontSize}px 'UTM Avo', sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const letters = word.split('');
+  const totalW = canvas.width * 0.85;
+  const spacing = (totalW / (letters.length + 1)) * spacingFactor;
+  const startX = (canvas.width - totalW) / 2;
+
+  letters.forEach((char, i) => {
+    const cx = startX + spacing * (i + 1);
+    const cy = canvas.height - 120;
+    
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#333';
+    ctx.strokeText(char, cx, cy);
+    
+    if (paintedLetters[i]) {
+      ctx.fillStyle = paintedLetters[i];
+      ctx.fillText(char, cx, cy);
+    }
+  });
+}
+
+function loadAnimal(word) {
+  currentWord = word;
+  paintedLetters = {};
+  sampleImage.src = `images/${word}.png`;
+  animalImg.src = `images/${word}.png`;
+  animalImg.onload = () => drawWord(currentWord);
+  playSound(`sounds/${word}.mp3`);
+}
+
+imageSelector.addEventListener('change', () => {
+  loadAnimal(imageSelector.value);
+});
+
+sampleImage.addEventListener('click', () => {
+  playSound(`sounds/${currentWord}.mp3`);
+});
+
+spacingSlider.addEventListener('input', () => {
+  spacingFactor = parseFloat(spacingSlider.value);
+  drawWord(currentWord);
+});
+
+zoomSlider.addEventListener('input', () => {
+  zoomFactor = parseFloat(zoomSlider.value);
+  drawWord(currentWord);
+});
+
+canvas.addEventListener('click', (e) => {
+  startTimer();
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+
+  if (y < 250) {
+    playSound(`sounds/${currentWord}.mp3`);
+    return;
+  }
+
+  const letters = currentWord.split('');
+  const totalW = canvas.width * 0.85;
+  const spacing = (totalW / (letters.length + 1)) * spacingFactor;
+  const startX = (canvas.width - totalW) / 2;
+  const radius = Math.floor(50 * zoomFactor);
+
+  letters.forEach((char, i) => {
+    const cx = startX + spacing * (i + 1);
+    const cy = canvas.height - 120;
+    const dist = Math.hypot(x - cx, y - cy);
+    if (dist < radius) {
+      paintedLetters[i] = selectedColor;
+      drawWord(currentWord);
+      playSound(`sounds/${char.toLowerCase()}.mp3`);
+      
+      if (Object.keys(paintedLetters).length === letters.length) {
+        winPopup.style.display = 'block';
+        setTimeout(() => winPopup.style.display = 'none', 1800);
+      }
+    }
+  });
+});
+
+replayBtn.addEventListener('click', () => {
+  paintedLetters = {};
+  drawWord(currentWord);
+});
+
+finishBtn.addEventListener('click', () => {
+  alert('🎉 CHÚC MỪNG BẠN ĐÃ HOÀN THÀNH BÀI TẬP TÔ MÀU!');
+});
+
+bgMusicSelect.addEventListener('change', () => {
+  if (bgMusicSelect.value) {
+    bgMusic.src = bgMusicSelect.value;
+    bgMusic.play().catch(()=>{});
+  } else {
+    bgMusic.pause();
+  }
+});
+
+const volumeControl = document.getElementById('volumeControl');
+const volumeValue = document.getElementById('volumeValue');
+volumeControl.addEventListener('input', () => {
+  const v = parseFloat(volumeControl.value);
+  volumeValue.innerText = Math.round(v * 100) + '%';
+  audio.volume = v;
+  bgMusic.volume = v * 0.4;
+});
+
+function updateClock() {
+  const n = new Date();
+  document.getElementById("clock").firstElementChild.textContent = n.getHours().toString().padStart(2,"0") + ":" + n.getMinutes().toString().padStart(2,"0");
+}
+setInterval(updateClock, 1000); updateClock();
+
+setupColors();
+loadAnimal('bird');
+</script>
+</body>
+</html>

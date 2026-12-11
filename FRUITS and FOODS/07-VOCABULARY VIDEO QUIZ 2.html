@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>VIDEO QUIZ 2</title>
+  <style>
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('fonts/UTM-Avo.ttf') format('truetype');
+      font-weight: bold;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'UTM Avo', sans-serif; }
+    
+    body {
+      background: #fff5f7; 
+      text-align: center; font-weight: bold;
+      height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    /* HEADER */
+    .header {
+      display: flex; justify-content: space-between; padding: 10px 20px;
+      font-size: 16px; color: #ff6b81; border-bottom: 3px solid #ffeef2;
+      align-items: center; background: white; z-index: 1001; gap: 10px;
+    }
+    .nav-tabs { display: flex; gap: 8px; background: #fff0f3; padding: 5px; border-radius: 12px; }
+    .tab-link {
+      text-decoration: none; color: #ff6b81; padding: 6px 12px;
+      border-radius: 8px; font-size: 13px; transition: 0.3s;
+    }
+    .tab-link.active { background: #ff6b81; color: white; }
+
+    .tool-group { display: flex; gap: 5px; align-items: center; }
+    .btn-tool {
+      padding: 5px 8px; border-radius: 8px; border: 2px solid #ff6b81;
+      background: white; color: #ff6b81; cursor: pointer; font-size: 12px; font-weight: bold;
+    }
+    .btn-tool.active { background: #ff6b81; color: white; }
+
+    .controls { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #ff6b81; }
+    .controls input[type=range] { width: 80px; accent-color: #ff6b81; }
+
+    /* MAIN LAYOUT */
+    #main-layout { display: flex; flex: 1; position: relative; width: 100%; overflow: hidden; }
+    
+    #level-sidebar {
+      width: 120px; display: flex; flex-direction: column; gap: 15px;
+      padding: 20px 10px; border-right: 3px solid #ffeef2; background: #fff9fa; z-index: 10;
+    }
+    .level-btn {
+      padding: 15px 5px; border-radius: 20px; border: 3px solid #ff9ff3;
+      background: white; color: #f368e0; cursor: pointer; font-size: 13px; font-weight: bold; transition: 0.3s;
+      box-shadow: 0 4px 0 #ff9ff3;
+    }
+    .level-btn.active { background: #ff9ff3; color: white; transform: translateY(2px); box-shadow: 0 2px 0 #ff9ff3; }
+
+    #main-container { flex: 1; position: relative; overflow-y: auto; padding-top: 20px; touch-action: none; }
+    
+    #paint-canvas {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 1000; touch-action: none;
+    }
+    #paint-canvas.active { pointer-events: auto; cursor: crosshair; }
+
+    #game-area { position: relative; width: 500px; margin: 0 auto; z-index: 5; cursor: pointer; }
+    video#main-video { width: 100%; border-radius: 25px; border: 6px solid white; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+
+    #video-mask {
+      position: absolute; top: 35%; width: 40%; height: 60%;
+      background-color: #9b59b6; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 70px; z-index: 10; border: 4px solid white; pointer-events: none;
+    }
+
+    #question-cover { font-size: 24px; margin-top: 15px; color: #ff6b81; min-height: 35px; }
+
+    #video-subtitle {
+      position: absolute; TOP: 0px; width: 100%; text-align: center;
+      color: RED; font-size: 40px; 
+      display: none; z-index: 11; pointer-events: none;
+    }
+
+    /* OPTIONS */
+    .options {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 15px; margin: 25px auto; width: 90%; max-width: 950px; 
+    }
+    .option {
+      background: white; border: 4px solid #fab1a0; border-radius: 20px;
+      padding: 0px; cursor: pointer; transition: 0.4s;
+      opacity: 0; transform: scale(0); overflow: hidden; position: relative;
+      box-shadow: 0 6px 0 #fab1a0;
+    }
+    .option.show { opacity: 1; transform: scale(1); }
+    .option video { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; pointer-events: none; }
+    .option .label { position: absolute; bottom: 0; width: 100%; 
+      background: rgba(255, 255, 255, 0.7);
+      font-size: 40px; color: #ff7675; padding: 5px 0;}
+    
+    .correct { background: #55efc4 !important; border-color: #00b894 !important; box-shadow: 0 6px 0 #00b894 !important; color: white; }
+    .wrong { background: #ff7675 !important; border-color: #d63031 !important; box-shadow: 0 6px 0 #d63031 !important; color: white; }
+
+    /* POPUP POSITION ADJUSTED TO NOT COVER VIDEO */
+    #win-popup, #wrong-popup {
+      position: fixed; 
+      top: 50%; /* Chuyển xuống phía dưới video */
+      left: 30%; 
+      transform: translate(-50%, -50%);
+      width: 250px; 
+      display: none; 
+      z-index: 2000;
+    }
+    #continue-button {
+      margin-top: 10px; padding: 10px 25px; font-size: 22px; cursor: pointer;
+      border-radius: 40px; border: none; background: #ff6b81; color: white;
+      box-shadow: 0 6px 0 #e84393; font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="score">Correct: <span id="correct">0</span> / <span id="wrong">0</span></div>
+  <div class="nav-tabs">
+    <a href="07-VOCABULARY VIDEO QUIZ.html" class="tab-link">🚀 Quiz 1</a>
+    <a href="07-VOCABULARY VIDEO QUIZ 2.html" class="tab-link active">🌟 Quiz 2</a>
+    <a href="07-VOCABULARY VIDEO QUIZ 3.html" class="tab-link">🌟 Quiz 3</a>
+    <a href="07-VOCABULARY VIDEO QUIZ 4.html" class="tab-link">🌟 Quiz 4</a>
+  </div>
+  <div class="tool-group">
+    <button id="music-btn" class="btn-tool">🎵 Music</button>
+    <button id="pen-btn" class="btn-tool">✏️ Pen</button>
+    <button id="clear-btn" class="btn-tool">🗑️ Clear</button>
+    <button id="finish-btn" class="btn-tool" style="background:#ff4136; color:white; border:none">🏁 Finish</button>
+  </div>
+  <div id="clock" style="color: #ff6b81; font-size: 18px;">00:00:00</div>
+  <div class="controls">
+    <label>Vol: <input id="vol" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+    <label>Speed: <input id="speed" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+  </div>
+</div>
+
+<div id="main-layout">
+  <div id="level-sidebar">
+    <button class="level-btn active" onclick="setLevel(1, this)">LEVEL 1<br>🍦🍦🍦</button>
+    <button class="level-btn" onclick="setLevel(2, this)">LEVEL 2<br>🍩🍩🍩🍩</button>
+    <button class="level-btn" onclick="setLevel(3, this)">LEVEL 3<br>🍰🍰🍰🍰🍰</button>
+  </div>
+
+  <div id="main-container">
+    <canvas id="paint-canvas"></canvas>
+    <div id="game-area" onclick="replayVideo()">
+      <video id="main-video"></video>
+      <div id="video-mask">?</div>
+      <div id="video-subtitle">Yes, I do</div>
+    </div>
+    <div id="question-cover"></div>
+    
+    <img id="wrong-popup" src="images/wrong.gif" />
+    <div id="win-popup">
+      <img src="images/win.gif" style="width: 150px; "><br>
+      <button id="continue-button" onclick="loadNextVideo()">Continue ✨</button>
+    </div>
+
+    <div class="options" id="options"></div>
+  </div>
+</div>
+
+<audio id="bg-music" loop src="sounds/funny kids.mp3"></audio>
+<div id="footer-controls" style="display: flex; justify-content: center; gap: 30px; padding: 5px; background: white; border-top: 3px solid #ffeef2; position: sticky; bottom: 0; z-index: 1300;">
+  <div class="control-item">
+    <span style="color: #ff6b81;">🔊 Volume: </span>
+    <input type="range" min="0" max="1" step="0.1" value="0.5" style="vertical-align: middle; cursor: pointer;" oninput="updateVolume(this.value)">
+  </div>
+
+  <div class="control-item">
+    <span style="color: #ff6b81;">⚡ Speed: </span>
+    <select onchange="changeSpeed(this.value)" style="border: 2px solid #ff6b81; border-radius: 10px; padding: 2px 10px; font-weight: bold; color: #ff6b81; cursor: pointer;">
+      <option value="0.5">0.5x</option>
+      <option value="0.75">0.75x</option>
+      <option value="1" selected>1.0x (Normal)</option>
+      <option value="1.25">1.25x</option>
+      <option value="1.5">1.5x</option>
+      <option value="2">2.0x</option>
+    </select>
+  </div>
+</div>
+<script>
+// Hàm cập nhật âm lượng cho cả Video và Nhạc nền
+function updateVolume(val) {
+    const bgMusic = document.getElementById('bgMusic');
+    const vPlayer = document.getElementById('vPlayer');
+    
+    if (bgMusic) bgMusic.volume = val;
+    if (vPlayer) vPlayer.volume = val;
+}
+
+// Hàm thay đổi tốc độ phát video
+function changeSpeed(val) {
+    const vPlayer = document.getElementById('vPlayer');
+    if (vPlayer) {
+        vPlayer.playbackRate = parseFloat(val);
+    }
+}
+const characters = [
+  { key: "bananas",    file: "Do you like bananas.mp4" },
+  { key: "broccoli",  file: "Do you like broccoli.mp4" },
+  { key: "donuts",     file: "Do you like donuts.mp4" },
+  { key: "ice cream", file: "Do you like ice cream.mp4" },
+  { key: "juice",     file: "Do you like juice.mp4" },
+  { key: "pizza",     file: "Do you like pizza.mp4" },
+  { key: "popcorn",   file: "Do you like popcorn.mp4" },
+  { key: "soup",      file: "Do you like soup.mp4" }
+];
+const allOptions = characters.map(c => c.key);
+let startTime = new Date();
+let usedVideos = [], correctCount = 0, wrongCount = 0;
+let optionTimers = [], currentLevel = 1, optionsShowing = false;
+
+const videoEl = document.getElementById('main-video');
+const optionsEl = document.getElementById('options');
+const videoMask = document.getElementById('video-mask');
+const subtitleEl = document.getElementById('video-subtitle');
+const questionCover = document.getElementById('question-cover');
+const winPopup = document.getElementById('win-popup');
+const canvas = document.getElementById('paint-canvas');
+const ctx = canvas.getContext('2d');
+const bgMusic = document.getElementById('bg-music');
+const speedRange = document.getElementById('speed');
+
+speedRange.oninput = () => { videoEl.playbackRate = speedRange.value; };
+document.getElementById('vol').oninput = (e) => { videoEl.volume = e.target.value; bgMusic.volume = e.target.value * 0.4; };
+
+function playPetSound(petKey) {
+  const audio = new Audio(`sounds/${petKey}.mp3`);
+  audio.play().catch(() => {});
+}
+
+function replayVideo() {
+  if (penActive) return;
+  videoEl.currentTime = 0;
+  videoEl.play();
+}
+
+function setLevel(lv, btn) {
+  currentLevel = lv;
+  document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadNextVideo();
+}
+
+// PEN & TOUCH SYSTEM
+let isDrawing = false, penActive = false;
+function setupCanvas() { 
+  canvas.width = container().clientWidth; 
+  canvas.height = container().clientHeight; 
+}
+const container = () => document.getElementById('main-container');
+window.onresize = setupCanvas;
+
+const getPos = (e) => {
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+};
+
+canvas.addEventListener('pointerdown', (e) => {
+  if(!penActive) return;
+  isDrawing = true;
+  const p = getPos(e);
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+  canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if(!isDrawing || !penActive) return;
+  const p = getPos(e);
+  ctx.lineTo(p.x, p.y);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "red";
+  ctx.lineCap = "round";
+  ctx.stroke();
+});
+
+canvas.addEventListener('pointerup', () => isDrawing = false);
+canvas.addEventListener('pointercancel', () => isDrawing = false);
+
+document.getElementById('pen-btn').onclick = function() { 
+  penActive = !penActive; 
+  this.classList.toggle('active'); 
+  canvas.classList.toggle('active'); 
+  if(penActive) setupCanvas(); 
+};
+document.getElementById('clear-btn').onclick = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
+document.getElementById('music-btn').onclick = function() { if (bgMusic.paused) { bgMusic.play(); this.classList.add('active'); } else { bgMusic.pause(); this.classList.remove('active'); } };
+
+// GAME LOGIC
+const loadNextVideo = () => {
+  optionTimers.forEach(t => clearTimeout(t));
+  optionTimers = [];
+  optionsEl.innerHTML = '';
+  optionsShowing = false;
+  winPopup.style.display = 'none';
+  videoMask.style.display = 'flex';
+  subtitleEl.style.display = 'none';
+  questionCover.textContent = '';
+
+  if (usedVideos.length === characters.length) usedVideos = [];
+  let remaining = characters.filter(v => !usedVideos.includes(v.file));
+  const next = remaining[Math.floor(Math.random() * remaining.length)];
+  usedVideos.push(next.file);
+
+  if (next.file.toLowerCase().startsWith('she')) { videoMask.style.left = '5%'; videoMask.style.right = 'auto'; } 
+  else { videoMask.style.right = '5%'; videoMask.style.left = 'auto'; }
+
+  videoEl.src = `videos/${next.file}`;
+  videoEl.playbackRate = speedRange.value;
+  videoEl.play().catch(() => {});
+
+  videoEl.onended = () => {
+    questionCover.textContent = "Click or tap the video to play";
+    if (!optionsShowing) setTimeout(() => { showOptions(next.key); }, 300);
+  };
+};
+
+const showOptions = (correctKey) => {
+  optionsShowing = true;
+  optionsEl.innerHTML = '';
+  const numOptions = currentLevel + 2; 
+  const incorrect = allOptions.filter(k => k !== correctKey).sort(() => 0.5 - Math.random()).slice(0, numOptions - 1);
+  let keys = [correctKey, ...incorrect].sort(() => 0.5 - Math.random());
+
+  keys.forEach((opt, index) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'option';
+    wrapper.innerHTML = `<video src="videos/${opt}.mp4" autoplay loop muted playsinline></video><div class="label">${opt}</div>`;
+
+    wrapper.onclick = (e) => {
+      if (penActive) return;
+      if (opt === correctKey) {
+        handleCorrectSelection(correctKey, wrapper);
+      } else {
+        handleWrongSelection(wrapper);
+      }
+    };
+    optionsEl.appendChild(wrapper);
+    const t = setTimeout(() => { wrapper.classList.add('show'); new Audio('sounds/pop.mp3').play().catch(()=>{}); playPetSound(opt); }, index * 1200);
+    optionTimers.push(t);
+  });
+};
+
+function handleCorrectSelection(key, element) {
+  correctCount++; 
+  document.getElementById('correct').innerText = correctCount;
+  element.classList.add('correct');
+  videoMask.style.display = 'none';
+
+  videoEl.src = `videos/${key}.mp4`;
+  videoEl.play();
+
+  videoEl.onended = () => {
+    videoEl.src = `videos/yes ${key}.mp4`;
+    subtitleEl.textContent = `Yes, I do`;
+    subtitleEl.style.display = 'block';
+    videoEl.play();
+    
+    videoEl.onended = () => {
+      new Audio('sounds/win.mp3').play();
+      winPopup.style.display = 'block';
+    };
+  };
+}
+
+function handleWrongSelection(element) {
+  wrongCount++; 
+  document.getElementById('wrong').innerText = wrongCount;
+  document.getElementById('wrong-popup').style.display = 'block';
+  new Audio('sounds/wrong.mp3').play(); 
+  element.classList.add('wrong');
+  setTimeout(() => { 
+    document.getElementById('wrong-popup').style.display = 'none'; 
+    element.classList.remove('wrong'); 
+  }, 1000);
+}
+
+// KEYBOARD / PRESENTER REMOTE
+document.addEventListener('keydown', (e) => {
+  if (e.key === "PageDown" || e.key === "ArrowRight") {
+    if (winPopup.style.display === 'block') {
+      loadNextVideo(); 
+    } else {
+      replayVideo(); 
+    }
+  }
+  if (e.key === "PageUp" || e.key === "ArrowLeft") {
+    replayVideo(); 
+  }
+});
+
+document.getElementById('finish-btn').onclick = () => {
+  const endTime = new Date();
+  const timeDiff = Math.floor((endTime - startTime) / 1000);
+  const minutes = Math.floor(timeDiff / 60);
+  const seconds = timeDiff % 60;
+  alert(`🏁 KẾT QUẢ CUỐI CÙNG:\n--------------------------\n✅ Đúng: ${correctCount}\n❌ Sai: ${wrongCount}\n⏱️ Thời gian: ${minutes} phút ${seconds} giây`);
+};
+
+setInterval(() => {
+  const n = new Date();
+  document.getElementById('clock').textContent = n.getHours().toString().padStart(2,'0') + ":" + n.getMinutes().toString().padStart(2,'0') + ":" + n.getSeconds().toString().padStart(2,'0');
+}, 1000);
+
+loadNextVideo();
+</script>
+</body>
+</html>

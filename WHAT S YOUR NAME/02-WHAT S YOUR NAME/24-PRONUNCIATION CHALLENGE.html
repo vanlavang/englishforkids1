@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PRONUNCIATION CHALLENGE - Video Small + Autoplay</title>
+  <style>
+    :root{
+      --bg: radial-gradient(1200px 800px at 10% 10%, #e8f3ff 0%, #f9fcff 35%, #ffffff 100%);
+      --card: #ffffff;
+      --primary: #0a6dd8;
+      --muted: #5a7aa2;
+      --shadow: 0 10px 25px rgba(12,46,94,0.08);
+      --radius: 18px;
+    }
+    @font-face { font-family: 'UTM Avo'; src: url('fonts/utm-avo.ttf'); font-display: swap; }
+    html,body{height:100%;}
+    body{
+      font-family: 'UTM Avo', system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      background:var(--bg); color:var(--primary); margin:0; display:flex; flex-direction:column; align-items:center;
+    }
+    header{ width:min(1200px,96vw); margin:8px auto; padding:8px 12px; border-radius:var(--radius);
+      background:linear-gradient(180deg,#fff,#f7fbff); box-shadow:var(--shadow); display:flex; justify-content:center; align-items:center; }
+    header h1{ margin:0; font-size:clamp(24px,3.5vw,28px); color:var(--primary); display:flex; gap:10px; align-items:center; }
+    .shell{ width:min(1400px,96vw); display:grid; grid-template-columns:0.6fr 1.2fr 0.6fr; gap:16px; margin:8px auto 0; }
+    .panel{ background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; color:#0e3a69; }
+    #imageContainer{ margin-bottom:12px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+
+    /* --- SMALL VIDEO: giảm kích thước --- */
+    #wordVideo {
+      max-width: 160px;        /* <= kích thước nhỏ bạn yêu cầu */
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0,0,0,.08);
+      background: #000;
+      cursor: pointer;
+    }
+
+    #wordDisplay{
+      font-size: clamp(20px,4vw,34px);
+      font-weight:800; color:var(--primary); cursor:pointer; line-height:1.05; text-align:center;
+    }
+    #recognizedText{
+      margin-top:14px; font-size:clamp(16px,3.2vw,26px); color:#d62828; text-align:center; min-height:2.6em;
+      padding:8px 14px; background:linear-gradient(180deg,#fff,#f4f8ff); border-radius:12px; box-shadow:inset 0 0 0 1px #e7eef9;
+    }
+    #scoreBoard{ margin-top:8px; font-size:clamp(14px,2.2vw,20px); padding:10px 12px; background:linear-gradient(180deg,#fff,#f6fbff); border-radius:12px; box-shadow:inset 0 0 0 1px #e9f2ff; font-weight:700; color: #0e3a69; }
+    .stack{ display:flex; flex-direction:column; gap:10px; align-items:center; }
+    button{ width:100%; padding:10px 12px; border-radius:12px; border:none; cursor:pointer; font-weight:800; }
+    #startBtn{ background: linear-gradient(180deg,#90caf9,#7fc1f7); color:#06335d; }
+    #stopBtn{ background: linear-gradient(180deg,#ffd4d2,#ffb7b3); color:#5c1111; }
+    #skipBtn{ background: linear-gradient(180deg,#d7f7de,#bff1c8); color:#0e5a2f; }
+
+    .popup{ display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1000; padding:10px; background:transparent; }
+    .popup.show{ display:block; }
+    #micPopup{ display:none; position:fixed; top:20px; right:20px; z-index:1001; background:rgba(255,255,255,.92); padding:14px 18px; border-radius:24px; box-shadow:0 8px 24px rgba(0,0,0,.12); align-items:center; gap:10px; }
+    #micPopup.show{ display:flex; }
+    @media (max-width:960px){ .shell{ grid-template-columns:1fr; } #wordVideo{ max-width: 82vw; } #micPopup{ font-size:14px } }
+    @media (prefers-reduced-motion:reduce){ *{ transition:none !important; animation:none !important; } }
+  </style>
+</head>
+<body>
+  <header><h1 title="English Pronunciation Game">🎤 Pronunciation Challenge <span style="font-size:12px;background:#e7f2ff;color:var(--primary);padding:4px 8px;border-radius:999px;font-weight:700;">small + autoplay</span></h1></header>
+
+  <div class="shell">
+    <div id="leftPanel" class="panel">
+      <div class="stack">
+        <button id="startBtn" onclick="startRecognition()">🎙 Start Speaking</button>
+        <button id="stopBtn" onclick="stopRecognition()" disabled>🛑 Stop</button>
+        <button id="skipBtn" onclick="skipWord()">⏭ Skip</button>
+      </div>
+    </div>
+
+    <div id="centerPanel" class="panel">
+      <div id="imageContainer">
+        <!-- video nhỏ, poster từ image -->
+        <video id="wordVideo" playsinline preload="metadata" poster="" controls></video>
+        <div id="wordDisplay" onclick="onUserTogglePlay()">Click để phát/tắt & unmute</div>
+      </div>
+
+      <div id="recognizedText" role="status" aria-live="polite">
+        <img src="images/mic%20on.gif" style="height:28px; vertical-align:middle;" alt="Mic on">
+        <span style="font-weight:700; margin-left:8px; color:var(--muted);">You said:</span>
+        <span id="recognizedTextMsg" style="margin-left:6px;">...</span>
+        <div id="correctHint" style="margin-top:6px; color:#0a56c2; font-weight:700;"></div>
+      </div>
+    </div>
+
+    <div id="rightPanel" class="panel">
+      <div id="scoreBoard">✅ Correct: 0 | ❌ Wrong: 0 | ⏭ Skipped: 0</div>
+    </div>
+  </div>
+
+  <div class="popup" id="winPopup"><img src="images/win.gif" alt="win" style="max-width:180px;"></div>
+  <div class="popup" id="failPopup"><img src="images/wrong.gif" alt="fail" style="max-width:180px;"></div>
+  <div id="micPopup"><img src="images/mic%20on.gif" alt="Listening" style="height:32px;"><span style="font-weight:700; color:#0a6dd8; margin-left:8px;">Listening...</span></div>
+
+  <audio id="micSound" src="sounds/mic-on.mp3" preload="auto"></audio>
+  <audio id="winSound" src="sounds/win.mp3" preload="auto"></audio>
+  <audio id="wrongSound" src="sounds/wrong.mp3" preload="auto"></audio>
+
+  <script>
+    /* ========= DATA (video mode) ========= */
+    const words = [
+      { word: "My name's Smith",   image: "Smith.png",   video: "videos/My name's Smith.mp4" },
+      { word: "My name's Mun mun", image: "Mun mun.png", video: "videos/My name's Mun mun.mp4" },
+      { word: "My name's Mi mi",   image: "Mi mi.png",   video: "videos/My name's Mi mi.mp4" },
+      { word: "My name's Suzy",    image: "Suzy.png",    video: "videos/My name's Suzy.mp4" },
+      { word: "My name's Alice",   image: "Alice.png",   video: "videos/My name's Alice.mp4" },
+      { word: "My name's Felix",   image: "Felix.png",   video: "videos/My name's Felix.mp4" },
+ { word: "What's your name?",   image: "What.png",   video: "videos/What's your name.mp4" },
+ { word: "Nice to meet you.",   image: "Nice to meet you.png",   video: "videos/Nice to meet you.mp4" },
+ { word: "Nice to meet you, too.",   image: "Nice to meet you too.png",   video: "videos/Nice to meet you too2.mp4" }
+
+
+
+    ];
+
+    /* ========= HELPERS ========= */
+    function normalize(str){ return (str||'').toLowerCase().replace(/[^\p{L}\p{N}\s']/gu,' ').replace(/\s+/g,' ').trim(); }
+    function lev(a,b){ if(a===b) return 0; if(!a.length) return b.length; if(!b.length) return a.length;
+      const v0=new Array(b.length+1), v1=new Array(b.length+1);
+      for(let i=0;i<=b.length;i++) v0[i]=i;
+      for(let i=0;i<a.length;i++){ v1[0]=i+1; for(let j=0;j<b.length;j++){ const cost = a[i]===b[j]?0:1; v1[j+1] = Math.min(v1[j]+1, v0[j+1]+1, v0[j]+cost); } for(let j=0;j<=b.length;j++) v0[j]=v1[j]; }
+      return v1[b.length];
+    }
+    function similarity(a,b){ a=normalize(a); b=normalize(b); if(!a && !b) return 1; const d=lev(a,b); const m=Math.max(a.length,b.length)||1; return 1 - d/m; }
+    function passSimilarity(spoken, target){ const s = similarity(spoken, target); const len = normalize(target).length; const base = len > 12 ? 0.65 : (len > 6 ? 0.60 : 0.55); return s >= base; }
+    function showPopup(id){ const el=document.getElementById(id); if(el) el.classList.add('show'); }
+    function hidePopup(id){ const el=document.getElementById(id); if(el) el.classList.remove('show'); }
+
+    /* ========= STATE & ELEMENTS ========= */
+    let currentIndex=0, correctCount=0, wrongCount=0, skipCount=0;
+    let recognition=null, listening=false, backupTimer=null;
+    const micPopup = document.getElementById('micPopup');
+    const micSound = document.getElementById('micSound');
+    const winSound = document.getElementById('winSound');
+    const wrongSound = document.getElementById('wrongSound');
+    const wordVideo = document.getElementById('wordVideo');
+    const wordDisplay = document.getElementById('wordDisplay');
+    const recognizedMsg = document.getElementById('recognizedTextMsg');
+    const correctHint = document.getElementById('correctHint');
+
+    /* ========= VIDEO CONTROL HELPERS ========= */
+    // Toggle when user clicks: unmute + play/pause
+    function onUserTogglePlay(){
+      if(!wordVideo.src) return;
+      // attempt to unmute when user explicitly interacts
+      try{ wordVideo.muted = false; }catch(_){}
+      if(wordVideo.paused) wordVideo.play().catch(()=>{});
+      else wordVideo.pause();
+    }
+
+    // Play once automatically when switching word. Use muted autoplay to avoid browser blocking.
+    function autoplayPlayOnce(){
+  try{
+    wordVideo.loop = false;
+    wordVideo.muted = false;   // << bỏ mute hoàn toàn
+    wordVideo.currentTime = 0;
+    wordVideo.play().catch(()=>{}); // nếu bị browser chặn thì user chỉ cần chạm 1 cái sẽ phát
+    wordVideo.onended = () => {
+      wordVideo.pause();
+    };
+  }catch(_){}
+}
+
+
+    /* ========= PRELOAD ========= */
+    function preloadAssets(){
+      for(const w of words){
+        const img = new Image(); img.src = 'images/' + w.image;
+        try{ const v = document.createElement('video'); v.preload = 'metadata'; v.src = w.video; }catch(_){}
+      }
+    }
+
+    function loadWord(index){
+      const current = words[index];
+      wordVideo.poster = 'images/' + current.image;
+      // set src relative
+      wordVideo.setAttribute('src', current.video);
+      wordVideo.load();
+      wordDisplay.textContent = current.word;
+      recognizedMsg.textContent = '...';
+      correctHint.textContent = '';
+      // autoplay once (muted to bypass autoplay blocking)
+      autoplayPlayOnce();
+    }
+
+    function updateScore(){
+      document.getElementById('scoreBoard').textContent =
+        `✅ Correct: ${correctCount} | ❌ Wrong: ${wrongCount} | ⏭ Skipped: ${skipCount}`;
+    }
+
+    function cleanupListeningUI(){ clearTimeout(backupTimer); micPopup.classList.remove('show'); document.getElementById('stopBtn').disabled = true; document.getElementById('startBtn').disabled = false; listening = false; }
+
+    function stopRecognition(){ try{ listening = false; clearTimeout(backupTimer); recognition && recognition.stop(); }catch(_){ } }
+
+    async function startRecognition(){
+      if(listening) return;
+      try{
+        micPopup.classList.add('show');
+        micSound.play().catch(()=>{});
+        document.getElementById('startBtn').disabled = true;
+        document.getElementById('stopBtn').disabled = false;
+
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if(!SR){ cleanupListeningUI(); alert('Browser không hỗ trợ SpeechRecognition.'); return; }
+
+        recognition = new SR();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 5;
+        recognition.continuous = false;
+
+        listening = true;
+        recognition.start();
+
+        clearTimeout(backupTimer);
+        backupTimer = setTimeout(()=>{ try{ recognition.stop(); }catch(_){} }, 7000);
+        recognition.onspeechend = ()=>{ try{ recognition.stop(); }catch(_){} };
+
+        recognition.onresult = (event)=>{
+          cleanupListeningUI();
+          const alts=[];
+          for(const res of event.results){ for(const a of res){ alts.push(a.transcript); } }
+          const shown = alts[0] || '';
+          recognizedMsg.textContent = shown;
+          const correct = words[currentIndex].word;
+          const ok = alts.some(t => passSimilarity(t, correct));
+
+          if(ok){
+            showPopup('winPopup');
+            try{ winSound.currentTime = 0; winSound.play().catch(()=>{}); }catch(_){}
+            correctCount++; updateScore();
+            setTimeout(()=>{
+              hidePopup('winPopup');
+              currentIndex = (currentIndex + 1) % words.length;
+              loadWord(currentIndex);
+            }, 1000);
+          } else {
+            showPopup('failPopup');
+            wrongCount++; updateScore();
+            try{ wrongSound.currentTime = 0; wrongSound.play().catch(()=>{}); }catch(_){}
+            correctHint.textContent = `✅ Correct: ${correct}`;
+            setTimeout(()=>{ hidePopup('failPopup'); }, 1500);
+          }
+        };
+
+        recognition.onerror = (e)=>{
+          cleanupListeningUI();
+          let msg = 'Lỗi microphone. Vui lòng thử lại.';
+          if (e && e.error === 'no-speech') msg = 'Không nghe thấy giọng nói. Hãy thử nói gần micro hơn.';
+          else if (e && e.error === 'audio-capture') msg = 'Không tìm thấy micro. Kiểm tra kết nối/cho phép quyền.';
+          else if (e && e.error === 'not-allowed') msg = 'Quyền micro bị chặn. Hãy cấp quyền trong trình duyệt.';
+          alert(msg);
+        };
+
+        recognition.onend = ()=>{ cleanupListeningUI(); };
+      }catch(err){
+        console.error(err);
+        cleanupListeningUI();
+        alert('Không thể truy cập microphone.');
+      }
+    }
+
+    function skipWord(){
+      skipCount++; updateScore();
+      currentIndex = (currentIndex + 1) % words.length;
+      loadWord(currentIndex);
+    }
+
+    // pause recognition when switching tab
+    document.addEventListener('visibilitychange', ()=>{ if (document.hidden) stopRecognition(); });
+
+    // user clicking the video element toggles play/unmute
+    wordVideo.addEventListener('click', ()=>{ onUserTogglePlay(); });
+
+    window.onload = ()=>{
+      preloadAssets();
+      loadWord(currentIndex);
+      updateScore();
+    };
+  </script>
+</body>
+</html>

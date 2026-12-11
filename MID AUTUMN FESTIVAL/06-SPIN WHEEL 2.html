@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Vocabulary Spin Wheel 2 - Pro Edition (Auto Bingo - 1 Row No Scroll)</title>
+  <style>
+/* Style cho thanh Tab liên kết */
+.header-nav {
+  display: flex;
+  gap: 10px;
+  background: #f0f0f0;
+  padding: 8px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+.nav-link {
+  text-decoration: none;
+  padding: 8px 20px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 14px;
+  color: #666;
+  transition: 0.3s;
+  background: transparent;
+}
+
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.nav-link.active {
+  background: #fff;
+  color: #1e88e5;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+    #questionText { color: green; font-size: 25px; font-weight: 700; margin-bottom: 0px; }
+    .vocab-highlight { display: block; font-size: 70px; font-weight: 900; margin-top: 0px; animation: colorLoop 1.2s linear infinite; }
+    @keyframes colorLoop { 0% { color: red; } 25% { color: darkorange; } 50% { color: green; } 75% { color: blue; } 100% { color: pink; } }
+    .chip.clock { background: #fff; color: blue; font-size: 30px; font-weight: 900; font-family: 'Courier New', monospace; text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14; }
+    
+    body { font-family:'UTM Avo',sans-serif; margin:0; background:#f0f0f0; padding-bottom: 240px; overflow-x: hidden; }
+    .container { display:flex; flex-direction:row; justify-content:center; align-items:center; gap:24px; padding:16px; box-sizing:border-box; max-width: 1100px; margin: 30px auto 0; }
+    .left-column,.right-column{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+    
+    /* --- BẮT ĐẦU CSS VÒNG QUAY MỚI --- */
+    .wheel-stage {
+      position: relative;
+      width: 450px;
+      height: 450px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-border {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #111;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2), inset 0 0 15px rgba(255,255,255,0.2);
+      z-index: 1;
+    }
+
+    .led {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: #ffea00;
+      border-radius: 50%;
+      top: 50%; left: 50%;
+      margin: -6px 0 0 -6px;
+      box-shadow: 0 0 8px #ffea00;
+      transition: 0.1s;
+    }
+    .led.off { background: #333; box-shadow: none; }
+
+    #wheel {
+      position: absolute;
+      width: 410px;
+      height: 410px;
+      border-radius: 50%;
+      background: #fff;
+      z-index: 2;
+      transform: rotate(0deg);
+    }
+
+    .pointer {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 50px;
+      background: #e53935;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      z-index: 4;
+      filter: drop-shadow(0 4px 4px rgba(0,0,0,0.3));
+    }
+
+    .center-spin {
+      position: absolute;
+      z-index: 5;
+      width: 80px;
+      height: 80px;
+      background: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      border: 4px solid #1e88e5;
+    }
+    .spin-btn {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      border: none;
+      background: #1e88e5;
+      color: #fff;
+      font-weight: 900;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .spin-btn:hover { background: #1565c0; transform: scale(1.05); }
+    .spin-btn:disabled { background: #999; cursor: not-allowed; transform: scale(1); }
+    /* --- KẾT THÚC CSS VÒNG QUAY MỚI --- */
+
+    .right-column{background:#ffffffcc;border:1px solid #e0e0e0;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.08);padding:20px}
+    #choices{margin-top:15px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+    .choice{width:160px;min-height:160px;padding:8px;border-radius:14px;cursor:pointer;border:3px solid #90caf9;background:#fff;transition:0.18s; z-index: 10;}
+    .choice img{width:130px;height:130px;object-fit:contain;margin:0 auto;display:block}
+    .choice.correct{background:#c8e6c9;border-color:#2e7d32}
+    .choice.wrong{background:#ffcdd2;border-color:#c62828}
+
+    /* --- CSS BẢNG THẺ NGƯỜI CHƠI (ÉP 1 HÀNG - KHÔNG THANH CUỘN) --- */
+    .players-board { 
+        max-width: 1100px; margin: 30px auto 0; 
+        display: flex; flex-wrap: nowrap; justify-content: center; 
+        gap: 8px; width: 100%; padding: 0 10px; box-sizing: border-box; 
+    }
+    
+    .player-card { 
+        background: #fff; border: 3px solid #cfd8dc; border-radius: 12px; 
+        padding: 8px; flex: 1 1 0; min-width: 0; max-width: 135px; /* Giúp các thẻ tự ép nhỏ chia đều */
+        text-align: center; position: relative; box-shadow: 0 6px 15px rgba(0,0,0,0.05); transition: 0.3s; 
+    }
+    
+    .player-card:hover { transform: translateY(-4px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+    
+    .card-text-wrap { 
+        cursor: pointer; border-radius: 10px; background: #f8fbfd; padding: 5px; 
+        margin-bottom: 8px; transition: 0.3s; border: 3px solid transparent; 
+        display: flex; justify-content: center; align-items: center; 
+        height: 60px; font-size: 16px; font-weight: 900; color: #1e88e5; 
+        text-align: center; word-break: break-word; line-height: 1.1; 
+    }
+    .card-text-wrap span { transition: 0.3s; display: inline-block; }
+    .card-text-wrap:hover { background: #e3f2fd; }
+    .card-text-wrap.selected-avatar { background: #e8f5e9; border-color: #4caf50; box-shadow: 0 0 15px rgba(76, 175, 80, 0.4); color: #2e7d32; }
+    .card-text-wrap.selected-avatar span { transform: scale(1.15); }
+    
+    .player-name { 
+        width: 100%; box-sizing: border-box; border: 2px dashed #90caf9; border-radius: 8px; 
+        padding: 6px 2px; text-align: center; font-weight: 800; font-size: 13px; 
+        color: #1565c0; outline: none; background: #fff; transition: 0.2s; font-family: inherit; 
+    }
+    .player-name:focus { border-style: solid; border-color: #1e88e5; }
+    .player-name::placeholder { color: #bbdefb; font-weight: 600; }
+
+    /* Tem BINGO nhỏ gọn trên thẻ */
+    .bingo-stamp-text { position: absolute; top: -15px; right: -15px; background: linear-gradient(45deg, #ff1744, #d50000); color: #fff; font-weight: 900; padding: 6px 10px; border-radius: 8px; transform: scale(0) rotate(-20deg); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; border: 2px solid #ffea00; box-shadow: 0 6px 15px rgba(0,0,0,0.3); font-size: 13px; font-family: 'Arial Black', sans-serif; text-shadow: 1px 1px 0 #000; z-index: 10; opacity: 0; }
+    .player-card.bingo-active { border-color: #ff1744; }
+    .player-card.bingo-active .bingo-stamp-text { transform: scale(1) rotate(-10deg); opacity: 1; }
+
+    /* --- CSS BIG BINGO POPUP --- */
+    .bingo-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.85); z-index: 2000;
+        display: none; align-items: center; justify-content: center; flex-direction: column; cursor: pointer;
+    }
+    .bingo-overlay.show { display: flex; animation: fadeIn 0.3s; }
+    .bingo-box { text-align: center; animation: bounceIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; }
+    .bingo-box h1 { font-size: 90px; color: #ffea00; margin: 0; text-shadow: 0 6px 15px #ff1744, 0 10px 30px #ff1744; font-family: 'Arial Black', sans-serif; letter-spacing: 5px; }
+    .bingo-popup-text { font-size: 70px; color: #fff; margin: 25px 0; font-weight: 900; text-shadow: 0 5px 20px rgba(0,0,0,0.6); background: rgba(255,255,255,0.15); padding: 15px 40px; border-radius: 20px; border: 4px dashed #ffea00; display: inline-block; }
+    .bingo-box h2 { font-size: 55px; color: #fff; margin: 0; text-shadow: 0 4px 10px rgba(0,0,0,0.8); font-weight: 900; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes bounceIn {
+        0% { transform: scale(0); opacity: 0; }
+        50% { transform: scale(1.1); opacity: 1; }
+        100% { transform: scale(1); }
+    }
+
+    footer { position: fixed; bottom: 0; left: 0; right: 0; height: 55px; background: #fff; border-top: 2px solid #ddd; display: flex; align-items: center; justify-content: center; gap: 15px; padding: 0 20px; z-index: 1000; }
+    .ctrl-group { display: flex; align-items: center; gap: 8px; font-weight: bold; font-size: 13px; }
+    input[type=range] { accent-color: #1e88e5; width: 75px; cursor: pointer; }
+    .btn-footer { border: none; padding: 8px 15px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 12px; transition: 0.2s; }
+    #musicBtn { background: #ff4757; color: #fff; width: 110px; }
+    #penToggle { background: #eee; color: #333; }
+    #penToggle.active { background: #2ed573; color: #fff; }
+    #penClear, #finishBtn { background: #2f3542; color: #fff; }
+    #finishBtn { background: #6c63ff; }
+
+    #drawCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 500; pointer-events: none; touch-action: none; }
+    #drawCanvas.active { pointer-events: auto; cursor: crosshair; }
+
+    #winPopup,#wrongPopup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;display:none}
+    #winPopup img,#wrongPopup img{width:300px}
+    .fade-out{opacity:0; pointer-events: none; transition: 0.5s;} .fade-in{opacity:1; transition: 0.5s;}
+  </style>
+</head>
+<body>
+
+<canvas id="drawCanvas"></canvas>
+
+<div class="container">
+  <div class="left-column">
+    
+    <!-- KHUNG VÒNG QUAY MỚI -->
+    <div class="wheel-stage" id="wheelStage">
+      <div class="wheel-border" id="ledBorder"></div>
+      <div class="pointer"></div>
+      <canvas id="wheel" width="410" height="410"></canvas>
+      <div class="center-spin"><button id="spinBtn" class="spin-btn">SPIN</button></div>
+    </div>
+
+  </div>
+
+  <div class="right-column fade-in" id="qaArea">
+    <nav class="header-nav">
+      <a href="06-SPIN WHEEL 1.html" class="nav-link">Level 01 (Text)</a>
+      <a href="06-SPIN WHEEL 2.html" class="nav-link active">Level 02 (Image)</a>
+    </nav>    
+    <div id="question">🔍 Who is it?</div>
+    <div class="chip clock" id="clock">00:00</div>
+    <div id="choices"></div>
+  </div>
+</div>
+
+<!-- KHU VỰC THẺ NGƯỜI CHƠI (TỰ ÉP 1 HÀNG KHÔNG CUỘN) -->
+<div class="players-board" id="playersBoard"></div>
+
+<div id="winPopup"><img src="images/win.gif"></div>
+<div id="wrongPopup"><img src="images/wrong.gif"></div>
+
+<!-- MÀN HÌNH BINGO KHỔNG LỒ HIỂN THỊ CHỮ -->
+<div id="bingoOverlay" class="bingo-overlay" onclick="closeBingoPopup()">
+    <div class="bingo-box">
+        <h1>BINGO!</h1>
+        <div id="bingoPopupText" class="bingo-popup-text">Word</div>
+        <h2 id="bingoPopupName">Tên Bé</h2>
+    </div>
+</div>
+
+<footer>
+  <button id="musicBtn" class="btn-footer">🎵 Music: OFF</button>
+  
+  <div class="ctrl-group">
+    <label>VOL</label>
+    <input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4">
+  </div>
+
+  <div class="ctrl-group">
+    <label>SPD</label>
+    <input id="speedControl" type="range" min="0.5" max="2" step="0.1" value="1">
+  </div>
+
+  <div class="pen-tools">
+    <button id="penToggle" class="btn-footer">PEN: OFF</button>
+    <button id="penClear" class="btn-footer">CLEAR</button>
+  </div>
+
+  <button id="finishBtn" class="btn-footer">🏁 FINISH</button>
+</footer>
+
+<audio id="correctSound" src="sounds/win.mp3"></audio>
+<audio id="incorrectSound" src="sounds/wrong.wav"></audio>
+<audio id="wordAudio"></audio>
+<audio id="bgMusic" src="sounds/funny kids.mp3" loop></audio>
+
+<!-- Âm thanh Vòng Quay -->
+<audio id="spinTick" src="sounds/wheel-spin.mp3" preload="auto"></audio>
+<audio id="spinStop" src="sounds/wheel-stop.mp3" preload="auto"></audio>
+
+<script>
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const spinBtn = document.getElementById("spinBtn");
+const qaArea = document.getElementById("qaArea");
+const bgMusic = document.getElementById("bgMusic");
+const wordAudio = document.getElementById("wordAudio");
+const speedInp = document.getElementById("speedControl");
+
+const spinTick = document.getElementById('spinTick');
+const spinStop = document.getElementById('spinStop');
+
+let currentAngle = 0, spinning = false, highlightIndex = -1, correctCount = 0, incorrectCount = 0;
+let bingoTimeout = null; // Biến lưu timeout BINGO
+
+const animals = [
+  { name: "mooncake",         img: "images/mooncake.png",         color: "#ffccbc" },
+  { name: "sweet",            img: "images/sweet.png",            color: "#d1c4e9" },
+  { name: "round",            img: "images/round.png",            color: "#fff9c4" },
+  { name: "moon",             img: "images/moon.png",             color: "#c8e6c9" },
+  { name: "lantern",          img: "images/lantern.png",          color: "#f8bbd0" },
+  { name: "town",             img: "images/town.png",             color: "#b2ebf2" },
+  { name: "mid-autumn",       img: "images/mid-autumn.png",       color: "#c5cae9" },
+  { name: "happy mid-autumn", img: "images/happy mid-autumn.png", color: "#ffe082" }
+];
+let usedAnswers = [];
+
+const cx=205, cy=205, r=205, numSegments=animals.length, segmentAngle=(2*Math.PI)/numSegments;
+
+/* --- VẼ MẶT VÒNG QUAY CỐ ĐỊNH --- */
+function initWheelFace(){
+  ctx.clearRect(0,0,410,410);
+  for(let i=0;i<numSegments;i++){
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r, i*segmentAngle, (i+1)*segmentAngle);
+    ctx.fillStyle=animals[i].color; ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle='#fff'; ctx.stroke();
+    
+    // Vẽ Text
+    const mid = i*segmentAngle + segmentAngle/2;
+    ctx.save();
+    ctx.translate(cx + Math.cos(mid)*130, cy + Math.sin(mid)*130);
+    ctx.rotate(mid + Math.PI/2);
+    ctx.textAlign = "center"; ctx.fillStyle = "green"; ctx.font = "bold 26px 'UTM Avo'";
+    ctx.fillText(animals[i].name, 0, 0);
+    ctx.restore();
+  }
+}
+
+/* --- HỆ THỐNG ĐÈN LED --- */
+const ledBorder = document.getElementById('ledBorder');
+const numLeds = 24; 
+const leds = [];
+for(let i=0; i<numLeds; i++){
+    const led = document.createElement('div');
+    led.className = 'led';
+    const ledAngle = (i/numLeds) * Math.PI * 2;
+    const lx = Math.cos(ledAngle) * 215;
+    const ly = Math.sin(ledAngle) * 215;
+    led.style.transform = `translate(${lx}px, ${ly}px)`;
+    ledBorder.appendChild(led);
+    leds.push(led);
+}
+
+let ledInterval = null;
+function startLedBlink() {
+    let step = 0;
+    clearInterval(ledInterval);
+    ledInterval = setInterval(() => {
+        leds.forEach((led, i) => {
+            if(i%2 === step%2) led.classList.remove('off');
+            else led.classList.add('off');
+        });
+        step++;
+    }, 150);
+}
+function stopLedBlink() {
+    clearInterval(ledInterval);
+    leds.forEach(led => led.classList.remove('off'));
+}
+
+/* --- PEN SYSTEM --- */
+const pCanvas = document.getElementById('drawCanvas');
+const pCtx = pCanvas.getContext('2d');
+let drawing = false, penActive = false;
+function resizePen() { pCanvas.width = window.innerWidth; pCanvas.height = window.innerHeight; pCtx.strokeStyle = "red"; pCtx.lineWidth = 4; pCtx.lineCap = "round"; }
+window.addEventListener('resize', resizePen); resizePen();
+
+document.getElementById('penToggle').onclick = function() {
+  penActive = !penActive;
+  this.classList.toggle('active', penActive);
+  this.textContent = penActive ? "PEN: ON" : "PEN: OFF";
+  pCanvas.classList.toggle('active', penActive);
+};
+document.getElementById('penClear').onclick = () => pCtx.clearRect(0,0,pCanvas.width,pCanvas.height);
+
+const getXY = (e) => {
+  const r = pCanvas.getBoundingClientRect();
+  const cX = e.touches ? e.touches[0].clientX : e.clientX;
+  const cY = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: cX - r.left, y: cY - r.top };
+};
+pCanvas.addEventListener('mousedown', (e)=>{ if(!penActive) return; drawing=true; const p=getXY(e); pCtx.beginPath(); pCtx.moveTo(p.x, p.y); });
+pCanvas.addEventListener('mousemove', (e)=>{ if(!drawing || !penActive) return; e.preventDefault(); const p=getXY(e); pCtx.lineTo(p.x, p.y); pCtx.stroke(); });
+pCanvas.addEventListener('mouseup', () => drawing=false);
+pCanvas.addEventListener('touchstart', (e)=>{ if(!penActive) return; drawing=true; const p=getXY(e); pCtx.beginPath(); pCtx.moveTo(p.x, p.y); }, {passive: false});
+pCanvas.addEventListener('touchmove', (e)=>{ if(!drawing || !penActive) return; e.preventDefault(); const p=getXY(e); pCtx.lineTo(p.x, p.y); pCtx.stroke(); }, {passive: false});
+pCanvas.addEventListener('touchend', () => drawing=false);
+
+/* --- TẠO THẺ NGƯỜI CHƠI BINGO --- */
+function renderPlayerCards() {
+    const board = document.getElementById('playersBoard');
+    let html = '';
+    const shuffledAnimals = [...animals].sort(() => Math.random() - 0.5);
+    
+    shuffledAnimals.forEach((a) => {
+        html += `
+        <div class="player-card" data-character="${a.name}">
+            <div class="card-text-wrap" onclick="selectAvatar(this, '${a.name}')" title="Click để chọn từ này!">
+                <span>${a.name}</span>
+            </div>
+            <input type="text" class="player-name" placeholder="Tên bé...">
+            <div class="bingo-stamp-text">BINGO!</div>
+        </div>`;
+    });
+    board.innerHTML = html;
+}
+
+// Xử lý khi nhấn chọn chữ trên thẻ
+function selectAvatar(el, charName) {
+    el.classList.toggle('selected-avatar'); 
+    playWord(charName); 
+}
+
+// Kiểm tra xem bé nào chọn đúng từ để phát BINGO
+function checkAutoBingo(winningChar) {
+    const cards = document.querySelectorAll('.player-card');
+    let winnerFound = false;
+
+    cards.forEach(card => {
+        const char = card.getAttribute('data-character');
+        const textWrap = card.querySelector('.card-text-wrap');
+        const nameInput = card.querySelector('.player-name');
+
+        if (char === winningChar && textWrap.classList.contains('selected-avatar')) {
+            winnerFound = true;
+            card.classList.add('bingo-active'); 
+            showBigBingoPopup(nameInput.value, char); 
+        }
+    });
+
+    if (!winnerFound) {
+        document.getElementById("winPopup").style.display="block";
+        document.getElementById("correctSound").play();
+        setTimeout(() => document.getElementById("winPopup").style.display="none", 2000);
+    }
+}
+
+function resetPlayersBoard() {
+    const cards = document.querySelectorAll('.player-card');
+    cards.forEach(card => {
+        card.classList.remove('bingo-active');
+        const textWrap = card.querySelector('.card-text-wrap');
+        if (textWrap) textWrap.classList.remove('selected-avatar');
+        const nameInput = card.querySelector('.player-name');
+        if (nameInput) nameInput.value = ''; 
+    });
+}
+
+function closeBingoPopup() {
+    clearTimeout(bingoTimeout);
+    document.getElementById('bingoOverlay').classList.remove('show');
+    resetPlayersBoard();
+}
+
+function showBigBingoPopup(studentName, charName) {
+    const overlay = document.getElementById('bingoOverlay');
+    
+    document.getElementById('bingoPopupText').textContent = charName;
+    
+    const displayName = studentName.trim() === "" ? "Bé Ngoan" : studentName;
+    document.getElementById('bingoPopupName').textContent = displayName.toUpperCase();
+
+    overlay.classList.add('show');
+    document.getElementById("correctSound").play();
+
+    let fwCount = 0;
+    const fwInt = setInterval(() => {
+        createFirework(
+            window.innerWidth * 0.2 + Math.random() * window.innerWidth * 0.6,
+            window.innerHeight * 0.2 + Math.random() * window.innerHeight * 0.4
+        );
+        fwCount++;
+        if(fwCount >= 5) clearInterval(fwInt);
+    }, 400);
+
+    clearTimeout(bingoTimeout);
+    bingoTimeout = setTimeout(() => {
+        closeBingoPopup();
+    }, 5000);
+}
+
+function createFirework(x, y) {
+    const emojis = ['🎇', '🎆', '✨', '🌟', '🏆', '🎉'];
+    for(let i=0; i<15; i++) {
+        const el = document.createElement('div');
+        el.innerText = emojis[Math.floor(Math.random()*emojis.length)];
+        el.style.position = 'fixed'; el.style.left = x + 'px'; el.style.top = y + 'px';
+        el.style.fontSize = (30 + Math.random()*30) + 'px'; el.style.pointerEvents = 'none'; el.style.zIndex = '9999';
+        document.body.appendChild(el);
+        const angle = Math.random() * Math.PI * 2; const dist = 80 + Math.random() * 250;
+        const tx = Math.cos(angle) * dist; const ty = Math.sin(angle) * dist;
+        el.animate([
+            { transform: 'translate(-50%, -50%) scale(0.5)', opacity: 1 },
+            { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(1.5) rotate(${Math.random()*360}deg)`, opacity: 0 }
+        ], { duration: 1000 + Math.random()*600, easing: 'cubic-bezier(0,0,0.2,1)' });
+        setTimeout(() => el.remove(), 1600);
+    }
+}
+
+/* --- MƯỢT MÀ HÓA VÒNG QUAY --- */
+let lastTickAngle = 0;
+
+function spinWheel() {
+  if(spinning) return; spinning = true; spinBtn.disabled = true;
+  highlightIndex = -1;
+  qaArea.classList.add("fade-out");
+
+  const available = animals.filter(a => !usedAnswers.includes(a.name));
+  const pool = available.length ? available : animals;
+  if(!available.length) usedAnswers = [];
+  
+  const selected = pool[Math.floor(Math.random() * pool.length)];
+  const targetIdx = animals.findIndex(a => a.name === selected.name);
+
+  const degPerSeg = 360 / numSegments;
+  const targetAngleDeg = 270 - (targetIdx * degPerSeg + degPerSeg/2);
+  
+  const spins = 5 * 360; 
+  const finalRotation = spins + targetAngleDeg;
+  const extraRotation = finalRotation - (currentAngle % 360);
+  const totalRotation = currentAngle + extraRotation;
+
+  const startTime = performance.now();
+  const duration = 7000;
+  const startAngle = currentAngle;
+  
+  startLedBlink();
+
+  function animate(t) {
+    const elapsed = t - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    
+    const easing = 1 - Math.pow(1 - progress, 3); 
+    currentAngle = startAngle + totalRotation * easing;
+    
+    canvas.style.transform = `rotate(${currentAngle}deg)`;
+    
+    const passedSegments = Math.floor(currentAngle / degPerSeg);
+    if(passedSegments > lastTickAngle){
+        spinTick.currentTime = 0;
+        spinTick.volume = document.getElementById('volumeControl').value;
+        spinTick.play().catch(()=>{});
+        lastTickAngle = passedSegments;
+    }
+
+    if(progress < 1) {
+        requestAnimationFrame(animate);
+    } else {
+      spinning = false; spinBtn.disabled = false;
+      stopLedBlink();
+      
+      spinStop.volume = document.getElementById('volumeControl').value;
+      spinStop.play().catch(()=>{});
+      
+      usedAnswers.push(selected.name);
+      setTimeout(()=>{ showQuestion(selected.name); }, 1000);
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+function showQuestion(correct) {
+  const qaAreaText = document.getElementById("question");
+  qaAreaText.innerHTML = `<div id="questionText">🌀 Who is it?</div><span class="vocab-highlight">${correct}</span>`;
+  speak(`Who is it? ${correct}`);
+
+  const options = [...animals].sort(() => 0.5 - Math.random()).slice(0, 4);
+  if(!options.find(a => a.name === correct)) options[0] = animals.find(a => a.name === correct);
+  options.sort(() => 0.5 - Math.random());
+
+  const choicesEl = document.getElementById("choices");
+  choicesEl.innerHTML = "";
+  options.forEach(a => {
+    const btn = document.createElement("button"); btn.className = "choice";
+    btn.innerHTML = `<img src="${a.img}">`;
+    btn.onclick = () => {
+        playWord(a.name);
+        if(a.name === correct) {
+            btn.classList.add("correct"); 
+            correctCount++; 
+            checkAutoBingo(correct); 
+        } else {
+            btn.classList.add("wrong"); 
+            incorrectCount++; 
+            document.getElementById("wrongPopup").style.display="block";
+            document.getElementById("incorrectSound").play();
+            setTimeout(() => document.getElementById("wrongPopup").style.display="none", 1500);
+        }
+    };
+    choicesEl.appendChild(btn);
+  });
+  qaArea.classList.replace("fade-out", "fade-in");
+}
+
+/* --- FOOTER LOGIC --- */
+document.getElementById('musicBtn').onclick = function() {
+  if (bgMusic.paused) { bgMusic.play(); this.textContent = "🎶 Music: ON"; this.style.background = "#2ed573"; }
+  else { bgMusic.pause(); this.textContent = "🎵 Music: OFF"; this.style.background = "#ff4757"; }
+};
+
+document.getElementById('finishBtn').onclick = () => {
+  alert(`📊 FINISH STATS:\n✅ Correct: ${correctCount}\n❌ Incorrect: ${incorrectCount}`);
+};
+
+function speak(t) {
+  const u = new SpeechSynthesisUtterance(t); u.lang = "en-US";
+  u.rate = parseFloat(speedInp.value); speechSynthesis.speak(u);
+}
+
+function playWord(w) {
+  wordAudio.src = `sounds/${encodeURIComponent(w.toLowerCase())}.mp3`; 
+  wordAudio.playbackRate = parseFloat(speedInp.value); 
+  wordAudio.play().catch(()=>{});
+}
+
+document.getElementById('volumeControl').oninput = (e) => {
+  const v = e.target.value; bgMusic.volume = v * 0.4;
+  [wordAudio, spinTick, spinStop, document.getElementById("correctSound"), document.getElementById("incorrectSound")].forEach(a => a.volume = v);
+};
+
+function updateClock() {
+  const n = new Date(); document.getElementById("clock").textContent = n.getHours().toString().padStart(2, "0") + ":" + n.getMinutes().toString().padStart(2, "0");
+}
+setInterval(updateClock, 1000); updateClock();
+
+// Khởi tạo
+initWheelFace(); 
+renderPlayerCards();
+spinBtn.onclick = spinWheel;
+</script>
+</body>
+</html>

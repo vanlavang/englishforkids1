@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Listen and Find – Help the Girl Set the Table!</title>
+  <style>
+    :root {
+      --bg-dark: #2c1d11;
+      --gold: #ffd54f;
+      --gold-glow: rgba(255, 215, 64, 0.85);
+      --pink-primary: #ff6090;
+      --pink-dark: #d81b60;
+      --wood-dark: #6d4020;
+      --wood-light: #b87a44;
+    }
+
+    * {
+      text-transform: lowercase;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #3e2723 0%, #1b0f0a 100%);
+      font-family: 'UTM Avo', 'UTM Avo', 'Segoe UI', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 16:9 Classroom Display Scaling Container */
+    #stage-wrapper {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      width: min(100vw, 177.78vh);
+      height: min(56.25vw, 100vh);
+      background: #fff8e7;
+      border-radius: 18px;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75), 0 0 0 6px #5d3a1a;
+      overflow: hidden;
+    }
+
+    #game-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Top Minimal Unobtrusive HUD (No vocabulary words shown!) */
+    #top-hud {
+      position: absolute;
+      top: 2.2%;
+      left: 2.5%;
+      right: 2.5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .hud-left, .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    /* Big Child-Friendly "Listen Again" Speaker Button */
+    #btn-listen {
+      width: clamp(56px, 5.2vw, 88px);
+      height: clamp(56px, 5.2vw, 88px);
+      border-radius: 50%;
+      border: 4px solid #fff;
+      background: linear-gradient(145deg, #ff7bac 0%, #e91e63 100%);
+      box-shadow: 0 8px 20px rgba(233, 30, 99, 0.45), inset 0 4px 8px rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+    }
+
+    #btn-listen:hover {
+      transform: scale(1.08);
+      box-shadow: 0 10px 26px rgba(233, 30, 99, 0.65), inset 0 4px 8px rgba(255, 255, 255, 0.6);
+    }
+
+    #btn-listen:active {
+      transform: scale(0.95);
+    }
+
+    #btn-listen.speaking {
+      animation: speakerPulse 0.85s infinite alternate ease-in-out;
+    }
+
+    @keyframes speakerPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 96, 144, 0.7); }
+      100% { transform: scale(1.1); box-shadow: 0 0 0 18px rgba(255, 96, 144, 0); }
+    }
+
+    #btn-listen svg {
+      width: 56%;
+      height: 56%;
+      fill: #ffffff;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.25));
+    }
+
+    /* Unobtrusive 10-Star Progress Bar (No Text Clutter) */
+    #progress-pill {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      padding: clamp(6px, 0.8vw, 12px) clamp(14px, 1.6vw, 24px);
+      border-radius: 999px;
+      border: 3px solid #ffe0b2;
+      box-shadow: 0 6px 18px rgba(93, 58, 26, 0.18);
+      display: flex;
+      align-items: center;
+      gap: clamp(4px, 0.55vw, 10px);
+    }
+
+    .progress-star {
+      width: clamp(18px, 1.8vw, 30px);
+      height: clamp(18px, 1.8vw, 30px);
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .progress-star.earned {
+      transform: scale(1.2);
+      filter: drop-shadow(0 2px 6px rgba(255, 180, 0, 0.65));
+    }
+
+    /* Subtle Teacher Info Button */
+    #btn-info {
+      width: clamp(36px, 2.8vw, 46px);
+      height: clamp(36px, 2.8vw, 46px);
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.8);
+      background: rgba(109, 64, 32, 0.65);
+      color: #fff;
+      font-weight: 700;
+      font-size: clamp(14px, 1.3vw, 20px);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    #btn-info:hover {
+      background: rgba(109, 64, 32, 0.9);
+      transform: scale(1.06);
+    }
+
+    /* Interactive Shelf Objects */
+    .shelf-item {
+      cursor: pointer;
+      transition: filter 0.2s ease, opacity 0.25s ease;
+    }
+
+    .shelf-item:hover {
+      filter: drop-shadow(0 0 12px rgba(255, 238, 88, 0.9)) brightness(1.06);
+    }
+
+    .shelf-item.disabled {
+      pointer-events: none;
+    }
+
+    .shelf-item.collected {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .shelf-item.correct-glow {
+      filter: drop-shadow(0 0 22px #ffd600) drop-shadow(0 0 10px #ffffff) brightness(1.12) !important;
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-12px, 0); }
+      40% { transform: translate(11px, 0); }
+      60% { transform: translate(-8px, 0); }
+      80% { transform: translate(6px, 0); }
+    }
+
+    .shake-feedback {
+      animation: wrongShake 0.48s ease-in-out;
+    }
+
+    /* Character Animations */
+    @keyframes idleBreathe {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(-4px) scaleY(1.012); }
+    }
+
+    @keyframes eyeBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.08); }
+    }
+
+    .girl-breathing {
+      animation: idleBreathe 2.6s infinite ease-in-out;
+      transform-origin: 0px 0px;
+    }
+
+    .girl-eyes {
+      animation: eyeBlink 4.2s infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    /* Window Sun & Clouds + Wall Clock Animations */
+    @keyframes sunRaySpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.08); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    @keyframes sunGlowPulse {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.14); opacity: 1; }
+    }
+
+    @keyframes cloudDriftSlow {
+      0% { transform: translateX(-180px); }
+      100% { transform: translateX(430px); }
+    }
+
+    @keyframes cloudDriftFast {
+      0% { transform: translateX(-150px); }
+      100% { transform: translateX(430px); }
+    }
+
+    @keyframes roomSunbeamShimmer {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes pendulumSwing {
+      0% { transform: rotate(-16deg); }
+      50% { transform: rotate(16deg); }
+      100% { transform: rotate(-16deg); }
+    }
+
+    .sun-rays-spin {
+      animation: sunRaySpin 24s linear infinite;
+      transform-origin: 85px 82px;
+    }
+
+    .sun-core-pulse {
+      animation: sunGlowPulse 3.5s ease-in-out infinite;
+      transform-origin: 85px 82px;
+    }
+
+    .cloud-drift-1 {
+      animation: cloudDriftSlow 34s linear infinite;
+    }
+
+    .cloud-drift-2 {
+      animation: cloudDriftFast 24s linear infinite;
+      animation-delay: -11s;
+    }
+
+    .cloud-drift-3 {
+      animation: cloudDriftSlow 42s linear infinite;
+      animation-delay: -23s;
+    }
+
+    .sunbeam-shimmer {
+      animation: roomSunbeamShimmer 4.5s ease-in-out infinite;
+    }
+
+    .clock-pendulum {
+      animation: pendulumSwing 2s ease-in-out infinite;
+      transform-origin: 0px 0px;
+    }
+
+    /* Overlays (Start Screen, Victory Screen, Teacher Info Modal) */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(62, 39, 35, 0.55) 0%, rgba(27, 15, 10, 0.82) 100%);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      transition: opacity 0.35s ease;
+    }
+
+    .overlay-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dialog-card {
+      background: linear-gradient(180deg, #fffdf9 0%, #fff3e0 100%);
+      border: 6px solid #ffb74d;
+      border-radius: 32px;
+      padding: clamp(24px, 3.2vw, 48px) clamp(28px, 4vw, 64px);
+      text-align: center;
+      max-width: 680px;
+      width: 88%;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55), inset 0 4px 0 #ffffff;
+      animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .dialog-title {
+      color: #5d3a1a;
+      font-size: clamp(24px, 2.8vw, 44px);
+      font-weight: 900;
+      margin-bottom: 12px;
+      text-shadow: 0 2px 0 #ffe0b2;
+    }
+
+    .dialog-subtitle {
+      color: #8d5b34;
+      font-size: clamp(16px, 1.6vw, 24px);
+      font-weight: 600;
+      margin-bottom: 28px;
+      line-height: 1.4;
+    }
+
+    .big-action-btn {
+      background: linear-gradient(180deg, #66bb6a 0%, #2e7d32 100%);
+      color: #ffffff;
+      border: 4px solid #ffffff;
+      padding: clamp(14px, 1.5vw, 22px) clamp(36px, 3.6vw, 64px);
+      font-size: clamp(20px, 2.2vw, 34px);
+      font-weight: 800;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(46, 125, 50, 0.5), inset 0 4px 6px rgba(255,255,255,0.4);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .big-action-btn:hover {
+      transform: scale(1.06) translateY(-2px);
+      box-shadow: 0 14px 30px rgba(46, 125, 50, 0.65), inset 0 4px 6px rgba(255,255,255,0.5);
+    }
+
+    .big-action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .stat-badge {
+      background: #ffffff;
+      border: 3px solid #ffe082;
+      border-radius: 20px;
+      padding: 12px 24px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.06);
+    }
+
+    .stat-badge .val {
+      font-size: clamp(22px, 2.2vw, 36px);
+      font-weight: 900;
+      color: #e91e63;
+    }
+
+    .stat-badge .lbl {
+      font-size: clamp(12px, 1.1vw, 16px);
+      color: #795548;
+      font-weight: 700;
+    }
+
+    .asset-list {
+      text-align: left;
+      background: #fff8e1;
+      border: 2px dashed #ffb74d;
+      border-radius: 16px;
+      padding: 14px 20px;
+      margin: 14px 0 22px;
+      font-size: clamp(12px, 1.05vw, 15px);
+      color: #4e342e;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .asset-list code {
+      background: #ffe0b2;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    /* =========================================================
+       NEW: FIREWORKS CANVAS & HUGE 3D VOCABULARY REVEAL BANNER
+       ========================================================= */
+    #fireworks-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 38;
+    }
+
+    #word-reveal-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 42;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+
+    #word-reveal-overlay.show {
+      opacity: 1;
+    }
+
+    .word-reveal-badge {
+      position: relative;
+      background: linear-gradient(180deg, #fffde7 0%, #ffd54f 52%, #ffb300 100%);
+      border: clamp(6px, 0.7vw, 12px) solid #ffffff;
+      border-radius: 999px;
+      padding: clamp(18px, 2.6vw, 40px) clamp(52px, 6.8vw, 130px);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.55),
+        0 0 55px rgba(255, 215, 64, 0.95),
+        0 0 110px rgba(255, 64, 129, 0.7),
+        inset 0 6px 14px rgba(255, 255, 255, 0.9);
+      transform: scale(0.25) rotate(-8deg);
+      transition: transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+
+    #word-reveal-overlay.show .word-reveal-badge {
+      transform: scale(1) rotate(0deg);
+      animation: wordBadgePulse 0.72s ease-in-out infinite alternate 0.48s;
+    }
+
+    @keyframes wordBadgePulse {
+      0% { transform: scale(1) translateY(0px); }
+      100% { transform: scale(1.06) translateY(-8px); }
+    }
+
+    #word-reveal-text {
+      font-size: clamp(54px, 8.6vw, 152px);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: lowercase !important;
+      font-family: 'UTM Avo', 'Segoe UI', sans-serif !important;
+      color: #d81b60;
+      -webkit-text-stroke: clamp(3px, 0.35vw, 7px) #ffffff;
+      paint-order: stroke fill;
+      text-shadow:
+        0 6px 0 #880e4f,
+        0 12px 24px rgba(0, 0, 0, 0.42);
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+
+    .word-reveal-stars {
+      position: absolute;
+      top: -26px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 16px;
+      font-size: clamp(28px, 3.4vw, 56px);
+      color: #fff176;
+      text-shadow: 0 4px 10px rgba(230, 81, 0, 0.8), 0 0 18px #ffffff;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.35));
+    }
+      svg text { text-transform: lowercase; font-family: 'UTM Avo', 'Segoe UI', sans-serif; }
+    #word-reveal-overlay, #word-reveal-overlay * { font-family: 'UTM Avo', 'Segoe UI', sans-serif !important; }
+    #word-reveal-text { text-transform: lowercase !important; }
+  </style>
+</head>
+<body>
+
+<div id="stage-wrapper">
+  <!-- Minimal Classroom Top Bar: Only Speaker Replay & Star Icons (Never shows written vocabulary words) -->
+  <div id="top-hud">
+    <div class="hud-left">
+      <button id="btn-listen" title="Listen Again" aria-label="Listen Again">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="hud-right">
+      <div id="progress-pill" aria-label="Progress Stars"></div>
+      <button id="btn-info" title="Teacher & Audio Info" aria-label="Teacher Info">?</button>
+    </div>
+  </div>
+
+  <!-- Main 16:9 3D-Styled Vector Scene (1920x1080 internal coordinate space) -->
+  <svg id="game-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <!-- Room Lighting & Wall Gradients -->
+      <linearGradient id="wallGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ffefc7" />
+        <stop offset="68%" stop-color="#fde0a6" />
+        <stop offset="100%" stop-color="#f3c87e" />
+      </linearGradient>
+
+      <linearGradient id="wainscotGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#f5e1c0" />
+        <stop offset="100%" stop-color="#dec196" />
+      </linearGradient>
+
+      <linearGradient id="floorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#d29258" />
+        <stop offset="40%" stop-color="#b9773e" />
+        <stop offset="100%" stop-color="#8d5222" />
+      </linearGradient>
+
+      <linearGradient id="sunbeamGrad" x1="0%" y1="0%" x2="60%" y2="100%">
+        <stop offset="0%" stop-color="#fffde7" stop-opacity="0.52" />
+        <stop offset="60%" stop-color="#fff8e1" stop-opacity="0.22" />
+        <stop offset="100%" stop-color="#fff8e1" stop-opacity="0" />
+      </linearGradient>
+
+      <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#81d4fa" />
+        <stop offset="70%" stop-color="#e1f5fe" />
+        <stop offset="100%" stop-color="#fff9c4" />
+      </linearGradient>
+
+      <!-- Rich 3D Wood Gradients for Furniture & Shelf -->
+      <linearGradient id="woodLight" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#e09f63" />
+        <stop offset="50%" stop-color="#c67d3f" />
+        <stop offset="100%" stop-color="#9e5b24" />
+      </linearGradient>
+
+      <linearGradient id="woodDark" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#9c5a25" />
+        <stop offset="50%" stop-color="#7c4316" />
+        <stop offset="100%" stop-color="#582d0b" />
+      </linearGradient>
+
+      <linearGradient id="shelfBackGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#a96835" />
+        <stop offset="100%" stop-color="#764218" />
+      </linearGradient>
+
+      <radialGradient id="rugGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fff3e0" />
+        <stop offset="72%" stop-color="#ffe0b2" />
+        <stop offset="92%" stop-color="#ffab91" />
+        <stop offset="100%" stop-color="#e64a19" />
+      </radialGradient>
+
+      <!-- 3D Tableware Gradients -->
+      <radialGradient id="plateRimGrad" cx="40%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#ffffff" />
+        <stop offset="70%" stop-color="#f0f4f8" />
+        <stop offset="92%" stop-color="#cfd8dc" />
+        <stop offset="100%" stop-color="#b0bec5" />
+      </radialGradient>
+
+      <radialGradient id="plateCenterGrad" cx="35%" cy="30%" r="65%">
+        <stop offset="0%" stop-color="#ffffff" />
+        <stop offset="65%" stop-color="#f8fafc" />
+        <stop offset="100%" stop-color="#dce3e8" />
+      </radialGradient>
+
+      <linearGradient id="bowlBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#80deea" />
+        <stop offset="50%" stop-color="#26c6da" />
+        <stop offset="100%" stop-color="#00838f" />
+      </linearGradient>
+
+      <linearGradient id="cupBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fff59d" />
+        <stop offset="45%" stop-color="#fdd835" />
+        <stop offset="100%" stop-color="#f57f17" />
+      </linearGradient>
+
+      <linearGradient id="silverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" />
+        <stop offset="35%" stop-color="#eceff1" />
+        <stop offset="65%" stop-color="#b0bec5" />
+        <stop offset="100%" stop-color="#78909c" />
+      </linearGradient>
+
+      <linearGradient id="napkinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffcdd2" />
+        <stop offset="55%" stop-color="#f48fb1" />
+        <stop offset="100%" stop-color="#ad1457" />
+      </linearGradient>
+
+      <!-- Character Gradients -->
+      <radialGradient id="skinGrad" cx="38%" cy="32%" r="65%">
+        <stop offset="0%" stop-color="#ffe4d1" />
+        <stop offset="70%" stop-color="#ffd0b0" />
+        <stop offset="100%" stop-color="#efb28c" />
+      </radialGradient>
+
+      <radialGradient id="hairGrad" cx="35%" cy="25%" r="70%">
+        <stop offset="0%" stop-color="#7b4a2b" />
+        <stop offset="55%" stop-color="#563018" />
+        <stop offset="100%" stop-color="#361c0b" />
+      </radialGradient>
+
+      <linearGradient id="dressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ff94b8" />
+        <stop offset="50%" stop-color="#ff5c8d" />
+        <stop offset="100%" stop-color="#d81b60" />
+      </linearGradient>
+
+      <linearGradient id="bowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ff80ab" />
+        <stop offset="100%" stop-color="#c51162" />
+      </linearGradient>
+
+      <!-- Window Outdoor Sky ClipPath -->
+      <clipPath id="windowSkyClip">
+        <rect x="18" y="18" width="344" height="324" rx="10" />
+      </clipPath>
+
+      <radialGradient id="clockFaceGrad" cx="45%" cy="40%" r="60%">
+        <stop offset="0%" stop-color="#ffffff" />
+        <stop offset="80%" stop-color="#fff8e1" />
+        <stop offset="100%" stop-color="#ffe0b2" />
+      </radialGradient>
+
+      <!-- Soft Realistic Drop Shadow Filters -->
+      <filter id="softShadow" x="-20%" y="-20%" width="150%" height="150%">
+        <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#3a1e08" flood-opacity="0.32" />
+      </filter>
+
+      <filter id="itemShadow" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#2b1504" flood-opacity="0.38" />
+      </filter>
+
+      <!-- =========================================================
+           REUSABLE 3D-STYLED GRAPHICS FOR THE 10 TARGET OBJECTS
+           ========================================================= -->
+
+      <!-- 1. TABLE (Miniature/Compact 3D Wooden Table on Shelf) -->
+      <g id="art-table-shelf">
+        <ellipse cx="0" cy="48" rx="95" ry="18" fill="rgba(0,0,0,0.22)" />
+        <!-- Back legs -->
+        <rect x="-68" y="-2" width="12" height="44" rx="4" fill="#6d3b14" />
+        <rect x="56" y="-2" width="12" height="44" rx="4" fill="#6d3b14" />
+        <!-- Front legs -->
+        <rect x="-80" y="6" width="14" height="48" rx="5" fill="url(#woodDark)" />
+        <rect x="66" y="6" width="14" height="48" rx="5" fill="url(#woodDark)" />
+        <!-- Table Apron -->
+        <rect x="-78" y="2" width="156" height="14" rx="4" fill="#7c4316" />
+        <!-- 3D Tabletop -->
+        <polygon points="-98,4 -72,-20 72,-20 98,4" fill="url(#woodLight)" stroke="#5c300e" stroke-width="2.5" stroke-linejoin="round" />
+        <rect x="-98" y="4" width="196" height="9" rx="4" fill="#8b4c1b" />
+        <!-- Specular wood shine -->
+        <line x1="-55" y1="-10" x2="45" y2="-10" stroke="rgba(255,255,255,0.35)" stroke-width="4" stroke-linecap="round" />
+      </g>
+
+      <!-- 2. CHAIR (3D Wooden Dining Chair) -->
+      <g id="art-chair">
+        <ellipse cx="0" cy="70" rx="56" ry="14" fill="rgba(0,0,0,0.22)" />
+        <!-- Backrest Posts -->
+        <rect x="-38" y="-72" width="13" height="135" rx="6" fill="url(#woodDark)" />
+        <rect x="25" y="-72" width="13" height="135" rx="6" fill="url(#woodDark)" />
+        <!-- Curved Top Slat & Middle Slat -->
+        <path d="M-38,-62 Q0,-76 38,-62 L38,-44 Q0,-56 -38,-44 Z" fill="url(#woodLight)" stroke="#5c300e" stroke-width="2" />
+        <path d="M-34,-28 Q0,-36 34,-28 L34,-14 Q0,-22 -34,-14 Z" fill="url(#woodLight)" stroke="#5c300e" stroke-width="2" />
+        <!-- Cushion / Seat -->
+        <polygon points="-46,8 -32,-6 32,-6 46,8" fill="#ffcc80" stroke="#a15c27" stroke-width="2.5" />
+        <rect x="-46" y="8" width="92" height="12" rx="5" fill="url(#woodLight)" stroke="#5c300e" stroke-width="2" />
+        <!-- Front Legs -->
+        <rect x="-42" y="18" width="13" height="52" rx="5" fill="url(#woodLight)" stroke="#5c300e" stroke-width="1.5" />
+        <rect x="29" y="18" width="13" height="52" rx="5" fill="url(#woodLight)" stroke="#5c300e" stroke-width="1.5" />
+      </g>
+
+      <!-- 3. PLATE (Glossy Ceramic Dinner Plate) -->
+      <g id="art-plate">
+        <ellipse cx="0" cy="6" rx="58" ry="38" fill="rgba(0,0,0,0.2)" />
+        <ellipse cx="0" cy="0" rx="56" ry="36" fill="url(#plateRimGrad)" stroke="#90a4ae" stroke-width="2" />
+        <ellipse cx="0" cy="-1" rx="41" ry="25" fill="url(#plateCenterGrad)" stroke="#cfd8dc" stroke-width="1.5" />
+        <!-- Gold decorative rim ring -->
+        <ellipse cx="0" cy="0" rx="49" ry="31" fill="none" stroke="#ffd54f" stroke-width="2" stroke-opacity="0.8" />
+        <!-- Glossy highlight -->
+        <path d="M-34,-16 Q-10,-28 20,-18" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.85" />
+      </g>
+
+      <!-- 4. BOWL (3D Pastel Soup/Cereal Bowl) -->
+      <g id="art-bowl">
+        <ellipse cx="0" cy="18" rx="42" ry="14" fill="rgba(0,0,0,0.22)" />
+        <!-- Bowl Foot -->
+        <rect x="-20" y="10" width="40" height="8" rx="4" fill="#006064" />
+        <!-- Bowl Body -->
+        <path d="M-44,-14 C-44,18 44,18 44,-14 Z" fill="url(#bowlBodyGrad)" stroke="#006064" stroke-width="2" />
+        <!-- Bowl Inner Opening -->
+        <ellipse cx="0" cy="-14" rx="44" ry="15" fill="#e0f7fa" stroke="#00838f" stroke-width="2.5" />
+        <ellipse cx="0" cy="-13" rx="37" ry="11" fill="#b2ebf2" />
+        <!-- Specular Shine -->
+        <path d="M-28,0 Q-12,10 8,6" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="4" stroke-linecap="round" />
+      </g>
+
+      <!-- 5. CUP (Cute 3D Handle Mug/Cup) -->
+      <g id="art-cup">
+        <ellipse cx="0" cy="22" rx="28" ry="10" fill="rgba(0,0,0,0.22)" />
+        <!-- Cup Handle -->
+        <path d="M18,-12 C36,-12 36,14 18,14" fill="none" stroke="url(#cupBodyGrad)" stroke-width="8" stroke-linecap="round" />
+        <path d="M18,-12 C36,-12 36,14 18,14" fill="none" stroke="#e65100" stroke-width="1.5" />
+        <!-- Cup Cylinder Body -->
+        <path d="M-24,-18 L-20,16 C-20,25 20,25 20,16 L24,-18 Z" fill="url(#cupBodyGrad)" stroke="#ef6c00" stroke-width="2" />
+        <!-- Cute Stripe on Mug -->
+        <path d="M-21,2 Q0,10 21,2" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.8" />
+        <!-- Top Rim -->
+        <ellipse cx="0" cy="-18" rx="24" ry="9" fill="#fffde7" stroke="#ef6c00" stroke-width="2" />
+        <ellipse cx="0" cy="-17" rx="19" ry="6" fill="#d7ccc8" />
+        <!-- Highlight -->
+        <line x1="-13" y1="-8" x2="-11" y2="12" stroke="rgba(255,255,255,0.7)" stroke-width="4" stroke-linecap="round" />
+      </g>
+
+      <!-- 6. SPOON (3D Silver Spoon) -->
+      <g id="art-spoon">
+        <g transform="rotate(-18)">
+          <!-- Handle -->
+          <path d="M-4,5 L-7,46 C-7,52 7,52 7,46 L4,5 Z" fill="url(#silverGrad)" stroke="#546e7a" stroke-width="2" />
+          <!-- Spoon Bowl -->
+          <ellipse cx="0" cy="-16" rx="15" ry="23" fill="url(#silverGrad)" stroke="#546e7a" stroke-width="2" />
+          <ellipse cx="-2" cy="-17" rx="10" ry="17" fill="#cfd8dc" opacity="0.65" />
+          <path d="M-6,-28 Q-9,-18 -4,-8" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+        </g>
+      </g>
+
+      <!-- 7. FORK (3D Silver Four-Tine Fork) -->
+      <g id="art-fork">
+        <g transform="rotate(15)">
+          <!-- Handle -->
+          <path d="M-4,6 L-7,48 C-7,54 7,54 7,48 L4,6 Z" fill="url(#silverGrad)" stroke="#546e7a" stroke-width="2" />
+          <!-- Fork Head & Tines -->
+          <path d="M-13,6 C-15,-2 -14,-8 -14,-34 L-9,-34 L-8,-10 L-4,-10 L-3,-34 L2,-34 L3,-10 L7,-10 L8,-34 L13,-34 C13,-8 14,-2 12,6 Z"
+                fill="url(#silverGrad)" stroke="#546e7a" stroke-width="1.8" stroke-linejoin="round" />
+          <line x1="-2" y1="14" x2="-3" y2="42" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
+        </g>
+      </g>
+
+      <!-- 8. KNIFE (Child-Safe Table Knife, Blade Facing Left/Inward) -->
+      <g id="art-knife">
+        <g transform="rotate(-12)">
+          <!-- Handle -->
+          <rect x="-6" y="8" width="13" height="42" rx="6" fill="url(#silverGrad)" stroke="#455a64" stroke-width="2" />
+          <!-- Blade facing left (inward) -->
+          <path d="M6,8 L6,-38 C-10,-36 -14,-16 -12,8 Z" fill="url(#silverGrad)" stroke="#546e7a" stroke-width="2" stroke-linejoin="round" />
+          <!-- Blade edge shine -->
+          <path d="M-8,-24 Q-11,-8 -9,4" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
+        </g>
+      </g>
+
+      <!-- 9. CHOPSTICKS (Pair of Warm Wooden Chopsticks + Ceramic Rest) -->
+      <g id="art-chopsticks">
+        <g transform="rotate(22)">
+          <!-- First Stick -->
+          <polygon points="-9,-46 -4,-46 -6,46 -9,46" fill="#d78846" stroke="#6d3b14" stroke-width="1.6" />
+          <rect x="-9" y="-46" width="5" height="16" fill="#e53935" />
+          <rect x="-9" y="-30" width="5" height="4" fill="#ffd54f" />
+          <!-- Second Stick -->
+          <polygon points="3,-46 8,-46 5,46 2,46" fill="#e09858" stroke="#6d3b14" stroke-width="1.6" />
+          <rect x="3" y="-46" width="5" height="16" fill="#e53935" />
+          <rect x="3" y="-30" width="5" height="4" fill="#ffd54f" />
+        </g>
+      </g>
+
+      <!-- 10. NAPKIN (Folded Pastel Cloth Napkin with Decorative Ring/Fold) -->
+      <g id="art-napkin">
+        <ellipse cx="0" cy="24" rx="34" ry="10" fill="rgba(0,0,0,0.18)" />
+        <!-- Back Layer Fold -->
+        <polygon points="-24,-26 28,-20 20,24 -32,18" fill="#ec407a" stroke="#ad1457" stroke-width="2" stroke-linejoin="round" />
+        <!-- Front Soft Cloth Fold -->
+        <path d="M-28,-22 L22,-26 L16,22 L-32,18 Z" fill="url(#napkinGrad)" stroke="#ad1457" stroke-width="2" stroke-linejoin="round" />
+        <!-- Stitch Trim -->
+        <line x1="-24" y1="12" x2="11" y2="15" stroke="#fff" stroke-width="2" stroke-dasharray="5,4" opacity="0.85" />
+        <!-- Folded Corner Accent -->
+        <polygon points="-28,-22 4,-24 -28,2" fill="#f8bbd0" opacity="0.65" />
+      </g>
+    </defs>
+
+    <!-- =========================================================
+         BACKGROUND: SUNNY 3D-STYLED DINING ROOM
+         ========================================================= -->
+    <g id="room-background">
+      <!-- Upper Sunny Wall -->
+      <rect x="0" y="0" width="1920" height="680" fill="url(#wallGrad)" />
+
+      <!-- Subtle Wallpaper Stripes -->
+      <g opacity="0.16" stroke="#e6a145" stroke-width="18">
+        <line x1="120" y1="0" x2="120" y2="520" />
+        <line x1="280" y1="0" x2="280" y2="520" />
+        <line x1="440" y1="0" x2="440" y2="520" />
+        <line x1="600" y1="0" x2="600" y2="520" />
+        <line x1="760" y1="0" x2="760" y2="520" />
+        <line x1="920" y1="0" x2="920" y2="520" />
+        <line x1="1080" y1="0" x2="1080" y2="520" />
+        <line x1="1240" y1="0" x2="1240" y2="520" />
+        <line x1="1400" y1="0" x2="1400" y2="520" />
+        <line x1="1560" y1="0" x2="1560" y2="520" />
+        <line x1="1720" y1="0" x2="1720" y2="520" />
+      </g>
+
+      <!-- Wood Wainscoting Lower Wall -->
+      <rect x="0" y="510" width="1920" height="175" fill="url(#wainscotGrad)" stroke="#c59b6d" stroke-width="4" />
+      <rect x="0" y="502" width="1920" height="14" fill="#fff3e0" stroke="#bfa07a" stroke-width="2" />
+      <rect x="0" y="668" width="1920" height="20" fill="#8d5222" />
+
+      <!-- Sunny Window on Left-Center Wall -->
+      <g transform="translate(150, 88)" filter="url(#softShadow)">
+        <!-- Window Frame -->
+        <rect x="0" y="0" width="380" height="360" rx="18" fill="#ffffff" stroke="#d7ccc8" stroke-width="6" />
+        <!-- Outdoor Sky & Garden (Clipped to Window Pane) -->
+        <g clip-path="url(#windowSkyClip)">
+          <rect x="18" y="18" width="344" height="324" rx="10" fill="url(#skyGrad)" />
+
+          <!-- Glowing Animated Sun & Rotating Sunbeams -->
+          <g class="sun-core-pulse">
+            <circle cx="85" cy="82" r="58" fill="#fff59d" opacity="0.38" />
+            <circle cx="85" cy="82" r="46" fill="#ffee58" opacity="0.55" />
+          </g>
+          <g class="sun-rays-spin" stroke="#fff176" stroke-width="5" stroke-linecap="round" opacity="0.85">
+            <line x1="85" y1="8" x2="85" y2="26" />
+            <line x1="85" y1="138" x2="85" y2="156" />
+            <line x1="11" y1="82" x2="29" y2="82" />
+            <line x1="141" y1="82" x2="159" y2="82" />
+            <line x1="33" y1="30" x2="46" y2="43" />
+            <line x1="124" y1="121" x2="137" y2="134" />
+            <line x1="137" y1="30" x2="124" y2="43" />
+            <line x1="46" y1="121" x2="33" y2="134" />
+          </g>
+          <circle cx="85" cy="82" r="36" fill="#ffd54f" stroke="#fff9c4" stroke-width="3" />
+
+          <!-- Drifting 3D Fluffy Clouds -->
+          <g class="cloud-drift-1" fill="#ffffff" opacity="0.92">
+            <g transform="translate(0, 72)">
+              <ellipse cx="60" cy="24" rx="46" ry="20" />
+              <ellipse cx="86" cy="16" rx="32" ry="24" />
+              <ellipse cx="32" cy="28" rx="28" ry="16" />
+            </g>
+          </g>
+
+          <g class="cloud-drift-2" fill="#ffffff" opacity="0.88">
+            <g transform="translate(0, 128) scale(0.85)">
+              <ellipse cx="70" cy="24" rx="50" ry="22" />
+              <ellipse cx="100" cy="16" rx="35" ry="26" />
+              <ellipse cx="38" cy="28" rx="30" ry="18" />
+            </g>
+          </g>
+
+          <g class="cloud-drift-3" fill="#ffffff" opacity="0.78">
+            <g transform="translate(0, 42) scale(0.68)">
+              <ellipse cx="65" cy="20" rx="44" ry="18" />
+              <ellipse cx="90" cy="14" rx="30" ry="22" />
+              <ellipse cx="38" cy="24" rx="26" ry="15" />
+            </g>
+          </g>
+
+          <!-- Distant Green Hills & Trees -->
+          <path d="M18,280 Q110,220 220,265 T362,255 L362,342 L18,342 Z" fill="#aed581" />
+          <path d="M18,310 Q160,265 362,300 L362,342 L18,342 Z" fill="#7cb342" />
+        </g>
+        <!-- Window Mullions -->
+        <rect x="184" y="18" width="12" height="324" fill="#ffffff" />
+        <rect x="18" y="174" width="344" height="12" fill="#ffffff" />
+        <!-- Soft Curtains -->
+        <path d="M-12,-8 Q48,140 24,358 L-16,358 Z" fill="#ff8a80" opacity="0.85" />
+        <path d="M392,-8 Q332,140 356,358 L396,358 Z" fill="#ff8a80" opacity="0.85" />
+        <!-- Window Sill -->
+        <rect x="-18" y="352" width="416" height="20" rx="8" fill="#ffffff" stroke="#bcaaa4" stroke-width="3" />
+      </g>
+
+      <!-- Framed Wall Picture (Center-Left Wall) -->
+      <g transform="translate(650, 135)" filter="url(#softShadow)">
+        <rect x="0" y="0" width="190" height="145" rx="12" fill="#8d5222" stroke="#5d3a1a" stroke-width="4" />
+        <rect x="14" y="14" width="162" height="117" rx="6" fill="#fff8e1" />
+        <!-- Cute Fruit Still-Life Painting -->
+        <circle cx="75" cy="82" r="24" fill="#ef5350" />
+        <path d="M75,58 Q82,46 92,52" fill="none" stroke="#66bb6a" stroke-width="4" stroke-linecap="round" />
+        <circle cx="115" cy="88" r="20" fill="#ffa726" />
+        <path d="M50,104 Q95,118 140,104" fill="none" stroke="#8d6e63" stroke-width="6" stroke-linecap="round" />
+      </g>
+
+      <!-- Active Working 3D Wooden Wall Clock with Swinging Pendulum -->
+      <g id="wall-clock" transform="translate(995, 195)" filter="url(#softShadow)">
+        <!-- Pendulum Housing Box Behind Clock -->
+        <rect x="-26" y="45" width="52" height="92" rx="10" fill="url(#woodDark)" stroke="#4e2608" stroke-width="3" />
+        <rect x="-18" y="52" width="36" height="76" rx="6" fill="#3e1e04" />
+
+        <!-- Swinging Golden Pendulum -->
+        <g transform="translate(0, 50)">
+          <g class="clock-pendulum">
+            <line x1="0" y1="0" x2="0" y2="62" stroke="#ffd54f" stroke-width="4" stroke-linecap="round" />
+            <circle cx="0" cy="66" r="14" fill="url(#cupBodyGrad)" stroke="#f57f17" stroke-width="2" />
+            <circle cx="-4" cy="62" r="4" fill="#ffffff" opacity="0.65" />
+          </g>
+        </g>
+
+        <!-- Outer 3D Wooden Clock Frame -->
+        <circle cx="0" cy="0" r="74" fill="url(#woodLight)" stroke="#5c300e" stroke-width="5" />
+        <circle cx="0" cy="0" r="64" fill="url(#woodDark)" />
+        <!-- Inner Cream Clock Dial -->
+        <circle cx="0" cy="0" r="57" fill="url(#clockFaceGrad)" stroke="#d7ccc8" stroke-width="2" />
+
+        <!-- 12 Hour Tick Marks & Numbers -->
+        <g stroke="#5d3a1a" stroke-linecap="round">
+          <line x1="0" y1="-50" x2="0" y2="-43" stroke-width="3.5" />
+          <line x1="25" y1="-43.3" x2="21.5" y2="-37.2" stroke-width="2" />
+          <line x1="43.3" y1="-25" x2="37.2" y2="-21.5" stroke-width="2" />
+          <line x1="50" y1="0" x2="43" y2="0" stroke-width="3.5" />
+          <line x1="43.3" y1="25" x2="37.2" y2="21.5" stroke-width="2" />
+          <line x1="25" y1="43.3" x2="21.5" y2="37.2" stroke-width="2" />
+          <line x1="0" y1="50" x2="0" y2="43" stroke-width="3.5" />
+          <line x1="-25" y1="43.3" x2="-21.5" y2="37.2" stroke-width="2" />
+          <line x1="-43.3" y1="25" x2="-37.2" y2="21.5" stroke-width="2" />
+          <line x1="-50" y1="0" x2="-43" y2="0" stroke-width="3.5" />
+          <line x1="-43.3" y1="-25" x2="-37.2" y2="-21.5" stroke-width="2" />
+          <line x1="-25" y1="-43.3" x2="-21.5" y2="-37.2" stroke-width="2" />
+        </g>
+        <g fill="#5d3a1a" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central">
+          <text x="0" y="-33">12</text>
+          <text x="34" y="1">3</text>
+          <text x="0" y="34">6</text>
+          <text x="-34" y="1">9</text>
+        </g>
+
+        <!-- Real-Time Moving Clock Hands -->
+        <g id="clock-hour-hand" transform="rotate(300)">
+          <line x1="0" y1="6" x2="0" y2="-26" stroke="#4e2608" stroke-width="5.5" stroke-linecap="round" />
+        </g>
+        <g id="clock-minute-hand" transform="rotate(60)">
+          <line x1="0" y1="8" x2="0" y2="-39" stroke="#6d4020" stroke-width="4" stroke-linecap="round" />
+        </g>
+        <g id="clock-second-hand" transform="rotate(180)">
+          <line x1="0" y1="10" x2="0" y2="-44" stroke="#e91e63" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="0" cy="-32" r="3" fill="#e91e63" />
+        </g>
+        <!-- Center Cap Pin -->
+        <circle cx="0" cy="0" r="5" fill="#ffd54f" stroke="#5d3a1a" stroke-width="2" />
+        <!-- Glass Dome Highlight -->
+        <path d="M-40,-28 Q-12,-50 28,-32" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="4" stroke-linecap="round" />
+      </g>
+
+      <!-- Warm Wooden Floorboards -->
+      <rect x="0" y="685" width="1920" height="395" fill="url(#floorGrad)" />
+      <!-- Perspective Floor Plank Lines -->
+      <g stroke="#6d3b14" stroke-width="2" opacity="0.38">
+        <line x1="0" y1="745" x2="1920" y2="745" />
+        <line x1="0" y1="815" x2="1920" y2="815" />
+        <line x1="0" y1="895" x2="1920" y2="895" />
+        <line x1="0" y1="985" x2="1920" y2="985" />
+        <line x1="260" y1="685" x2="110" y2="1080" />
+        <line x1="620" y1="685" x2="510" y2="1080" />
+        <line x1="980" y1="685" x2="940" y2="1080" />
+        <line x1="1340" y1="685" x2="1420" y2="1080" />
+        <line x1="1700" y1="685" x2="1860" y2="1080" />
+      </g>
+
+      <!-- Golden Sunbeams Streaming Across the Room -->
+      <polygon class="sunbeam-shimmer" points="170,440 530,440 1050,1080 320,1080" fill="url(#sunbeamGrad)" pointer-events="none" />
+
+      <!-- Cozy Oval Dining Rug Under the Table Area -->
+      <ellipse cx="560" cy="885" rx="430" ry="125" fill="url(#rugGrad)" filter="url(#softShadow)" />
+      <ellipse cx="560" cy="885" rx="385" ry="105" fill="none" stroke="#ffab91" stroke-width="4" stroke-dasharray="14,10" />
+    </g>
+
+    <!-- =========================================================
+         RIGHT SIDE: MULTI-TIERED WOODEN SHELF HOLDING 10 OBJECTS
+         ========================================================= -->
+    <g id="wooden-shelf-unit" filter="url(#softShadow)">
+      <!-- Shelf Backboard -->
+      <rect x="1195" y="150" width="640" height="750" rx="18" fill="url(#shelfBackGrad)" stroke="#4e2608" stroke-width="8" />
+      <!-- Inner Recessed Panel -->
+      <rect x="1218" y="174" width="594" height="704" rx="10" fill="#8c5225" />
+
+      <!-- Side Pillars (3D Depth) -->
+      <rect x="1190" y="145" width="28" height="775" rx="8" fill="url(#woodLight)" stroke="#4e2608" stroke-width="3" />
+      <rect x="1812" y="145" width="28" height="775" rx="8" fill="url(#woodLight)" stroke="#4e2608" stroke-width="3" />
+
+      <!-- Top Crown Molding -->
+      <polygon points="1172,148 1858,148 1838,122 1192,122" fill="url(#woodLight)" stroke="#4e2608" stroke-width="4" />
+
+      <!-- Tier 1 Shelf Plank (Top Row: Plate, Bowl, Cup) -->
+      <polygon points="1212,350 1818,350 1832,366 1198,366" fill="url(#woodLight)" stroke="#4e2608" stroke-width="3" />
+      <rect x="1198" y="366" width="634" height="14" rx="4" fill="#5d300d" />
+
+      <!-- Tier 2 Shelf Plank (Middle Row: Spoon, Fork, Knife) -->
+      <polygon points="1212,535 1818,535 1832,551 1198,551" fill="url(#woodLight)" stroke="#4e2608" stroke-width="3" />
+      <rect x="1198" y="551" width="634" height="14" rx="4" fill="#5d300d" />
+
+      <!-- Tier 3 Shelf Plank (Lower-Mid Row: Chopsticks, Napkin) -->
+      <polygon points="1212,705 1818,705 1832,721 1198,721" fill="url(#woodLight)" stroke="#4e2608" stroke-width="3" />
+      <rect x="1198" y="721" width="634" height="14" rx="4" fill="#5d300d" />
+
+      <!-- Tier 4 Bottom Base Plank (Bottom Furniture Bay: Table, Chair) -->
+      <polygon points="1205,885 1825,885 1842,904 1188,904" fill="url(#woodLight)" stroke="#4e2608" stroke-width="3" />
+      <rect x="1188" y="904" width="654" height="20" rx="6" fill="#4e2608" />
+
+      <!-- Subtle Recessed Slot Mats on the Shelf (No text labels!) -->
+      <g fill="rgba(45, 20, 5, 0.22)">
+        <!-- Row 1 slots -->
+        <ellipse cx="1325" cy="348" rx="70" ry="10" />
+        <ellipse cx="1520" cy="348" rx="64" ry="10" />
+        <ellipse cx="1705" cy="348" rx="52" ry="10" />
+        <!-- Row 2 slots -->
+        <ellipse cx="1325" cy="532" rx="55" ry="9" />
+        <ellipse cx="1520" cy="532" rx="55" ry="9" />
+        <ellipse cx="1705" cy="532" rx="55" ry="9" />
+        <!-- Row 3 slots -->
+        <ellipse cx="1410" cy="702" rx="70" ry="10" />
+        <ellipse cx="1635" cy="702" rx="65" ry="10" />
+        <!-- Row 4 furniture bay divider -->
+        <rect x="1512" y="735" width="14" height="150" fill="#6b3912" />
+      </g>
+    </g>
+
+    <!-- =========================================================
+         DINING AREA LAYER 1: CHAIR BEHIND THE TABLE
+         ========================================================= -->
+    <g id="dining-chair-layer">
+      <!-- Placed Chair (Appears when "Chair" is collected & arranged by the girl) -->
+      <g id="placed-chair" transform="translate(560, 650) scale(1.65)" opacity="0" filter="url(#softShadow)">
+        <use href="#art-chair" />
+      </g>
+    </g>
+
+    <!-- =========================================================
+         CHARACTER LAYER (WHEN WALKING BEHIND TABLE OR TO SHELF)
+         Even taller 1.75x stature so she naturally reaches the top shelf!
+         ========================================================= -->
+    <g id="character-layer" transform="translate(980, 705)">
+      <g id="girl-scale-wrapper" transform="scale(1.65, 1.82)">
+        <g id="girl-direction-flip" transform="scale(1, 1)">
+          <g id="girl-body-bob" class="girl-breathing">
+            <!-- Floor Shadow Under Girl -->
+            <ellipse cx="0" cy="108" rx="58" ry="14" fill="rgba(45, 22, 5, 0.32)" />
+
+            <!-- Back Hair Layer -->
+            <path d="M-54,-142 C-76,-88 -78,-22 -56,8 C-35,22 35,22 56,8 C78,-22 76,-88 54,-142 Z" fill="url(#hairGrad)" />
+
+            <!-- Left Leg & Mary Jane Shoe (Longer legs for taller stature) -->
+            <g id="girl-leg-left" transform="translate(-20, 14)">
+              <rect x="-9" y="0" width="18" height="72" rx="9" fill="url(#skinGrad)" />
+              <!-- White Frilly Sock -->
+              <rect x="-10" y="48" width="20" height="26" rx="6" fill="#ffffff" stroke="#e0e0e0" stroke-width="1.5" />
+              <!-- Mary Jane Shoe -->
+              <ellipse cx="-2" cy="78" rx="16" ry="10" fill="#ad1457" />
+              <ellipse cx="-6" cy="75" rx="6" ry="3" fill="rgba(255,255,255,0.45)" />
+            </g>
+
+            <!-- Right Leg & Mary Jane Shoe (Longer legs for taller stature) -->
+            <g id="girl-leg-right" transform="translate(20, 14)">
+              <rect x="-9" y="0" width="18" height="72" rx="9" fill="url(#skinGrad)" />
+              <!-- White Frilly Sock -->
+              <rect x="-10" y="48" width="20" height="26" rx="6" fill="#ffffff" stroke="#e0e0e0" stroke-width="1.5" />
+              <!-- Mary Jane Shoe -->
+              <ellipse cx="2" cy="78" rx="16" ry="10" fill="#ad1457" />
+              <ellipse cx="-2" cy="75" rx="6" ry="3" fill="rgba(255,255,255,0.45)" />
+            </g>
+
+            <!-- Left Arm (Behind Torso) -->
+            <g id="girl-arm-left" transform="translate(-38, -76)">
+              <path d="M0,0 C-18,22 -24,46 -16,66" fill="none" stroke="url(#skinGrad)" stroke-width="15" stroke-linecap="round" />
+              <circle cx="-16" cy="68" r="10" fill="url(#skinGrad)" />
+              <!-- Puff Sleeve -->
+              <circle cx="2" cy="4" r="15" fill="url(#dressGrad)" />
+            </g>
+
+            <!-- Pink Dress with White Collar & Lace Trim (Taller torso & skirt) -->
+            <g id="girl-dress" filter="url(#itemShadow)">
+              <path d="M-34,-90 L34,-90 L64,28 C25,40 -25,40 -64,28 Z" fill="url(#dressGrad)" stroke="#c2185b" stroke-width="2" stroke-linejoin="round" />
+              <!-- White Lace Bottom Hem -->
+              <path d="M-61,24 Q-40,34 -20,26 Q0,35 20,26 Q40,34 61,24" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" />
+              <!-- Cute Waist Ribbon -->
+              <path d="M-40,-32 Q0,-24 40,-32" fill="none" stroke="#ffffff" stroke-width="7" opacity="0.9" />
+              <!-- Peter Pan White Collar -->
+              <path d="M-28,-90 Q-14,-68 0,-82 Q14,-68 28,-90 Z" fill="#ffffff" stroke="#f8bbd0" stroke-width="2" />
+            </g>
+
+            <!-- Neck -->
+            <rect x="-10" y="-104" width="20" height="18" rx="8" fill="url(#skinGrad)" />
+
+            <!-- Head & Expressive Face -->
+            <g id="girl-head" transform="translate(0, -150)">
+              <!-- Ears -->
+              <circle cx="-54" cy="6" r="12" fill="url(#skinGrad)" />
+              <circle cx="54" cy="6" r="12" fill="url(#skinGrad)" />
+              <!-- Head Base -->
+              <ellipse cx="0" cy="0" rx="52" ry="49" fill="url(#skinGrad)" filter="url(#itemShadow)" />
+
+              <!-- Rosy Cheeks -->
+              <ellipse cx="-30" cy="14" rx="11" ry="6.5" fill="#ff8a80" opacity="0.55" />
+              <ellipse cx="30" cy="14" rx="11" ry="6.5" fill="#ff8a80" opacity="0.55" />
+
+              <!-- Expressive Eyes (Animated Blinking) -->
+              <g class="girl-eyes">
+                <!-- Left Eye -->
+                <ellipse cx="-21" cy="-2" rx="8.5" ry="10.5" fill="#2d1810" />
+                <circle cx="-24" cy="-6" r="3.5" fill="#ffffff" />
+                <circle cx="-18" cy="2" r="1.8" fill="#ffffff" />
+                <path d="M-31,-14 Q-21,-20 -11,-14" fill="none" stroke="#4e2608" stroke-width="3" stroke-linecap="round" />
+                <!-- Right Eye -->
+                <ellipse cx="21" cy="-2" rx="8.5" ry="10.5" fill="#2d1810" />
+                <circle cx="18" cy="-6" r="3.5" fill="#ffffff" />
+                <circle cx="24" cy="2" r="1.8" fill="#ffffff" />
+                <path d="M11,-14 Q21,-20 31,-14" fill="none" stroke="#4e2608" stroke-width="3" stroke-linecap="round" />
+              </g>
+
+              <!-- Cute Little Nose -->
+              <path d="M-2,6 Q0,10 3,6" fill="none" stroke="#d99672" stroke-width="2.5" stroke-linecap="round" />
+
+              <!-- Happy Smile Mouth -->
+              <path id="girl-mouth" d="M-13,18 Q0,29 13,18" fill="none" stroke="#c2185b" stroke-width="3.5" stroke-linecap="round" />
+
+              <!-- Front Brown Hair Bangs -->
+              <path d="M-53,-10 C-54,-48 -25,-58 0,-56 C28,-58 54,-46 53,-10 C42,-28 28,-16 14,-30 C2,-16 -14,-18 -26,-30 C-36,-16 -46,-24 -53,-10 Z"
+                    fill="url(#hairGrad)" />
+              <!-- Hair Shine Highlight -->
+              <path d="M-32,-40 Q0,-48 32,-38" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="5" stroke-linecap="round" />
+
+              <!-- Signature Pink Hair Bow -->
+              <g transform="translate(34, -46) rotate(16)" filter="url(#itemShadow)">
+                <path d="M0,0 C-26,-22 -32,16 0,4 Z" fill="url(#bowGrad)" stroke="#ffffff" stroke-width="1.5" />
+                <path d="M0,0 C26,-22 32,16 0,4 Z" fill="url(#bowGrad)" stroke="#ffffff" stroke-width="1.5" />
+                <circle cx="0" cy="1" r="7" fill="#ff4081" stroke="#ffffff" stroke-width="1.5" />
+              </g>
+            </g>
+
+            <!-- Carried Object Attachment Point (Moves in Girl's Hands!) -->
+            <g id="carried-object-holder" transform="translate(36, -26)"></g>
+
+            <!-- Right Arm (Front Arm - Reaches & Holds Objects) -->
+            <g id="girl-arm-right" transform="translate(38, -76)">
+              <path d="M0,0 C18,22 24,46 14,66" fill="none" stroke="url(#skinGrad)" stroke-width="15" stroke-linecap="round" />
+              <circle cx="14" cy="68" r="10" fill="url(#skinGrad)" />
+              <!-- Puff Sleeve -->
+              <circle cx="-2" cy="4" r="15" fill="url(#dressGrad)" />
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <!-- =========================================================
+         DINING AREA LAYER 2: THE WOODEN DINING TABLE & PLACED ITEMS
+         Starts 100% empty at the beginning of the game!
+         The wooden dining table itself only appears when "Table" is collected!
+         ========================================================= -->
+    <g id="dining-table-group" filter="url(#softShadow)">
+      <!-- Placed "Table" (Full 3D Wooden Dining Table + Woven Runner — hidden at start, placed in Round 1!) -->
+      <g id="placed-table" opacity="0">
+        <!-- Back Table Legs -->
+        <rect x="275" y="730" width="26" height="175" rx="8" fill="#5d300d" />
+        <rect x="815" y="730" width="26" height="175" rx="8" fill="#5d300d" />
+
+        <!-- Table Apron / Underframe -->
+        <rect x="245" y="735" width="630" height="32" rx="8" fill="#6d3811" />
+
+        <!-- Front Table Legs -->
+        <rect x="225" y="745" width="32" height="215" rx="10" fill="url(#woodDark)" />
+        <rect x="862" y="745" width="32" height="215" rx="10" fill="url(#woodDark)" />
+
+        <!-- 3D Perspective Wooden Tabletop -->
+        <polygon id="table-surface-poly" points="190,748 275,642 845,642 930,748"
+                 fill="url(#woodLight)" stroke="#5c300e" stroke-width="4" stroke-linejoin="round" />
+        <!-- Tabletop Front Edge Thickness -->
+        <rect x="190" y="748" width="740" height="22" rx="8" fill="url(#woodDark)" />
+
+        <!-- Wood Grain Highlights on Tabletop -->
+        <line x1="310" y1="672" x2="780" y2="672" stroke="rgba(255,255,255,0.22)" stroke-width="4" stroke-linecap="round" />
+        <line x1="260" y1="718" x2="640" y2="718" stroke="rgba(255,255,255,0.18)" stroke-width="3" stroke-linecap="round" />
+
+        <!-- Subtle Warm Center Runner -->
+        <polygon points="260,744 322,646 798,646 860,744" fill="#fff8e1" stroke="#ffb74d" stroke-width="2.5" opacity="0.88" />
+        <polygon points="282,740 338,650 782,650 838,740" fill="none" stroke="#ff8a65" stroke-width="2" stroke-dasharray="10,6" />
+      </g>
+
+      <!-- =========================================================
+           PLACED TABLEWARE ON THE DINING TABLE
+           All 8 tableware items start hidden (opacity="0") so the
+           dining area is 100% empty at the beginning of the game!
+           ========================================================= -->
+      <g id="tabletop-placed-items">
+        <!-- 10. Napkin: Folded neatly to the left of the fork/plate -->
+        <g id="placed-napkin" transform="translate(365, 704) scale(1.15)" opacity="0" filter="url(#itemShadow)">
+          <use href="#art-napkin" />
+        </g>
+
+        <!-- 7. Fork: To the left of the plate -->
+        <g id="placed-fork" transform="translate(442, 702) rotate(-15) scale(1.05)" opacity="0" filter="url(#itemShadow)">
+          <use href="#art-fork" />
+        </g>
+
+        <!-- 3. Plate: In front of the dining seat (center of place setting) -->
+        <g id="placed-plate" transform="translate(560, 706) scale(1.38)" opacity="0" filter="url(#itemShadow)">
+          <use href="#art-plate" />
+        </g>
+
+        <!-- 4. Bowl: On top of the plate (or centered neatly at the seat) -->
+        <g id="placed-bowl" transform="translate(560, 686) scale(1.18)" opacity="0" filter="url(#itemShadow)">
+          <use href="#art-bowl" />
+        </g>
+
+        <!-- 8. Knife: To the right of the plate, blade facing inward (left) -->
+        <g id="placed-knife" transform="translate(668, 702) rotate(12) scale(1.05)" opacity="0" filter="url(#itemShadow)">
+          <use href="#art-knife" />
+        </g>
+
+        <!-- 6. Spoon: Beside the knife (to the right of the knife) -->
+        <g id="placed-spoon" transform="translate(722, 702) rotate(18) scale(1.05)" opacity="0" filter="url(#itemShadow)">
+          <use href="#art-spoon" />
+        </g>
+
+        <!-- 9. Chopsticks: Neatly beside the plate (to the right of the spoon) -->
+        <g id="placed-chopsticks" transform="translate(778, 702) rotate(-22) scale(1.08)" opacity="0" filter="url(#itemShadow)">
+          <use href="#art-chopsticks" />
+        </g>
+
+        <!-- 5. Cup: Above and to the right of the plate -->
+        <g id="placed-cup" transform="translate(690, 656) scale(1.12)" opacity="0" filter="url(#itemShadow)">
+          <use href="#art-cup" />
+        </g>
+      </g>
+    </g>
+
+    <!-- =========================================================
+         TEN TARGET OBJECTS ON THE WOODEN SHELF (INTERACTIVE)
+         No vocabulary labels displayed anywhere!
+         ========================================================= -->
+    <g id="shelf-objects-layer">
+      <!-- TIER 1 (TOP): Plate, Bowl, Cup -->
+      <g id="shelf-item-plate" class="shelf-item" data-word="plate" transform="translate(1325, 312) scale(1.22)" filter="url(#itemShadow)">
+        <rect x="-65" y="-45" width="130" height="90" fill="transparent" />
+        <use href="#art-plate" />
+      </g>
+
+      <g id="shelf-item-bowl" class="shelf-item" data-word="bowl" transform="translate(1520, 322) scale(1.28)" filter="url(#itemShadow)">
+        <rect x="-55" y="-35" width="110" height="70" fill="transparent" />
+        <use href="#art-bowl" />
+      </g>
+
+      <g id="shelf-item-cup" class="shelf-item" data-word="cup" transform="translate(1705, 316) scale(1.35)" filter="url(#itemShadow)">
+        <rect x="-45" y="-35" width="95" height="75" fill="transparent" />
+        <use href="#art-cup" />
+      </g>
+
+      <!-- TIER 2 (MIDDLE): Spoon, Fork, Knife -->
+      <g id="shelf-item-spoon" class="shelf-item" data-word="spoon" transform="translate(1325, 474) scale(1.25)" filter="url(#itemShadow)">
+        <rect x="-45" y="-50" width="90" height="105" fill="transparent" />
+        <use href="#art-spoon" />
+      </g>
+
+      <g id="shelf-item-fork" class="shelf-item" data-word="fork" transform="translate(1520, 474) scale(1.25)" filter="url(#itemShadow)">
+        <rect x="-45" y="-50" width="90" height="105" fill="transparent" />
+        <use href="#art-fork" />
+      </g>
+
+      <g id="shelf-item-knife" class="shelf-item" data-word="knife" transform="translate(1705, 474) scale(1.25)" filter="url(#itemShadow)">
+        <rect x="-45" y="-50" width="90" height="105" fill="transparent" />
+        <use href="#art-knife" />
+      </g>
+
+      <!-- TIER 3 (LOWER-MID): Chopsticks, Napkin -->
+      <g id="shelf-item-chopsticks" class="shelf-item" data-word="chopsticks" transform="translate(1410, 642) scale(1.28)" filter="url(#itemShadow)">
+        <rect x="-55" y="-55" width="110" height="110" fill="transparent" />
+        <use href="#art-chopsticks" />
+      </g>
+
+      <g id="shelf-item-napkin" class="shelf-item" data-word="napkin" transform="translate(1635, 658) scale(1.35)" filter="url(#itemShadow)">
+        <rect x="-50" y="-40" width="100" height="80" fill="transparent" />
+        <use href="#art-napkin" />
+      </g>
+
+      <!-- TIER 4 (BOTTOM FURNITURE BAY): Table, Chair -->
+      <g id="shelf-item-table" class="shelf-item" data-word="table" transform="translate(1360, 828) scale(1.08)" filter="url(#itemShadow)">
+        <rect x="-110" y="-35" width="220" height="95" fill="transparent" />
+        <use href="#art-table-shelf" />
+      </g>
+
+      <g id="shelf-item-chair" class="shelf-item" data-word="chair" transform="translate(1675, 812) scale(0.96)" filter="url(#itemShadow)">
+        <rect x="-65" y="-80" width="130" height="160" fill="transparent" />
+        <use href="#art-chair" />
+      </g>
+    </g>
+
+    <!-- Sparkle & Confetti Layer for Correct Placements & Finale -->
+    <g id="fx-layer" pointer-events="none"></g>
+  </svg>
+
+  <!-- =========================================================
+       NEW: FIREWORKS CANVAS & BIG VOCABULARY REVEAL BANNER
+       (Only appears AFTER the girl places the object on the table!)
+       ========================================================= -->
+  <canvas id="fireworks-canvas"></canvas>
+
+  <div id="word-reveal-overlay" aria-live="polite">
+    <div class="word-reveal-badge">
+      <div class="word-reveal-stars">★ ★ ★</div>
+      <div id="word-reveal-text">TABLE</div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       START OVERLAY (Unlocks Browser Audio & Speech Cleanly)
+       ========================================================= -->
+  <div id="start-overlay" class="overlay-screen">
+    <div class="dialog-card">
+      <div class="dialog-title">Listen and Find!</div>
+      <div class="dialog-subtitle">
+        Help the little girl set the dining table!<br/>
+        Listen carefully to each word and touch the matching object on the shelf.
+      </div>
+      <button id="btn-start-game" class="big-action-btn">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+        Tap to Start!
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       COMPLETION / VICTORY OVERLAY
+       ========================================================= -->
+  <div id="victory-overlay" class="overlay-screen hidden">
+    <div class="dialog-card">
+      <div class="dialog-title">Wonderful! You set the table!</div>
+      <div class="dialog-subtitle">
+        All 10 dining objects are neatly in place!
+      </div>
+      <div class="stats-row">
+        <div class="stat-badge">
+          <div class="val" id="stat-collected">10 / 10</div>
+          <div class="lbl">Objects Placed</div>
+        </div>
+        <div class="stat-badge">
+          <div class="val" id="stat-stars">10 ★</div>
+          <div class="lbl">First-Try Stars</div>
+        </div>
+      </div>
+      <button id="btn-replay-game" class="big-action-btn">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+        </svg>
+        Play Again
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TEACHER / AUDIO ASSET SPECIFICATION MODAL
+       ========================================================= -->
+  <div id="info-overlay" class="overlay-screen hidden">
+    <div class="dialog-card">
+      <div class="dialog-title" style="font-size: clamp(20px, 2.2vw, 32px);">Teacher &amp; Audio Guide</div>
+      <div class="dialog-subtitle" style="font-size: clamp(14px, 1.2vw, 18px); margin-bottom: 10px;">
+        This game plays preloaded MP3 audio files directly from your local <code>sounds/</code> folder:
+      </div>
+      <div class="asset-list">
+        <strong>Required Vocabulary Audio Files in <code>sounds/</code>:</strong><br/>
+        <code>sounds/table.mp3</code>, <code>sounds/chair.mp3</code>, <code>sounds/plate.mp3</code>, <code>sounds/bowl.mp3</code>, <code>sounds/cup.mp3</code>,
+        <code>sounds/spoon.mp3</code>, <code>sounds/fork.mp3</code>, <code>sounds/knife.mp3</code>, <code>sounds/chopsticks.mp3</code>, <code>sounds/napkin.mp3</code>
+        <br/><br/>
+        <strong>Optional Feedback Audio Files in <code>sounds/</code>:</strong><br/>
+        <code>sounds/great_job.mp3</code>, <code>sounds/try_again.mp3</code>, <code>sounds/wonderful.mp3</code>
+        <br/><br/>
+        <strong>Classroom Tips:</strong><br/>
+        • Click the pink Speaker button at the top-left anytime to replay the current word without revealing the spelling.<br/>
+        • First-try selections earn golden stars in the top bar.
+      </div>
+      <button id="btn-close-info" class="big-action-btn" style="padding: 10px 36px; font-size: 20px;">
+        Back to Game
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. TEN TARGET OBJECT DEFINITIONS & COORDINATES (MP3s in sounds/ folder)
+     ========================================================================= */
+  const TARGET_ITEMS = [
+    {
+      id: 'table',
+      word: 'Table',
+      audioFile: 'sounds/table.mp3',
+      artId: '#art-table-shelf',
+      shelfX: 1360,
+      shelfY: 828,
+      placeWalkX: 880,
+      placeWalkY: 745,
+      carryScale: 0.72,
+      isFurniture: true
+    },
+    {
+      id: 'chair',
+      word: 'Chair',
+      audioFile: 'sounds/chair.mp3',
+      artId: '#art-chair',
+      shelfX: 1675,
+      shelfY: 812,
+      placeWalkX: 760,
+      placeWalkY: 705,
+      carryScale: 0.65,
+      isFurniture: true
+    },
+    {
+      id: 'plate',
+      word: 'Plate',
+      audioFile: 'sounds/plate.mp3',
+      artId: '#art-plate',
+      shelfX: 1325,
+      shelfY: 312,
+      placeWalkX: 860,
+      placeWalkY: 735,
+      carryScale: 0.78
+    },
+    {
+      id: 'bowl',
+      word: 'Bowl',
+      audioFile: 'sounds/bowl.mp3',
+      artId: '#art-bowl',
+      shelfX: 1520,
+      shelfY: 322,
+      placeWalkX: 860,
+      placeWalkY: 735,
+      carryScale: 0.82
+    },
+    {
+      id: 'cup',
+      word: 'Cup',
+      audioFile: 'sounds/cup.mp3',
+      artId: '#art-cup',
+      shelfX: 1705,
+      shelfY: 316,
+      placeWalkX: 885,
+      placeWalkY: 730,
+      carryScale: 0.85
+    },
+    {
+      id: 'spoon',
+      word: 'Spoon',
+      audioFile: 'sounds/spoon.mp3',
+      artId: '#art-spoon',
+      shelfX: 1325,
+      shelfY: 474,
+      placeWalkX: 890,
+      placeWalkY: 735,
+      carryScale: 0.82
+    },
+    {
+      id: 'fork',
+      word: 'Fork',
+      audioFile: 'sounds/fork.mp3',
+      artId: '#art-fork',
+      shelfX: 1520,
+      shelfY: 474,
+      placeWalkX: 840,
+      placeWalkY: 735,
+      carryScale: 0.82
+    },
+    {
+      id: 'knife',
+      word: 'Knife',
+      audioFile: 'sounds/knife.mp3',
+      artId: '#art-knife',
+      shelfX: 1705,
+      shelfY: 474,
+      placeWalkX: 880,
+      placeWalkY: 735,
+      carryScale: 0.82
+    },
+    {
+      id: 'chopsticks',
+      word: 'Chopsticks',
+      audioFile: 'sounds/chopsticks.mp3',
+      artId: '#art-chopsticks',
+      shelfX: 1410,
+      shelfY: 642,
+      placeWalkX: 900,
+      placeWalkY: 735,
+      carryScale: 0.82
+    },
+    {
+      id: 'napkin',
+      word: 'Napkin',
+      audioFile: 'sounds/napkin.mp3',
+      artId: '#art-napkin',
+      shelfX: 1635,
+      shelfY: 658,
+      placeWalkX: 825,
+      placeWalkY: 735,
+      carryScale: 0.82
+    }
+  ];
+
+  const FEEDBACK_SOUNDS = {
+    praise: 'sounds/great_job.mp3',
+    tryAgain: 'sounds/try_again.mp3',
+    victory: 'sounds/wonderful.mp3'
+  };
+
+  const GIRL_IDLE_POS = { x: 980, y: 705 };
+
+  /* =========================================================================
+     2. GAME STATE
+     ========================================================================= */
+  let roundQueue = [];
+  let currentRoundIndex = 0;
+  let currentTarget = null;
+  let isInputLocked = true;
+  let wrongAttemptsThisRound = 0;
+  let totalWrongAttempts = 0;
+  let firstTryCount = 0;
+  let girlPos = { x: GIRL_IDLE_POS.x, y: GIRL_IDLE_POS.y };
+
+  /* =========================================================================
+     3. DOM REFERENCES
+     ========================================================================= */
+  const btnListen = document.getElementById('btn-listen');
+  const progressPill = document.getElementById('progress-pill');
+  const btnInfo = document.getElementById('btn-info');
+  const startOverlay = document.getElementById('start-overlay');
+  const victoryOverlay = document.getElementById('victory-overlay');
+  const infoOverlay = document.getElementById('info-overlay');
+  const btnStartGame = document.getElementById('btn-start-game');
+  const btnReplayGame = document.getElementById('btn-replay-game');
+  const btnCloseInfo = document.getElementById('btn-close-info');
+
+  const characterLayer = document.getElementById('character-layer');
+  const girlFlip = document.getElementById('girl-direction-flip');
+  const girlBodyBob = document.getElementById('girl-body-bob');
+  const girlLegLeft = document.getElementById('girl-leg-left');
+  const girlLegRight = document.getElementById('girl-leg-right');
+  const girlArmLeft = document.getElementById('girl-arm-left');
+  const girlArmRight = document.getElementById('girl-arm-right');
+  const carriedHolder = document.getElementById('carried-object-holder');
+  const fxLayer = document.getElementById('fx-layer');
+  const clockHourHand = document.getElementById('clock-hour-hand');
+  const clockMinuteHand = document.getElementById('clock-minute-hand');
+  const clockSecondHand = document.getElementById('clock-second-hand');
+  const fireworksCanvas = document.getElementById('fireworks-canvas');
+  const fwCtx = fireworksCanvas.getContext('2d');
+  const wordRevealOverlay = document.getElementById('word-reveal-overlay');
+  const wordRevealText = document.getElementById('word-reveal-text');
+
+  /* =========================================================================
+     3B. WORKING REAL-TIME WALL CLOCK
+     ========================================================================= */
+  function updateWallClock() {
+    const now = new Date();
+    const ms = now.getMilliseconds();
+    const seconds = now.getSeconds() + ms / 1000;
+    const minutes = now.getMinutes() + seconds / 60;
+    const hours = (now.getHours() % 12) + minutes / 60;
+
+    const secAngle = seconds * 6;
+    const minAngle = minutes * 6;
+    const hourAngle = hours * 30;
+
+    if (clockSecondHand) clockSecondHand.setAttribute('transform', `rotate(${secAngle})`);
+    if (clockMinuteHand) clockMinuteHand.setAttribute('transform', `rotate(${minAngle})`);
+    if (clockHourHand) clockHourHand.setAttribute('transform', `rotate(${hourAngle})`);
+
+    requestAnimationFrame(updateWallClock);
+  }
+  requestAnimationFrame(updateWallClock);
+
+  /* =========================================================================
+     4. PRELOADED MP3 AUDIO & SOUND EFFECTS MANAGER (No Overlapping Audio!)
+     ========================================================================= */
+  let audioCtx = null;
+  let audioChain = Promise.resolve();
+  let currentPlayingAudio = null;
+
+  // Preload cache for all MP3 files in sounds/
+  const preloadedAudioMap = new Map();
+
+  function preloadAllMp3Files() {
+    TARGET_ITEMS.forEach(item => {
+      const audio = new Audio();
+      audio.preload = 'auto';
+      audio.src = item.audioFile;
+      audio.load();
+      preloadedAudioMap.set(item.audioFile, audio);
+    });
+
+    Object.values(FEEDBACK_SOUNDS).forEach(src => {
+      const audio = new Audio();
+      audio.preload = 'auto';
+      audio.src = src;
+      audio.load();
+      preloadedAudioMap.set(src, audio);
+    });
+  }
+
+  preloadAllMp3Files();
+
+  function initAudioContext() {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        audioCtx = new AudioContextClass();
+      }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function queueAudioTask(taskFn) {
+    audioChain = audioChain.then(() => taskFn()).catch(() => {});
+    return audioChain;
+  }
+
+  // Play an MP3 file from sounds/ using preloaded Audio objects (never hangs if a file is missing)
+  function playMp3File(srcPath, showSpeakerPulse = false) {
+    return new Promise(resolve => {
+      if (currentPlayingAudio) {
+        try {
+          currentPlayingAudio.pause();
+          currentPlayingAudio.currentTime = 0;
+        } catch (e) {}
+        currentPlayingAudio = null;
+      }
+
+      let audio = preloadedAudioMap.get(srcPath);
+      if (!audio) {
+        audio = new Audio(srcPath);
+        preloadedAudioMap.set(srcPath, audio);
+      } else {
+        try {
+          audio.pause();
+          audio.currentTime = 0;
+        } catch (e) {}
+      }
+
+      currentPlayingAudio = audio;
+      if (showSpeakerPulse) {
+        btnListen.classList.add('speaking');
+      }
+
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        audio.removeEventListener('ended', finish);
+        audio.removeEventListener('error', finish);
+        if (currentPlayingAudio === audio) {
+          currentPlayingAudio = null;
+        }
+        if (showSpeakerPulse) {
+          btnListen.classList.remove('speaking');
+        }
+        resolve();
+      };
+
+      audio.addEventListener('ended', finish, { once: true });
+      audio.addEventListener('error', finish, { once: true });
+
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          finish();
+        });
+      }
+
+      // Safety timeout so a missing or corrupted MP3 never blocks the game
+      setTimeout(finish, 4500);
+    });
+  }
+
+  // Synthesized Web Audio API Sound Effects
+  function playChimeSound() {
+    return new Promise(resolve => {
+      initAudioContext();
+      if (!audioCtx) { resolve(); return; }
+      const now = audioCtx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.08 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.28);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.3);
+      });
+      setTimeout(resolve, 420);
+    });
+  }
+
+  function playGentleWrongSound() {
+    return new Promise(resolve => {
+      initAudioContext();
+      if (!audioCtx) { resolve(); return; }
+      const now = audioCtx.currentTime;
+      const notes = [330, 277.18]; // Gentle E4 -> C#4
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.24);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 0.26);
+      });
+      setTimeout(resolve, 360);
+    });
+  }
+
+  function playVictoryFanfare() {
+    return new Promise(resolve => {
+      initAudioContext();
+      if (!audioCtx) { resolve(); return; }
+      const now = audioCtx.currentTime;
+      const melody = [
+        { f: 523.25, t: 0.0, d: 0.14 },
+        { f: 659.25, t: 0.14, d: 0.14 },
+        { f: 783.99, t: 0.28, d: 0.14 },
+        { f: 1046.5, t: 0.44, d: 0.42 }
+      ];
+      melody.forEach(n => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(n.f, now + n.t);
+        gain.gain.setValueAtTime(0.001, now + n.t);
+        gain.gain.exponentialRampToValueAtTime(0.25, now + n.t + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.d + 0.04);
+      });
+      setTimeout(resolve, 900);
+    });
+  }
+
+  function playFootstepTick() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(60, now + 0.045);
+    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  }
+
+  // Synthesized Firework Launch & Pop Sound Effect
+  function playFireworkBurstSound() {
+    initAudioContext();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    // Pop thump
+    const osc = audioCtx.createOscillator();
+    const popGain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220 + Math.random() * 90, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.18);
+    popGain.gain.setValueAtTime(0.22, now);
+    popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+    osc.connect(popGain);
+    popGain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+
+    // Sparkle crackle noise burst
+    const bufferSize = Math.floor(audioCtx.sampleRate * 0.22);
+    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = noiseBuffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2200, now);
+
+    const noiseGain = audioCtx.createGain();
+    noiseGain.gain.setValueAtTime(0.16, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(audioCtx.destination);
+    noise.start(now);
+  }
+
+  // Play vocabulary MP3 from sounds/<id>.mp3
+  function playVocabularyAudio(item) {
+    return queueAudioTask(() => playMp3File(item.audioFile, true));
+  }
+
+  /* =========================================================================
+     4B. HTML5 CANVAS MULTI-BURST FIREWORKS & BIG WORD REVEAL
+     ========================================================================= */
+  let fwParticles = [];
+  let fwRockets = [];
+  let fwAnimId = null;
+
+  function resizeFireworksCanvas() {
+    const rect = fireworksCanvas.getBoundingClientRect();
+    fireworksCanvas.width = rect.width || 1280;
+    fireworksCanvas.height = rect.height || 720;
+  }
+  window.addEventListener('resize', resizeFireworksCanvas);
+  resizeFireworksCanvas();
+
+  function createFireworkExplosion(x, y) {
+    playFireworkBurstSound();
+    const palettes = [
+      ['#ffeb3b', '#ffc107', '#ff9800', '#ffffff'],
+      ['#ff4081', '#ff80ab', '#f50057', '#fff59d'],
+      ['#00e5ff', '#18ffff', '#69f0ae', '#ffffff'],
+      ['#b388ff', '#ea80fc', '#ffd740', '#ffffff'],
+      ['#76ff03', '#64dd17', '#ffff00', '#ffffff']
+    ];
+    const colors = palettes[Math.floor(Math.random() * palettes.length)];
+    const count = 56;
+
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.18;
+      const speed = 2.8 + Math.random() * 7.8;
+      fwParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        decay: 0.013 + Math.random() * 0.012,
+        size: 3.5 + Math.random() * 4.5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        sparkle: Math.random() > 0.45
+      });
+    }
+  }
+
+  function stepFireworksLoop() {
+    fwCtx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+
+    // Update rising rockets
+    for (let i = fwRockets.length - 1; i >= 0; i--) {
+      const r = fwRockets[i];
+      r.x += r.vx;
+      r.y += r.vy;
+      r.vy += 0.14;
+
+      fwCtx.save();
+      fwCtx.beginPath();
+      fwCtx.arc(r.x, r.y, 4.5, 0, Math.PI * 2);
+      fwCtx.fillStyle = '#fff59d';
+      fwCtx.shadowColor = '#ffd54f';
+      fwCtx.shadowBlur = 12;
+      fwCtx.fill();
+      fwCtx.restore();
+
+      if (r.y <= r.targetY || r.vy >= 0) {
+        createFireworkExplosion(r.x, r.y);
+        fwRockets.splice(i, 1);
+      }
+    }
+
+    // Update explosion particles
+    for (let i = fwParticles.length - 1; i >= 0; i--) {
+      const p = fwParticles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.965;
+      p.vy = p.vy * 0.965 + 0.12; // gravity
+      p.alpha -= p.decay;
+
+      if (p.alpha <= 0) {
+        fwParticles.splice(i, 1);
+        continue;
+      }
+
+      fwCtx.save();
+      fwCtx.globalAlpha = Math.max(0, p.alpha);
+      if (p.sparkle && Math.random() > 0.6) {
+        fwCtx.fillStyle = '#ffffff';
+      } else {
+        fwCtx.fillStyle = p.color;
+      }
+      fwCtx.shadowColor = p.color;
+      fwCtx.shadowBlur = 10;
+      fwCtx.beginPath();
+      fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      fwCtx.fill();
+      fwCtx.restore();
+    }
+
+    if (fwRockets.length > 0 || fwParticles.length > 0) {
+      fwAnimId = requestAnimationFrame(stepFireworksLoop);
+    } else {
+      fwCtx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+      fwAnimId = null;
+    }
+  }
+
+  function launchFireworksShow(burstCount = 5) {
+    resizeFireworksCanvas();
+    const w = fireworksCanvas.width;
+    const h = fireworksCanvas.height;
+
+    const burstPositions = [
+      { x: w * 0.22, y: h * 0.28 },
+      { x: w * 0.78, y: h * 0.26 },
+      { x: w * 0.50, y: h * 0.20 },
+      { x: w * 0.32, y: h * 0.36 },
+      { x: w * 0.68, y: h * 0.34 },
+      { x: w * 0.18, y: h * 0.42 },
+      { x: w * 0.82, y: h * 0.40 }
+    ];
+
+    for (let i = 0; i < burstCount; i++) {
+      setTimeout(() => {
+        const pos = burstPositions[i % burstPositions.length];
+        const tx = pos.x + (Math.random() - 0.5) * (w * 0.08);
+        const ty = pos.y + (Math.random() - 0.5) * (h * 0.08);
+
+        fwRockets.push({
+          x: tx + (Math.random() - 0.5) * 40,
+          y: h * 0.88,
+          vx: (Math.random() - 0.5) * 1.5,
+          vy: -13 - Math.random() * 3.5,
+          targetY: ty
+        });
+
+        if (!fwAnimId) {
+          fwAnimId = requestAnimationFrame(stepFireworksLoop);
+        }
+      }, i * 260);
+    }
+  }
+
+  // Show the BIG vocabulary banner, launch fireworks, and replay the word MP3
+  async function celebrateWordAndReplayAudio(item) {
+    wordRevealText.textContent = item.word.toLowerCase();
+    wordRevealOverlay.classList.add('show');
+    launchFireworksShow(5);
+
+    const startTime = performance.now();
+
+    // Replay the vocabulary MP3 clearly while the big word is displayed
+    await playVocabularyAudio(item);
+
+    // Ensure the big word banner stays visible for a comfortable ~2.2s learning moment
+    const elapsed = performance.now() - startTime;
+    const minHoldMs = 2200;
+    if (elapsed < minHoldMs) {
+      await new Promise(r => setTimeout(r, minHoldMs - elapsed));
+    }
+
+    wordRevealOverlay.classList.remove('show');
+    await new Promise(r => setTimeout(r, 260));
+  }
+
+  /* =========================================================================
+     5. PROGRESS STARS & VISUAL FX
+     ========================================================================= */
+  function buildProgressStars() {
+    progressPill.innerHTML = '';
+    for (let i = 0; i < TARGET_ITEMS.length; i++) {
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const star = document.createElementNS(svgNS, 'svg');
+      star.setAttribute('viewBox', '0 0 24 24');
+      star.setAttribute('class', 'progress-star');
+      star.id = `star-icon-${i}`;
+      const path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('d', 'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z');
+      path.setAttribute('fill', '#e0d6c8');
+      path.setAttribute('stroke', '#bcaaa4');
+      path.setAttribute('stroke-width', '1.5');
+      star.appendChild(path);
+      progressPill.appendChild(star);
+    }
+  }
+
+  function lightUpStar(index, isGoldenFirstTry) {
+    const star = document.getElementById(`star-icon-${index}`);
+    if (!star) return;
+    star.classList.add('earned');
+    const path = star.querySelector('path');
+    if (isGoldenFirstTry) {
+      path.setAttribute('fill', '#ffd600');
+      path.setAttribute('stroke', '#ff8f00');
+    } else {
+      path.setAttribute('fill', '#81c784');
+      path.setAttribute('stroke', '#388e3c');
+    }
+  }
+
+  function spawnSparklesAt(x, y, count = 14) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const colors = ['#ffd600', '#ff80ab', '#69f0ae', '#40c4ff', '#ffffff'];
+    for (let i = 0; i < count; i++) {
+      const circle = document.createElementNS(svgNS, 'circle');
+      const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.3);
+      const dist = 45 + Math.random() * 65;
+      const tx = x + Math.cos(angle) * dist;
+      const ty = y + Math.sin(angle) * dist;
+
+      circle.setAttribute('cx', x);
+      circle.setAttribute('cy', y);
+      circle.setAttribute('r', 6 + Math.random() * 6);
+      circle.setAttribute('fill', colors[i % colors.length]);
+      fxLayer.appendChild(circle);
+
+      const start = performance.now();
+      const duration = 550 + Math.random() * 250;
+      const step = (now) => {
+        const p = Math.min(1, (now - start) / duration);
+        const ease = 1 - Math.pow(1 - p, 3);
+        circle.setAttribute('cx', x + (tx - x) * ease);
+        circle.setAttribute('cy', y + (ty - y) * ease - Math.sin(p * Math.PI) * 20);
+        circle.setAttribute('opacity', String(1 - p));
+        if (p < 1) {
+          requestAnimationFrame(step);
+        } else {
+          circle.remove();
+        }
+      };
+      requestAnimationFrame(step);
+    }
+  }
+
+  /* =========================================================================
+     6. CHARACTER RIG & SMOOTH WALKING / CARRYING / PLACING ANIMATIONS
+     ========================================================================= */
+  function setGirlPosition(x, y) {
+    girlPos.x = x;
+    girlPos.y = y;
+    characterLayer.setAttribute('transform', `translate(${x}, ${y})`);
+  }
+
+  function setGirlFacing(dir) {
+    // dir = 1 faces right (toward shelf), dir = -1 faces left (toward table)
+    girlFlip.setAttribute('transform', `scale(${dir}, 1)`);
+  }
+
+  function resetGirlLimbsToIdle() {
+    girlBodyBob.classList.add('girl-breathing');
+    girlLegLeft.setAttribute('transform', 'translate(-20, 14) rotate(0)');
+    girlLegRight.setAttribute('transform', 'translate(20, 14) rotate(0)');
+    girlArmLeft.setAttribute('transform', 'translate(-38, -76) rotate(0)');
+    girlArmRight.setAttribute('transform', 'translate(38, -76) rotate(0)');
+  }
+
+  // Smoothly walk the girl from current position to (targetX, targetY)
+  function animateGirlWalkTo(targetX, targetY, isCarrying = false) {
+    return new Promise(resolve => {
+      const startX = girlPos.x;
+      const startY = girlPos.y;
+      const dx = targetX - startX;
+      const dy = targetY - startY;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance < 5) {
+        resolve();
+        return;
+      }
+
+      // Face direction of movement
+      setGirlFacing(dx >= 0 ? 1 : -1);
+      girlBodyBob.classList.remove('girl-breathing');
+
+      const speed = 0.58; // pixels per ms
+      const duration = Math.max(480, Math.min(1350, distance / speed));
+      const startTime = performance.now();
+      let lastStepSound = 0;
+
+      function frame(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / duration);
+        // Smooth ease-in-out
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+        const curX = startX + dx * ease;
+        const curY = startY + dy * ease;
+
+        // Walking cycle sine wave
+        const cycle = elapsed * 0.018;
+        const legSwing = Math.sin(cycle) * 26;
+        const bobY = -Math.abs(Math.sin(cycle)) * 10;
+
+        setGirlPosition(curX, curY + bobY);
+        girlLegLeft.setAttribute('transform', `translate(-20, 14) rotate(${legSwing})`);
+        girlLegRight.setAttribute('transform', `translate(20, 14) rotate(${-legSwing})`);
+
+        if (isCarrying) {
+          // Hold arms forward supporting the carried object
+          girlArmLeft.setAttribute('transform', `translate(-38, -76) rotate(-42)`);
+          girlArmRight.setAttribute('transform', `translate(38, -76) rotate(-52)`);
+        } else {
+          // Natural opposite arm swing while walking
+          const armSwing = -Math.sin(cycle) * 20;
+          girlArmLeft.setAttribute('transform', `translate(-38, -76) rotate(${armSwing})`);
+          girlArmRight.setAttribute('transform', `translate(38, -76) rotate(${-armSwing})`);
+        }
+
+        if (now - lastStepSound > 230) {
+          playFootstepTick();
+          lastStepSound = now;
+        }
+
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          setGirlPosition(targetX, targetY);
+          girlLegLeft.setAttribute('transform', 'translate(-20, 14) rotate(0)');
+          girlLegRight.setAttribute('transform', 'translate(20, 14) rotate(0)');
+          if (!isCarrying) {
+            resetGirlLimbsToIdle();
+          }
+          resolve();
+        }
+      }
+
+      requestAnimationFrame(frame);
+    });
+  }
+
+  // Reach toward shelf & pick up object into hands (tier-aware arm reach for top, mid, or lower shelves)
+  function animatePickupFromShelf(item) {
+    return new Promise(resolve => {
+      setGirlFacing(1); // Face the shelf on the right
+
+      // Adjust arm reach angle and carried holder height based on shelf tier height
+      let leftArmAngle = -58;
+      let rightArmAngle = -72;
+      let holderY = -30;
+
+      if (item.shelfY < 380) {
+        // Top shelf tier: reach high up!
+        leftArmAngle = -128;
+        rightArmAngle = -138;
+        holderY = -105;
+      } else if (item.shelfY < 560) {
+        // Second shelf tier: reach up at chest/shoulder level
+        leftArmAngle = -92;
+        rightArmAngle = -104;
+        holderY = -68;
+      }
+
+      girlArmLeft.setAttribute('transform', `translate(-38, -76) rotate(${leftArmAngle})`);
+      girlArmRight.setAttribute('transform', `translate(38, -76) rotate(${rightArmAngle})`);
+      carriedHolder.setAttribute('transform', `translate(38, ${holderY})`);
+
+      setTimeout(() => {
+        // Hide item on the shelf so shelf visibly becomes emptier
+        const shelfEl = document.getElementById(`shelf-item-${item.id}`);
+        if (shelfEl) {
+          shelfEl.classList.remove('correct-glow');
+          shelfEl.classList.add('collected');
+        }
+
+        // Attach item visibly to the girl's hands
+        carriedHolder.innerHTML = '';
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const useEl = document.createElementNS(svgNS, 'use');
+        useEl.setAttribute('href', item.artId);
+        useEl.setAttribute('transform', `scale(${item.carryScale || 0.72})`);
+        carriedHolder.appendChild(useEl);
+
+        spawnSparklesAt(item.shelfX, item.shelfY, 10);
+
+        // Smoothly bring the carried object to comfortable carrying height in her hands
+        setTimeout(() => {
+          carriedHolder.setAttribute('transform', 'translate(36, -28)');
+          resolve();
+        }, 180);
+      }, 240);
+    });
+  }
+
+  // Place carried object onto the dining table (or arrange furniture)
+  function animatePlaceOnTable(item) {
+    return new Promise(resolve => {
+      setGirlFacing(-1); // Face the dining table on the left
+      girlArmLeft.setAttribute('transform', 'translate(-38, -76) rotate(-65)');
+      girlArmRight.setAttribute('transform', 'translate(38, -76) rotate(-75)');
+
+      setTimeout(() => {
+        // Remove from girl's hands
+        carriedHolder.innerHTML = '';
+
+        // Reveal placed item in its proper position at the dining area
+        const placedEl = document.getElementById(`placed-${item.id}`);
+        if (placedEl) {
+          placedEl.setAttribute('opacity', '1');
+          const box = placedEl.getBBox();
+          spawnSparklesAt(box.x + box.width / 2, box.y + box.height / 2, 16);
+        }
+
+        resetGirlLimbsToIdle();
+        setTimeout(resolve, 280);
+      }, 260);
+    });
+  }
+
+  // Girl celebrates beside the table when all 10 objects are set
+  function startGirlCelebrationLoop() {
+    setGirlFacing(1);
+    let jumpFrame = 0;
+    function celebrateStep() {
+      if (victoryOverlay.classList.contains('hidden')) return;
+      jumpFrame += 0.12;
+      const jumpY = -Math.abs(Math.sin(jumpFrame)) * 22;
+      const clapRot = -55 + Math.sin(jumpFrame * 2) * 25;
+      setGirlPosition(GIRL_IDLE_POS.x, GIRL_IDLE_POS.y + jumpY);
+      girlArmLeft.setAttribute('transform', `translate(-38, -76) rotate(${clapRot})`);
+      girlArmRight.setAttribute('transform', `translate(38, -76) rotate(${-clapRot})`);
+      requestAnimationFrame(celebrateStep);
+    }
+    requestAnimationFrame(celebrateStep);
+  }
+
+  /* =========================================================================
+     7. GAMEPLAY FLOW: LISTEN -> FIND -> PICK UP -> CARRY -> PLACE -> NEXT
+     ========================================================================= */
+  function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function setShelfInteractive(enabled) {
+    isInputLocked = !enabled;
+    document.querySelectorAll('.shelf-item').forEach(el => {
+      if (enabled) {
+        el.classList.remove('disabled');
+      } else {
+        el.classList.add('disabled');
+      }
+    });
+  }
+
+  function resetSceneForNewGame() {
+    // Clear carried object & hide any active word banner
+    carriedHolder.innerHTML = '';
+    wordRevealOverlay.classList.remove('show');
+    setGirlPosition(GIRL_IDLE_POS.x, GIRL_IDLE_POS.y);
+    setGirlFacing(-1);
+    resetGirlLimbsToIdle();
+
+    // Restore all 10 objects onto the shelf and hide all placed objects (including the table itself!)
+    TARGET_ITEMS.forEach(item => {
+      const shelfEl = document.getElementById(`shelf-item-${item.id}`);
+      if (shelfEl) {
+        shelfEl.classList.remove('collected', 'correct-glow', 'shake-feedback');
+      }
+      const placedEl = document.getElementById(`placed-${item.id}`);
+      if (placedEl) {
+        placedEl.setAttribute('opacity', '0');
+      }
+    });
+
+    // Round 1 MUST ALWAYS be "table", and Rounds 2..10 randomize the remaining 9 objects
+    const tableItem = TARGET_ITEMS.find(item => item.id === 'table');
+    const remainingItems = TARGET_ITEMS.filter(item => item.id !== 'table');
+    roundQueue = [tableItem, ...shuffleArray(remainingItems)];
+
+    currentRoundIndex = 0;
+    totalWrongAttempts = 0;
+    firstTryCount = 0;
+    buildProgressStars();
+  }
+
+  async function startRound() {
+    if (currentRoundIndex >= roundQueue.length) {
+      await handleGameCompletion();
+      return;
+    }
+
+    currentTarget = roundQueue[currentRoundIndex];
+    wrongAttemptsThisRound = 0;
+    setShelfInteractive(true);
+
+    // Play the target vocabulary word automatically
+    await playVocabularyAudio(currentTarget);
+  }
+
+  async function onShelfItemSelect(selectedId, element) {
+    if (isInputLocked || !currentTarget) return;
+
+    if (selectedId === currentTarget.id) {
+      // ==================== CORRECT ANSWER ====================
+      setShelfInteractive(false);
+      element.classList.add('correct-glow');
+
+      const earnedFirstTry = (wrongAttemptsThisRound === 0);
+      if (earnedFirstTry) firstTryCount++;
+      lightUpStar(currentRoundIndex, earnedFirstTry);
+
+      // 1. Play happy confirmation sound
+      await queueAudioTask(() => playChimeSound());
+
+      // 2. Girl turns & walks to the shelf (standing naturally on the floor while reaching up to the shelf tier)
+      const shelfWalkX = Math.max(1105, currentTarget.shelfX - 135);
+      const shelfWalkY = currentTarget.shelfY > 740 ? 730 : 695;
+      await animateGirlWalkTo(shelfWalkX, shelfWalkY, false);
+
+      // 3. Girl picks up the correct object from the shelf
+      await animatePickupFromShelf(currentTarget);
+
+      // 4. Girl carries the object in her hands toward the dining table
+      await animateGirlWalkTo(currentTarget.placeWalkX, currentTarget.placeWalkY - 30, true);
+
+      // 5. Girl places the object into its proper setting on the table
+      await animatePlaceOnTable(currentTarget);
+
+      // 6. NEW: Immediately show HUGE vocabulary word banner, launch fireworks, and replay the word MP3!
+      await celebrateWordAndReplayAudio(currentTarget);
+
+      // 7. Girl returns to natural idle position & pose
+      await animateGirlWalkTo(GIRL_IDLE_POS.x, GIRL_IDLE_POS.y, false);
+      setGirlFacing(-1);
+      resetGirlLimbsToIdle();
+
+      // 8. Play optional encouraging voice MP3 ("sounds/great_job.mp3") if present
+      await queueAudioTask(() => playMp3File(FEEDBACK_SOUNDS.praise, false));
+
+      // 9. Advance to the next vocabulary round
+      currentRoundIndex++;
+      setTimeout(() => {
+        startRound();
+      }, 260);
+
+    } else {
+      // ==================== INCORRECT ANSWER ====================
+      setShelfInteractive(false);
+      wrongAttemptsThisRound++;
+      totalWrongAttempts++;
+
+      // Subtle shake feedback on clicked object without revealing the right answer
+      element.classList.remove('shake-feedback');
+      void element.offsetWidth;
+      element.classList.add('shake-feedback');
+
+      await queueAudioTask(() => playGentleWrongSound());
+      await queueAudioTask(() => playMp3File(FEEDBACK_SOUNDS.tryAgain, false));
+
+      element.classList.remove('shake-feedback');
+      setShelfInteractive(true);
+    }
+  }
+
+  async function handleGameCompletion() {
+    setShelfInteractive(false);
+
+    // Burst celebration sparkles & fireworks across the room
+    spawnSparklesAt(560, 680, 22);
+    spawnSparklesAt(960, 560, 22);
+    spawnSparklesAt(1450, 520, 18);
+    launchFireworksShow(7);
+
+    document.getElementById('stat-collected').textContent = '10 / 10';
+    document.getElementById('stat-stars').textContent = `${firstTryCount} ★`;
+
+    await queueAudioTask(() => playVictoryFanfare());
+    victoryOverlay.classList.remove('hidden');
+    startGirlCelebrationLoop();
+    await queueAudioTask(() => playMp3File(FEEDBACK_SOUNDS.victory, false));
+  }
+
+  /* =========================================================================
+     8. EVENT LISTENERS (Mouse & Touchscreen Support)
+     ========================================================================= */
+  document.querySelectorAll('.shelf-item').forEach(el => {
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const wordId = el.getAttribute('data-word');
+      onShelfItemSelect(wordId, el);
+    });
+  });
+
+  btnListen.addEventListener('click', () => {
+    if (!currentTarget || !startOverlay.classList.contains('hidden')) return;
+    playVocabularyAudio(currentTarget);
+  });
+
+  btnStartGame.addEventListener('click', () => {
+    initAudioContext();
+    startOverlay.classList.add('hidden');
+    resetSceneForNewGame();
+    startRound();
+  });
+
+  btnReplayGame.addEventListener('click', () => {
+    initAudioContext();
+    victoryOverlay.classList.add('hidden');
+    resetSceneForNewGame();
+    startRound();
+  });
+
+  btnInfo.addEventListener('click', () => {
+    infoOverlay.classList.remove('hidden');
+  });
+
+  btnCloseInfo.addEventListener('click', () => {
+    infoOverlay.classList.add('hidden');
+  });
+
+  // Initialize progress bar on load
+  buildProgressStars();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SPIN WHEEL 1 - FARM ANIMALS</title>
+<style>
+.header-nav {
+  display: flex;
+  gap: 10px;
+  background: #f0f0f0;
+  padding: 8px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+.nav-link {
+  text-decoration: none;
+  padding: 8px 20px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 14px;
+  color: #666;
+  transition: 0.3s;
+  background: transparent;
+}
+
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.nav-link.active {
+  background: #fff;
+  color: #1e88e5;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.chip.clock {
+  background: white; color: blue; font-size: 20px; font-weight:900;
+  font-family: 'Courier New', monospace; text-shadow: 0 0 5px #39ff14, 0 0 10px #39ff14;
+}
+body{margin:0;padding:20px;padding-bottom:100px;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:#f0f8ff;user-select:none;overflow-x:hidden;}
+.app{max-width:1100px;margin:auto;display:grid;gap:18px;grid-template-columns:440px 1fr}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.wheel-wrap{position:relative;padding:14px;display:flex;flex-direction:column;align-items:center}
+.wheel-stage{position:relative;width:420px;height:420px}
+.wheel-stage #pointer{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:30px;color:#e53935;z-index:3}
+.wheel-stage #wheel{border-radius:50%;background:#fff;box-shadow:0 15px 40px rgba(0,0,0,.15),inset 0 0 0 6px #2b2b2b;display:block}
+.center-spin{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:4}
+.spin-btn{pointer-events:auto;width:70px;height:70px;font-weight:700;font-size:14px;color:#fff;background:#1e88e5;border:none;border-radius:50%;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.15)}
+.choices{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:14px}
+.choice-button{padding:12px 20px;background:#fff;border:2px solid #1565c0;border-radius:12px;font-size:40px;font-weight:700;color: red; font-family: UTM Avo, sans-serif; cursor:pointer;transition:.18s;box-shadow:0 6px 14px rgba(0,0,0,.08)}
+.choice-button:hover{transform:translateY(-2px);background:#e3f2fd}
+.choice-button.correct{background:#c8e6c9;border-color:#2e7d32;color:#2e7d32}
+.choice-button.wrong{background:#ffcdd2;border-color:#c62828;color:#c62828}
+#selectedImage{height:150px;display:none;border:4px solid #ff6f61;border-radius:12px;object-fit: contain; padding: 30px; background:#fff;}
+.blink { animation: imgBlink .16s ease-in-out 8; }
+@keyframes imgBlink {0%,100% { opacity:1; filter:none; } 50% { opacity:.25; filter:brightness(1.6) drop-shadow(0 0 8px gold); }}
+.askbar {display:none;margin:6px auto 14px;padding:10px 14px;max-width:680px;background:#007BFF;color:yellow;border-radius:12px;font-weight:800;font-size:28px;font-family:UTM Avo, sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.15);}
+.askbar.show{ display:block; }
+footer {position: fixed; bottom: 0; left: 0; right: 0; height: 85px; background: #fff; border-top: 2px solid #eee; display: flex; align-items: center; justify-content: center; gap: 15px; padding: 0 20px; z-index: 1000;}
+.ctrl-group { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: bold; }
+input[type=range] { accent-color: #1e88e5; width: 75px; cursor: pointer; }
+.btn-footer { border: none; padding: 8px 14px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 12px; transition: 0.2s; }
+#musicBtn { background: #ff4757; color: #fff; width: 110px; }
+#penToggle { background: #eee; color: #333; }
+#penToggle.active { background: #2ed573; color: #fff; }
+#penClear, #finishBtn { background: #2f3542; color: #fff; }
+#finishBtn { background: #6c63ff; }
+#drawCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 500; pointer-events: none; touch-action: none; }
+#drawCanvas.active { pointer-events: auto; cursor: crosshair; }
+.popup{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;z-index:1000;}
+.popup img{width:220px;border-radius:12px;}
+</style>
+</head>
+<body>
+<canvas id="drawCanvas"></canvas>
+<div class="app">
+  <section class="card wheel-wrap">
+    <div class="wheel-stage">
+      <div id="pointer">▼</div>
+      <canvas id="wheel" width="420" height="420"></canvas>
+      <div class="center-spin"><button id="spin" class="spin-btn">SPIN ✨</button></div>
+    </div>
+    <div class="scoreboard" style="margin-top:12px; display:flex; gap:10px; align-items:center;">
+      <div class="score">Correct <span id="correctCount" style="color:green; font-weight:800;">0</span></div>
+      <div class="score">Wrong <span id="incorrectCount" style="color:red; font-weight:800;">0</span></div>
+    </div>
+  </section>
+  <section class="card right">
+    <nav class="header-nav">
+      <a href="06-SPIN WHEEL 1.html" class="nav-link active">Level 01 (Text)</a>
+      <a href="06-SPIN WHEEL 2.html" class="nav-link">Level 02 (Image)</a>
+    </nav>
+    <div class="toolbar"><h3 style="margin:0">Vocabulary Wheel</h3><div class="chip clock" id="clock">00:00</div></div>
+
+    <div class="preview" style="text-align:center;padding:12px"><img id="selectedImage" src="" alt=""></div>
+    <div id="choices" class="choices"></div>
+    <div id="askBar" class="askbar">What do you see?</div>
+  </section>
+</div>
+<div id="popup" class="popup"><img id="popupImage" src=""></div>
+<footer>
+  <button id="musicBtn" class="btn-footer">🎵 Music: OFF</button>
+  <div class="ctrl-group"><label>VOL</label><input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.4"></div>
+  <div class="ctrl-group"><label>SPD</label><input id="speedControl" type="range" min="0.5" max="2" step="0.1" value="1"></div>
+  <div class="pen-tools"><button id="penToggle" class="btn-footer">PEN: OFF</button><button id="penClear" class="btn-footer">CLEAR</button></div>
+  <button id="finishBtn" class="btn-footer">📊 FINISH</button>
+</footer>
+<audio id="audio"></audio><audio id="sfx"></audio><audio id="bgMusic" src="sounds/funny kids.mp3" loop></audio>
+
+<script>
+const vocab = [
+  "bird",
+  "cat",
+  "chicken",
+  "cow",
+  "dog",
+  "duck",
+  "goat",
+    "horse",
+  "pig"
+];
+const colors=["#ffccbc","#f8bbd0","#e1bee7","#d1c4e9","#c5cae9","#b2dfdb","#ffe0b2","#c8e6c9","#ffecb3"];
+const canvas=document.getElementById('wheel'); const ctx=canvas.getContext('2d');
+const bgMusic=document.getElementById('bgMusic'); const audio=document.getElementById('audio');
+const sfx=document.getElementById('sfx'); const spdCtrl=document.getElementById('speedControl');
+const spinBtn=document.getElementById('spin'); const choicesDiv=document.getElementById('choices');
+const selectedImg=document.getElementById('selectedImage'); const askBar=document.getElementById('askBar');
+
+let angle=0, spinning=false, highlightIndex=-1, correctCount=0, incorrectCount=0, roundLocked=false;
+const preloadedImages={}; const cx=210, cy=210, r=200, segmentAngle=(2*Math.PI)/vocab.length;
+let questionQueue = [...vocab].sort(()=>Math.random()-0.5);
+
+function startSpin(){
+  if(spinning) return; spinning=true; spinBtn.disabled=true;
+  playWord('spin');
+  
+  const target = questionQueue.shift(); questionQueue.push(target);
+  const targetIdx = vocab.indexOf(target);
+  
+  const finalAngle = (3*Math.PI/2) - (targetIdx + 0.5) * segmentAngle;
+  const extraSpins = (5 + Math.floor(Math.random()*3)) * (Math.PI*2);
+  const totalRotation = extraSpins + (finalAngle - (angle % (Math.PI*2)));
+  
+  const startAngle = angle;
+  const startTime = performance.now();
+  const duration = 6000;
+
+  function animate(now){
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    
+    const easing = 1 - Math.pow(1 - progress, 4);
+    angle = startAngle + totalRotation * easing;
+    
+    drawWheel();
+    if(progress < 1) requestAnimationFrame(animate);
+    else {
+      angle = angle % (Math.PI*2);
+      highlightIndex = targetIdx;
+      setTimeout(()=>{ 
+        highlightIndex = -1; drawWheel(); 
+        spinning = false; spinBtn.disabled = false; 
+        showChoices(target); 
+      }, 800);
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+function drawWheel(){
+  ctx.clearRect(0,0,420,420);
+  for(let i=0;i<vocab.length;i++){
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r, i*segmentAngle+angle, (i+1)*segmentAngle+angle);
+    ctx.fillStyle=colors[i%colors.length]; ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle='#666'; ctx.stroke();
+    if(i===highlightIndex){ ctx.save(); ctx.lineWidth=10; ctx.strokeStyle='#FFD54F'; ctx.stroke(); ctx.restore(); }
+    const img=preloadedImages[vocab[i]];
+    if(img){
+      ctx.save(); const mid=i*segmentAngle+segmentAngle/2+angle;
+      ctx.translate(cx+Math.cos(mid)*r*0.7, cy+Math.sin(mid)*r*0.7);
+      ctx.rotate(mid+Math.PI/2); ctx.drawImage(img,-30,-30,60,60); ctx.restore();
+    }
+  }
+  ctx.beginPath(); ctx.arc(cx,cy,28,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill(); ctx.stroke();
+}
+
+function playWord(n){ return new Promise(r=>{audio.src=`sounds/${n}.mp3`; audio.playbackRate=parseFloat(spdCtrl.value); audio.onended=r; audio.play().catch(r);});}
+
+function showChoices(c){
+  choicesDiv.innerHTML=''; roundLocked=false; askBar.classList.remove('show');
+  const w=vocab.filter(v=>v!==c).sort(()=>Math.random()-.5).slice(0,2);
+  const all=[...w, c].sort(()=>Math.random()-.5);
+  selectedImg.src=`images/${c}.png`; selectedImg.style.display='inline-block';
+  selectedImg.classList.add('blink'); setTimeout(()=>selectedImg.classList.remove('blink'), 1300);
+  let idx=0; function step(){
+    if(idx>=all.length){ setTimeout(speakAsk, 500); return; }
+    const b=document.createElement('button'); b.textContent=all[idx++]; b.className='choice-button';
+    b.onclick=()=>handleChoice(b.textContent, c, b); choicesDiv.appendChild(b);
+    playWord(b.textContent).then(()=>setTimeout(step, 200));
+  } step();
+}
+
+function handleChoice(w,c,b){
+  if(roundLocked) return; playWord(w);
+  if(w===c){ b.classList.add('correct'); roundLocked=true; correctCount++; showPopup('win'); }
+  else { b.classList.add('wrong'); b.disabled=true; incorrectCount++; showPopup('wrong'); }
+  document.getElementById('correctCount').textContent=correctCount;
+  document.getElementById('incorrectCount').textContent=incorrectCount;
+}
+
+function speakAsk() {
+  askBar.classList.add('show');
+  const u = new SpeechSynthesisUtterance("What do you see?");
+  const voices = speechSynthesis.getVoices();
+  const usFemaleVoice = voices.find(voice => 
+    (voice.lang === 'en-US' || voice.lang === 'en_US') && 
+    (voice.name.includes('Female') || voice.name.includes('Google') || voice.name.includes('Samantha'))
+  );
+
+  if (usFemaleVoice) {
+    u.voice = usFemaleVoice;
+  } else {
+    u.lang = 'en-US';
+  }
+
+  u.rate = parseFloat(spdCtrl.value);
+  speechSynthesis.speak(u);
+}
+
+function showPopup(t){
+  const img=document.getElementById('popupImage'); img.src=`images/${t==='win'?'win.gif':'wrong.gif'}`;
+  document.getElementById('popup').style.display='block'; sfx.src=`sounds/${t==='win'?'win':'wrong'}.mp3`; sfx.play().catch(()=>{});
+  setTimeout(()=>document.getElementById('popup').style.display='none', 1500);
+}
+
+const pCanvas=document.getElementById('drawCanvas'); const pCtx=pCanvas.getContext('2d');
+let isDrawing=false, isPenActive=false;
+function resizePen(){ pCanvas.width=window.innerWidth; pCanvas.height=window.innerHeight; pCtx.strokeStyle="red"; pCtx.lineWidth=4; pCtx.lineCap="round"; }
+window.addEventListener('resize', resizePen); resizePen();
+document.getElementById('penToggle').onclick=function(){ isPenActive=!isPenActive; this.classList.toggle('active', isPenActive); this.textContent=isPenActive?"PEN: ON":"PEN: OFF"; pCanvas.classList.toggle('active', isPenActive); };
+document.getElementById('penClear').onclick=()=>pCtx.clearRect(0,0,pCanvas.width,pCanvas.height);
+const getXY=(e)=>{ const r=pCanvas.getBoundingClientRect(); const cX=e.touches?e.touches[0].clientX:e.clientX; const cY=e.touches?e.touches[0].clientY:e.clientY; return {x:cX-r.left, y:cY-r.top}; };
+pCanvas.addEventListener('mousedown',(e)=>{if(!isPenActive)return;isDrawing=true;const p=getXY(e);pCtx.beginPath();pCtx.moveTo(p.x,p.y)});
+pCanvas.addEventListener('mousemove',(e)=>{if(!isDrawing||!isPenActive)return;e.preventDefault();const p=getXY(e);pCtx.lineTo(p.x,p.y);pCtx.stroke()});
+pCanvas.addEventListener('mouseup',()=>isDrawing=false);
+pCanvas.addEventListener('touchstart',(e)=>{if(!isPenActive)return;isDrawing=true;const p=getXY(e);pCtx.beginPath();pCtx.moveTo(p.x,p.y)},{passive:false});
+pCanvas.addEventListener('touchmove',(e)=>{if(!isDrawing||!isPenActive)return;e.preventDefault();const p=getXY(e);pCtx.lineTo(p.x,p.y);pCtx.stroke()},{passive:false});
+pCanvas.addEventListener('touchend',()=>isDrawing=false);
+
+document.getElementById('musicBtn').onclick=function(){ if(bgMusic.paused){bgMusic.play().catch(()=>{}); this.textContent="🎶 Music: ON"; this.style.background="#2ed573";} else {bgMusic.pause(); this.textContent="🎵 Music: OFF"; this.style.background="#ff4757";}};
+document.getElementById('finishBtn').onclick=()=>alert(`📊 KẾT QUẢ:\n✅ Đúng: ${correctCount}\n❌ Sai: ${incorrectCount}`);
+
+let loadedCount = 0;
+vocab.forEach(w=>{ 
+  const img=new Image(); 
+  img.src=`images/${w}.png`; 
+  img.onload=()=>{ 
+    preloadedImages[w]=img; 
+    loadedCount++;
+    if(loadedCount === vocab.length) drawWheel(); 
+  };
+  img.onerror=()=>{
+    loadedCount++;
+    if(loadedCount === vocab.length) drawWheel();
+  };
+});
+drawWheel();
+
+spinBtn.onclick=startSpin;
+setInterval(()=>{ const n=new Date(); document.getElementById('clock').textContent=n.getHours().toString().padStart(2,'0')+":"+n.getMinutes().toString().padStart(2,'0'); },1000);
+document.getElementById('volumeControl').oninput=(e)=>{ audio.volume=sfx.volume=e.target.value; bgMusic.volume=e.target.value*0.4; };
+
+speechSynthesis.getVoices();
+if (speechSynthesis.onvoiceschanged !== undefined) {
+  speechSynthesis.onvoiceschanged = speechSynthesis.getVoices;
+}
+</script>
+</body>
+</html>

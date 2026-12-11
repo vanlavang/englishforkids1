@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Missing Picture Game</title>
+  <style>
+    .chip.clock{
+      background:pink;color:blue;font-family:'Courier New',monospace;font-size:30px;font-weight:1000;
+      text-shadow:0 0 5px #39ff14,0 0 10px #39ff14;padding:6px 10px;border-radius:10px;display:inline-block
+    }
+
+    @font-face { font-family:'UTM Avo'; src:url('fonts/utm-avo.ttf') format('truetype'); }
+
+    body{ margin:0; font-family:'UTM Avo',sans-serif; background:#fbdce2; color:#333; overflow:hidden; }
+    #game-container{ position:relative; width:100%; height:100vh; }
+
+    /* Thanh điều khiển trên cùng */
+    #controls{
+      position:absolute; top:20px; left:20px; z-index:10; display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+      background:#ffffffb0; padding:8px 10px; border-radius:12px; box-shadow:2px 2px 5px #0003;
+    }
+    #controls button, #controls select{
+      padding:10px 16px; font-size:16px; border-radius:8px; border:none; background:#f5f5dc; color:#333;
+      margin:0; box-shadow:2px 2px 5px #0005; cursor:pointer; transition:transform .1s;
+    }
+    #controls button:hover{ transform:scale(1.05) }
+    #volume{ width:140px; }
+    #volPct{ min-width:44px; text-align:right; font-weight:700; }
+
+    .canvas-wrapper{
+      position:absolute; top:50%; left:45%; transform:translate(-50%,-50%);
+      width:1000px; height:350px; background:#d0e7f9; border-radius:20px; box-shadow:0 4px 12px rgba(0,0,0,.3);
+      display:flex; justify-content:center; align-items:center;
+    }
+    .picture-container{ display:flex; flex-direction:row; justify-content:center; align-items:center; gap:15px; }
+    .item{ position:relative; text-align:center; transition:transform .3s; margin:0; }
+    .item img{
+      width:180px;height:180px;border-radius:20px;border:4px solid #f5f5dc;box-shadow:0 4px 8px #0005;cursor:pointer;
+      transition:box-shadow .2s, background-color .2s; object-fit:contain; object-position:center; background:#fff;
+    }
+    .item img.clicked{ background-color:rgba(255,255,255,.3); box-shadow:0 0 12px 4px #ffb6c1; }
+    .item .label{ margin-top:8px; font-size:18px; font-weight:bold; color:green; transition:color .2s; }
+    .item .label.clicked{ color:#ff4081; }
+
+    /* =========================
+       Trạng thái MISSING (ẩn hình nhưng vẫn click + có khung nét đứt nháy)
+       ========================= */
+    .item.missing img,
+    .item.missing .label{
+      opacity:0;                /* ẩn nội dung */
+    }
+    .item.missing{
+      cursor:pointer;           /* vẫn cho bấm */
+    }
+    .item.missing::after{
+      content:"";
+      position:absolute; inset:-6px;
+      border-radius:24px;
+      border:4px dashed rgba(255,64,129,.9);
+      box-shadow:0 0 0 6px rgba(255,64,129,.15);
+      animation:pulse 1.2s ease-in-out infinite;
+      pointer-events:none;      /* không chặn click */
+    }
+    @keyframes pulse{
+      0%   { box-shadow:0 0 0 2px rgba(255,64,129,.10), 0 0 18px rgba(255,64,129,.45); opacity:1 }
+      50%  { box-shadow:0 0 0 8px rgba(255,64,129,.20), 0 0 30px rgba(255,64,129,.75); opacity:.85 }
+      100% { box-shadow:0 0 0 2px rgba(255,64,129,.10), 0 0 18px rgba(255,64,129,.45); opacity:1 }
+    }
+
+    #question-text{
+      position:absolute; bottom:40px; left:50%; transform:translateX(-50%);
+      font-size:36px; font-weight:bold; color:#ff4081; background:#ffffffcc; padding:12px 24px; border-radius:12px;
+      display:none; box-shadow:0 4px 8px #0006;
+    }
+
+    #te-image{ position:absolute; right:20px; bottom:20px; height:360px; z-index:10; }
+
+    @keyframes float-in{ 0%{ transform:translateX(-150px); opacity:0 } 100%{ transform:translateX(0); opacity:1 } }
+  </style>
+</head>
+<body>
+<div id="game-container">
+  <div id="controls">
+    <select id="level-select">
+      <option value="1">Level 1 (3 images)</option>
+      <option value="2">Level 2 (4 images)</option>
+      <option value="3">Level 3 (5 images)</option>
+    </select>
+
+    <button id="play-btn">Play</button>
+    <button id="missing-btn">Missing</button>
+    <button id="show-answer-btn">Show Answer</button>
+    <button id="next-btn">Next</button>
+
+    <!-- Cùng hàng: Music + Volume + % + Clock -->
+    <button id="music-toggle-btn">🔈 Music</button>
+    <input id="volume" type="range" min="0" max="1" step="0.01" value="0.4">
+    <span id="volPct">40%</span>
+    <span class="chip clock" id="clock">00:00</span>
+  </div>
+
+  <div class="canvas-wrapper">
+    <div class="picture-container" id="picture-container"></div>
+  </div>
+
+  <div id="question-text">who is missing?</div>
+  <img id="te-image" src="images/te1.png" alt="teacher">
+</div>
+
+<!-- Âm thanh -->
+<audio id="bg-music" src="sounds/funny kids.mp3" loop></audio>
+<audio id="drum-sound" src="sounds/drum.mp3"></audio>
+
+<script>
+const allImages = [
+  { name: "My name's Alice", src: "images/Alice.png", sound: "sounds/My name's Alice.mp3" },
+  { name: "My name's Smith", src: "images/Smith.png", sound: "sounds/My name's Smith.mp3" },
+  { name: "My name's Mun mun", src: "images/Mun mun.png", sound: "sounds/My name's Mun mun.mp3" },
+  { name: "My name's Mi mi", src: "images/Mi mi.png", sound: "sounds/My name's Mi mi.mp3" },
+  { name: "My name's Suzy", src: "images/Suzy.png", sound: "sounds/My name's Suzy.mp3" },
+  { name: "My name's Felix", src: "images/Felix.png", sound: "sounds/My name's Felix.mp3" }
+
+];
+
+let round = 0;
+let currentItems = [];
+let missingIndex = -1;
+let missingDiv = null;
+
+// DOM
+const picContainer   = document.getElementById("picture-container");
+const teImg          = document.getElementById("te-image");
+const questionText   = document.getElementById("question-text");
+const musicEl        = document.getElementById("bg-music");
+const drumEl         = document.getElementById("drum-sound");
+const musicToggleBtn = document.getElementById("music-toggle-btn");
+const volumeEl       = document.getElementById("volume");
+const volPctEl       = document.getElementById("volPct");
+
+// Volume chung
+let globalVolume = 0.4;
+musicEl.volume = globalVolume;
+drumEl.volume  = globalVolume;
+
+// Toggle nhạc nền
+let isMusicPlaying = false;
+musicToggleBtn.addEventListener("click", () => {
+  isMusicPlaying = !isMusicPlaying;
+  if (isMusicPlaying) {
+    musicEl.currentTime = 0;
+    musicEl.play();
+    musicToggleBtn.textContent = "🔊 Music";
+  } else {
+    musicEl.pause();
+    musicToggleBtn.textContent = "🔈 Music";
+  }
+});
+
+// Cập nhật volume
+volumeEl.addEventListener("input", (e) => {
+  globalVolume = parseFloat(e.target.value);
+  musicEl.volume = globalVolume;
+  drumEl.volume  = globalVolume;
+  volPctEl.textContent = Math.round(globalVolume * 100) + "%";
+});
+
+function playWithGlobalVolume(src){
+  const a = new Audio(src);
+  a.volume = globalVolume;
+  a.play();
+  return a;
+}
+
+document.getElementById("play-btn").addEventListener("click", startNewRound);
+
+document.getElementById("missing-btn").addEventListener("click", () => {
+  if (missingIndex === -1 && currentItems.length > 0) {
+    questionText.style.display = "block";
+    teImg.src = "images/te2.png";
+    drumEl.currentTime = 0; drumEl.play();
+    speak("who is missing?");
+
+    // Chọn một ô để ẩn
+    missingIndex = Math.floor(Math.random() * currentItems.length);
+    missingDiv = document.getElementById(`item-${missingIndex}`);
+
+    if (missingDiv) {
+      // Ẩn nội dung (img + label) nhưng vẫn hiện khung nét đứt (pseudo-element)
+      missingDiv.classList.add("missing");
+    }
+  }
+});
+
+document.getElementById("show-answer-btn").addEventListener("click", () => {
+  // Khôi phục hiển thị ô bị ẩn
+  if (missingDiv) missingDiv.classList.remove("missing");
+
+  const answerItem = currentItems[missingIndex];
+  if (answerItem) playWithGlobalVolume(answerItem.sound);
+  drumEl.currentTime = 0; drumEl.play();
+});
+
+document.getElementById("next-btn").addEventListener("click", startNewRound);
+
+function startNewRound() {
+  const level = parseInt(document.getElementById("level-select").value);
+  const numImages = level + 2;
+  currentItems = [...allImages].sort(() => 0.5 - Math.random()).slice(0, numImages);
+  missingIndex = -1;
+  missingDiv = null;
+  teImg.src = "images/te1.png";
+  questionText.style.display = "none";
+
+  renderImagesInSequence();
+}
+
+async function renderImagesInSequence() {
+  picContainer.innerHTML = "";
+  for (let idx = 0; idx < currentItems.length; idx++) {
+    const item = currentItems[idx];
+
+    const div = document.createElement("div");
+    div.className = "item";
+    div.id = `item-${idx}`;
+    div.dataset.sound = item.sound;
+    div.dataset.name  = item.name;
+
+    const img = document.createElement("img");
+    img.src = item.src;
+    img.style.objectFit = "contain";
+    img.style.objectPosition = "center";
+
+    const label = document.createElement("div");
+    label.className = "label";
+    label.textContent = item.name;
+
+    // Click IMG (khi nhìn thấy)
+    img.addEventListener("click", (e) => {
+      e.stopPropagation();
+      playWithGlobalVolume(item.sound);
+      img.classList.add("clicked");
+      label.classList.add("clicked");
+      setTimeout(() => {
+        img.classList.remove("clicked");
+        label.classList.remove("clicked");
+      }, 500);
+    });
+
+    // Click DIV (kể cả khi đang missing) → vẫn phát âm
+    div.addEventListener("click", () => {
+      if (div.classList.contains("missing")) {
+        playWithGlobalVolume(div.dataset.sound);
+        // hiệu ứng nháy label (dù đang ẩn, không gây lỗi)
+        label.classList.add("clicked");
+        setTimeout(() => label.classList.remove("clicked"), 400);
+      }
+    });
+
+    div.appendChild(img);
+    div.appendChild(label);
+    picContainer.appendChild(div);
+
+    await delay(200);
+    div.style.animation = "float-in 0.8s forwards";
+    await delay(800);
+    await speakAsync(item.name);
+  }
+}
+
+function delay(ms){ return new Promise(res => setTimeout(res, ms)); }
+
+function speakAsync(text){
+  return new Promise(resolve => {
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "en-US"; 
+    utter.pitch = 1; 
+    utter.rate = 1;
+    utter.volume = globalVolume;
+
+    const voices = window.speechSynthesis.getVoices();
+    const googleVoice = voices.find(v => v.name.includes("Google US English"));
+    if (googleVoice) utter.voice = googleVoice;
+
+    utter.onend = resolve;
+    window.speechSynthesis.speak(utter);
+  });
+}
+function speak(text){
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "en-US"; 
+  utter.pitch = 1; 
+  utter.rate = 1;
+  utter.volume = globalVolume;
+
+  const voices = window.speechSynthesis.getVoices();
+  const googleVoice = voices.find(v => v.name.includes("Google US English"));
+  if (googleVoice) utter.voice = googleVoice;
+
+  window.speechSynthesis.speak(utter);
+}
+function updateClock(){
+  const now=new Date();
+  const h=String(now.getHours()).padStart(2,"0");
+  const m=String(now.getMinutes()).padStart(2,"0");
+  document.getElementById("clock").textContent = `${h}:${m}`;
+}
+setInterval(updateClock,1000);
+updateClock();
+</script>
+</body>
+</html>

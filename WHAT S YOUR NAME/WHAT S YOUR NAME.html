@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>What's Your Name — Interactive Index</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <style>
+    /* Bảng màu hiện đại & Biến CSS */
+    :root {
+      --primary: #df6b97; /* Màu hồng từ hình ảnh của bạn */
+      --primary-hover: #c95682; /* Màu hồng đậm hơn khi rà chuột */
+      --active-tab: #2ECC71; /* Màu XANH cho tab đang chọn */
+      --active-shadow: rgba(46, 204, 113, 0.4); 
+      --header-stripe: #F2D059; /* Viền vàng phía trên cùng giống ảnh */
+      --text-dark: #2B2D42;
+      --bg-color: #F8F9FA;
+      --card-bg: #FFFFFF;
+      --shadow-sm: 0 2px 8px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.1);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { 
+      font-family: 'Arial', 'Segoe UI', sans-serif; 
+      background-color: var(--bg-color); 
+      color: var(--text-dark); 
+      margin: 0; 
+      padding: 0; 
+      display: flex; 
+      flex-direction: column; 
+      height: 100vh; 
+      overflow: hidden; 
+      border-top: 8px solid var(--header-stripe); /* Dải màu vàng phía trên */
+    }
+
+    /* Thanh điều hướng */
+    nav { 
+      display: flex; 
+      justify-content: center; 
+      gap: 20px; 
+      padding: 20px; 
+      background: var(--bg-color); 
+      z-index: 9; 
+      flex-wrap: wrap;
+    }
+
+    nav a { 
+      background: var(--primary); 
+      color: #FFFFFF; /* Chữ màu trắng theo ảnh */
+      text-decoration: none; 
+      padding: 14px 28px; 
+      border-radius: 8px; /* Bo góc vừa phải giống ảnh */
+      font-weight: bold; 
+      font-size: 18px; 
+      transition: all 0.2s ease-in-out; 
+      box-shadow: var(--shadow-sm); 
+      border: 2px solid transparent;
+      user-select: none;
+    }
+
+    /* Khi rà chuột qua tab chưa chọn */
+    nav a:hover:not(.active) { 
+      background: var(--primary-hover);
+      transform: translateY(-2px); 
+      box-shadow: var(--shadow-md); 
+    }
+
+    /* TRẠNG THÁI ACTIVE (MÀU XANH) */
+    nav a.active { 
+      background: var(--active-tab); 
+      color: white; 
+      border-color: var(--active-tab); 
+      box-shadow: 0 4px 12px var(--active-shadow); 
+      pointer-events: none; 
+    }
+
+    /* Khu vực hiển thị iframe */
+    .frameWrap { 
+      flex: 1; 
+      padding: 0 16px 16px 16px; 
+      display: flex; 
+      justify-content: center; 
+      height: 100%;
+    }
+
+    iframe { 
+      width: 100%; 
+      max-width: 1400px; 
+      height: 100%; 
+      border: none; 
+      border-radius: var(--radius); 
+      background: var(--card-bg); 
+      box-shadow: var(--shadow-md); 
+      transition: opacity 0.3s ease;
+    }
+
+    /* Tối ưu hóa cho màn hình ngang (Landscape) */
+    @media (max-width: 850px) and (orientation: landscape) { 
+      nav { padding: 12px; gap: 10px; }
+      nav a { padding: 10px 20px; font-size: 15px; }
+      .frameWrap { padding: 0 8px 8px 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav id="navMenu">
+    <!-- Đổi lại tên hiển thị cho giống hình ảnh -->
+    <a href="01-WHAT S YOUR NAME/HOME.html" target="viewFrame" class="active">01 - WHAT'S YOUR NAME</a>
+    <a href="02-WHAT S YOUR NAME/HOME.html" target="viewFrame">02 - WHAT'S YOUR NAME</a>
+    <a href="03-WHAT S YOUR NAME/HOME.html" target="viewFrame">03 - WHAT'S YOUR NAME</a>
+  </nav>
+
+  <div class="frameWrap">
+    <iframe id="viewFrame" name="viewFrame" src="01-WHAT S YOUR NAME/HOME.html" title="Content view"></iframe>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const links = document.querySelectorAll("nav a");
+      const iframe = document.getElementById("viewFrame");
+      let currentIndex = 0;
+
+      links.forEach((link, index) => {
+        link.addEventListener("click", () => {
+          updateActiveState(index);
+        });
+      });
+
+      function updateActiveState(index) {
+        links.forEach(l => l.classList.remove("active"));
+        links[index].classList.add("active");
+        currentIndex = index;
+        
+        iframe.style.opacity = "0.4";
+        setTimeout(() => { iframe.style.opacity = "1"; }, 250);
+      }
+
+      // Hỗ trợ Bút trình chiếu hoặc Phím mũi tên
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "PageDown" || e.key === "ArrowRight") {
+          if (currentIndex < links.length - 1) {
+            links[currentIndex + 1].click();
+          }
+        } else if (e.key === "PageUp" || e.key === "ArrowLeft") {
+          if (currentIndex > 0) {
+            links[currentIndex - 1].click();
+          }
+        }
+      });
+    });
+  </script>
+
+  <style id="back-to-main-home-style">
+    #back-to-main-home-btn {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 999999;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5253);
+      color: #ffffff !important;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none !important;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    #back-to-main-home-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+      filter: brightness(1.06);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    #back-to-main-home-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+  </style>
+  <a id="back-to-main-home-btn" href="../HOME.html" title="Về trang chủ tổng (HOME)">🏠 HOME</a>
+</body>
+</html>

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+  <title>FRUITS &amp; FOODS</title>
+  <style>
+    @font-face {
+      font-family: 'UTM Avo';
+      src: url('fonts/utm-avo.ttf');
+      font-display: swap;
+    }
+
+    :root {
+      --primary: #0a6dd8;
+      --bg: #f0f7ff;
+      --card-bg: #ffffff;
+      --shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+
+    html, body {
+      min-height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow-y: auto;
+    }
+
+    body {
+      font-family: 'UTM Avo', sans-serif;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 16px 0 70px 0;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      color: var(--primary);
+      font-size: 22px;
+      margin: 10px 0 20px 0;
+      text-shadow: 2px 2px 0px white;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr); 
+      gap: 12px;
+      width: 90%;
+      max-width: 1200px;
+      padding: 10px;
+    }
+
+    .menu-item {
+      background: var(--card-bg);
+      border-radius: 15px;
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      color: #333;
+      display: flex;
+      flex-direction: column; 
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      border: 3px solid transparent;
+      padding: 12px 5px;
+    }
+
+    .menu-item:hover {
+      transform: translateY(-5px);
+      border-color: var(--primary);
+      background: #f0f8ff;
+    }
+
+    /* CSS CHO ICON LÀ HÌNH ẢNH */
+    .icon {
+      width: 60px;  
+      height: 60px; 
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: #f0f7ff;
+      overflow: hidden; /* Đảm bảo ảnh không tràn ra ngoài */
+    }
+
+    .icon img {
+      width: 80%; /* Để ảnh nhỏ hơn khung một chút cho đẹp */
+      height: 80%;
+      object-fit: contain; /* Giữ nguyên tỉ lệ ảnh */
+    }
+
+    .label {
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      color: var(--primary);
+      padding: 0 5px;
+      line-height: 1.2;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-container { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .grid-container { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .icon { width: 50px; height: 50px; }
+      .label { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>FRUITS &amp; FOODS</h1>
+
+  <div class="grid-container">
+    <a href="01-VOCABULARY.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/vocabulary.png"></div>
+      <div class="label">Vocabulary</div>
+    </a>
+
+    <a href="03-QUIZ GAME.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/quiz game.png"></div>
+      <div class="label">Quiz Game</div>
+    </a>
+
+    <a href="04-MATCHING GAME.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/matchinh.png"></div>
+      <div class="label">Matching</div>
+    </a>
+
+    <a href="05-MEMORY GAME.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/memory.png"></div>
+      <div class="label">Memory</div>
+    </a>
+
+    <a href="06-SPIN WHEEL 1.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Jigsaw.png"></div>
+      <div class="label">Spin Wheel 1</div>
+    </a>
+
+    <a href="06-SPIN WHEEL 2.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Jigsaw.png"></div>
+      <div class="label">Spin Wheel 2</div>
+    </a>
+
+    <a href="07-VOCABULARY VIDEO QUIZ.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Video Quiz.png"></div>
+      <div class="label">Video Quiz 1</div>
+    </a>
+
+    <a href="07-VOCABULARY VIDEO QUIZ 2.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/video.png"></div>
+      <div class="label">Video Quiz 2</div>
+    </a>
+
+    <a href="07-VOCABULARY VIDEO QUIZ 3.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Video Quiz.png"></div>
+      <div class="label">Video Quiz 3</div>
+    </a>
+
+    <a href="07-VOCABULARY VIDEO QUIZ 4.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/video-playlist.png"></div>
+      <div class="label">Video Quiz 4</div>
+    </a>
+
+    <a href="08-TYPE IT RIGHT.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Type Right.png"></div>
+      <div class="label">Type Right</div>
+    </a>
+
+    <a href="08-TYPE IT RIGHT L2.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/KEYBOARD.png"></div>
+      <div class="label">Type Right L2</div>
+    </a>
+
+    <a href="09-COLOR  LEARN WORDS.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Color Words.png"></div>
+      <div class="label">Color Words</div>
+    </a>
+
+    <a href="10-HIDDEN PICTURE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Hidden Pic.png"></div>
+      <div class="label">Hidden Pic</div>
+    </a>
+
+    <a href="11-DRAG & DROP.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Drag & Drop.png"></div>
+      <div class="label">Drag &amp; Drop</div>
+    </a>
+
+    <a href="11-DRAG AND DROP GAME.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Drag & Drop.png"></div>
+      <div class="label">Drag &amp; Drop Game</div>
+    </a>
+
+    <a href="11-DRAG & DROP LETTERS.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/move.png"></div>
+      <div class="label">Drag Letters</div>
+    </a>
+
+    <a href="12-REVIEW WORDS.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/vocabulary.png"></div>
+      <div class="label">Review</div>
+    </a>
+
+    <a href="13-DRAG & DROP SENTENCE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Drag & Drop.png"></div>
+      <div class="label">Drag Sentence</div>
+    </a>
+
+    <a href="14-FLASHCARD MEMORY PAIR.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Flashcard.png"></div>
+      <div class="label">Flashcard</div>
+    </a>
+
+    <a href="15-MISSING IMAGE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/missing.png"></div>
+      <div class="label">Missing Image</div>
+    </a>
+
+    <a href="15-MISSING LETTER.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/missing.png"></div>
+      <div class="label">Missing Letter</div>
+    </a>
+
+    <a href="15-MISSING LETTER L1.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/missing.png"></div>
+      <div class="label">Missing Letter L1</div>
+    </a>
+
+    <a href="15-MISSING PICTURE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/missing.png"></div>
+      <div class="label">Missing Picture</div>
+    </a>
+
+    <a href="24-PRONUNCIATION CHALLENGE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Speaking.png"></div>
+      <div class="label">Speaking</div>
+    </a>
+
+    <a href="29-JIGSAW PUZZLE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Jigsaw.png"></div>
+      <div class="label">Jigsaw</div>
+    </a>
+
+    <a href="30-CONVERSATION.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/Conversation.png"></div>
+      <div class="label">Conversation</div>
+    </a>
+
+    <a href="31-CHATBOT BOY 1.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/chatpot.png"></div>
+      <div class="label">CHATBOT 01</div>
+    </a>
+
+    <a href="31-CHATBOT BOY 2.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/chatpot.png"></div>
+      <div class="label">CHATBOT 02</div>
+    </a>
+
+    <a href="32-LIKE DISLIKE.html" class="menu-item" target="_blank">
+      <div class="icon"><img src="images/like-dislike.png"></div>
+      <div class="label">LIKE DISLIKE</div>
+    </a>
+  </div>
+
+
+  <style id="back-to-main-home-style">
+    #back-to-main-home-btn {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 999999;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5253);
+      color: #ffffff !important;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none !important;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    #back-to-main-home-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+      filter: brightness(1.06);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    #back-to-main-home-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+  </style>
+  <a id="back-to-main-home-btn" href="../HOME.html" title="Về trang chủ tổng (HOME)">🏠 HOME</a>
+</body>
+</html>

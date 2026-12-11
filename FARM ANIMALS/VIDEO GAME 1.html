@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>bé vui học tiếng anh cùng hoạt hình 🐾</title>
+  <style>
+    /* ==========================================================================
+       FONT CHỮ UTM AVO
+       ========================================================================== */
+    @font-face {
+      font-family: 'UTM Avo';
+      src: local('UTM Avo'), url('fonts/UTMAvo.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'UTM Avo';
+      src: local('UTM Avo Bold'), local('UTMAvoBold'), url('fonts/UTMAvoBold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'UTM Avo';
+      src: local('UTM Avo Italic'), local('UTMAvoItalic'), url('fonts/UTMAvoItalic.ttf') format('truetype');
+      font-weight: normal;
+      font-style: italic;
+    }
+
+    /* ==========================================================================
+       RESET & BASE KHUNG HÌNH 16:9 OFFLINE
+       ========================================================================== */
+    :root {
+      --primary: #4e8ff8;
+      --primary-dark: #316ce6;
+      --primary-light: #e6f0ff;
+      --secondary: #ffaa33;
+      --secondary-dark: #e68a00;
+      --success: #2dd4bf;
+      --success-dark: #0f766e;
+      --success-light: #f0fdfa;
+      --danger: #fb7185;
+      --danger-light: #fff1f2;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --card-bg: #ffffff;
+      --border-color: #cbd5e1;
+      --radius-sm: 12px;
+      --radius-md: 20px;
+      --radius-lg: 28px;
+      --radius-full: 9999px;
+      --font-family: 'UTM Avo', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #0B1120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-family);
+      user-select: none;
+      -webkit-user-select: none;
+      text-transform: lowercase; 
+    }
+
+    .stage-16x9 {
+      width: 100vw;
+      height: 56.25vw; 
+      max-height: 100vh;
+      max-width: 177.78vh; 
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      position: relative;
+      animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* ==========================================================================
+       BUTTONS (CHỮ TO)
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      outline: none;
+      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+      white-space: nowrap;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 5px 0 var(--primary-dark);
+      border-radius: var(--radius-full);
+      padding: 14px 28px;
+      font-size: 1.3rem;
+    }
+    .btn-primary:active {
+      transform: translateY(5px);
+      box-shadow: 0 0px 0 var(--primary-dark);
+    }
+
+    .btn-secondary {
+      background: var(--secondary);
+      color: #fff;
+      box-shadow: 0 5px 0 var(--secondary-dark);
+      border-radius: var(--radius-full);
+      padding: 14px 28px;
+      font-size: 1.3rem;
+    }
+    .btn-secondary:active {
+      transform: translateY(5px);
+      box-shadow: 0 0px 0 var(--secondary-dark);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      box-shadow: 0 5px 0 var(--success-dark);
+      border-radius: var(--radius-full);
+      padding: 14px 28px;
+      font-size: 1.4rem;
+    }
+    .btn-success:active {
+      transform: translateY(5px);
+      box-shadow: 0 0px 0 var(--success-dark);
+    }
+
+    .btn-light {
+      background: #FFFFFF;
+      color: var(--text-main);
+      border: 2px solid var(--border-color);
+      box-shadow: 0 4px 0 var(--border-color);
+      border-radius: var(--radius-full);
+      padding: 10px 22px;
+      font-size: 1.2rem;
+    }
+    .btn-light:active {
+      transform: translateY(4px);
+      box-shadow: 0 0px 0 var(--border-color);
+    }
+
+    .btn-icon-round {
+      width: 52px;
+      height: 52px;
+      padding: 0;
+      border-radius: var(--radius-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    /* ==========================================================================
+       TOP BAR (CHỮ TO)
+       ========================================================================== */
+    .game-top-bar {
+      margin: 12px 16px 0;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-full);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .bar-group-left, .bar-group-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-box {
+      flex: 1;
+      max-width: 450px;
+      margin: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-main);
+      padding: 0 4px;
+    }
+
+    .progress-rail {
+      width: 100%;
+      height: 14px;
+      background: #e2e8f0;
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--success), #14b8a6);
+      border-radius: var(--radius-full);
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ==========================================================================
+       GAMEPLAY LAYOUT
+       ========================================================================== */
+    .gameplay-stage {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 62% 38%;
+      height: calc(100% - 70px);
+      padding: 16px;
+      gap: 20px;
+      box-sizing: border-box;
+      align-items: stretch;
+    }
+
+    .stage-left-video {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 16px;
+      justify-content: center;
+    }
+
+    .video-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0F172A;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+      border: 6px solid #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .video-player {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .video-status-tag {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      padding: 8px 18px;
+      border-radius: var(--radius-full);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: white;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(8px);
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .video-status-tag.tag-q { background: rgba(78, 143, 248, 0.9); }
+    .video-status-tag.tag-a { background: rgba(45, 212, 191, 0.9); }
+
+    /* CÂU ĐỌC XUẤT HIỆN Ở TRÊN CÙNG VIDEO ĐÁP ÁN */
+    .answer-sentence-overlay {
+      position: absolute;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      color: var(--primary-dark);
+      padding: 14px 40px;
+      border-radius: var(--radius-full);
+      font-size: 2.6rem; /* Chữ cực to */
+      font-weight: 700;
+      border: 5px solid var(--secondary);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+      z-index: 10;
+      display: none;
+      white-space: nowrap;
+    }
+
+    .answer-sentence-overlay.show {
+      display: block;
+      animation: popCardIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .video-modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      padding: 20px;
+      text-align: center;
+      z-index: 5;
+    }
+
+    .video-modal-overlay.show { display: flex; }
+
+    .loading-spin {
+      width: 50px;
+      height: 50px;
+      border: 6px solid rgba(255, 255, 255, 0.2);
+      border-top-color: var(--secondary);
+      border-radius: 50%;
+      animation: spin 0.9s infinite linear;
+      margin-bottom: 16px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* BANNER PHẢN HỒI DƯỚI VIDEO */
+    .feedback-strip {
+      background: #FFFFFF;
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-full);
+      padding: 14px 20px;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text-main);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .feedback-strip.success {
+      background: var(--success-light);
+      border-color: var(--success);
+      color: var(--success-dark);
+      animation: pulseGood 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .feedback-strip.tryagain {
+      background: var(--danger-light);
+      border-color: var(--danger);
+      color: var(--danger);
+      animation: shakeSmall 0.4s ease;
+    }
+
+    @keyframes pulseGood {
+      0% { transform: scale(0.98); }
+      50% { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+    @keyframes shakeSmall {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    /* CỘT PHẢI: 4 THẺ ĐÁP ÁN NHỎ GỌN */
+    .stage-right-choices {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      justify-content: center;
+      gap: 16px;
+      max-width: 500px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .choices-header-text {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      flex-shrink: 0;
+      background: #fff;
+      padding: 8px 20px;
+      border-radius: var(--radius-full);
+      border: 2px dashed var(--border-color);
+    }
+
+    .choices-grid-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 16px;
+      width: 100%;
+      flex: 1;
+      max-height: 520px; 
+    }
+
+    .choice-card-item {
+      background: var(--card-bg);
+      border-radius: var(--radius-md);
+      border: 3px solid var(--border-color);
+      box-shadow: 0 6px 0 var(--border-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 8px 8px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      opacity: 0;
+      transform: translateY(12px);
+      overflow: hidden;
+    }
+
+    .choice-card-item.animate-in {
+      animation: popCardIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes popCardIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .choice-card-item:hover {
+      transform: translateY(-4px);
+      border-color: var(--primary);
+      box-shadow: 0 10px 0 var(--primary-light), 0 14px 20px rgba(78, 143, 248, 0.15);
+    }
+
+    .choice-card-item:active {
+      transform: translateY(2px);
+      box-shadow: 0 4px 0 var(--primary-light);
+    }
+
+    .choice-card-item.correct {
+      border-color: var(--success);
+      background: var(--success-light);
+      box-shadow: 0 6px 0 var(--success-dark);
+      animation: bounceWin 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .choice-card-item.wrong {
+      border-color: var(--danger);
+      background: var(--danger-light);
+      box-shadow: 0 6px 0 var(--danger);
+      animation: shakeSmall 0.4s ease;
+    }
+
+    .choice-card-item.disabled {
+      pointer-events: none;
+    }
+
+    .choice-thumb-wrap {
+      width: 100%;
+      height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .choice-thumb-img {
+      max-width: 130px;
+      max-height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.08));
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .choice-card-item:hover .choice-thumb-img {
+      transform: scale(1.1) rotate(-2deg);
+    }
+
+    .choice-info-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      background: #f8fafc;
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+      gap: 10px;
+    }
+
+    .choice-names {
+      display: flex;
+      align-items: center;
+      flex: 1;
+    }
+
+    .word-en {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .btn-card-speaker {
+      width: 42px;
+      height: 42px;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border: none;
+      border-radius: var(--radius-full);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+      box-shadow: 0 3px 0 #bfdbfe;
+    }
+
+    .btn-card-speaker:hover {
+      background: var(--primary);
+      color: #fff;
+      transform: scale(1.1);
+      box-shadow: 0 4px 0 var(--primary-dark);
+    }
+
+    .btn-card-speaker:active {
+      transform: translateY(2px) scale(1);
+      box-shadow: 0 0 0 transparent;
+    }
+
+    .btn-card-speaker.speaking {
+      background: var(--secondary);
+      color: #fff;
+      animation: pulseSpeaker 0.4s infinite alternate ease;
+      box-shadow: 0 3px 0 var(--secondary-dark);
+    }
+
+    /* NÚT TIẾP THEO */
+    .next-action-area {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .btn-next-step {
+      display: none;
+      width: 100%;
+      height: 100%;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .btn-next-step.show {
+      display: inline-flex;
+    }
+
+    /* ==========================================================================
+       MÀN HÌNH CHỌN LEVEL
+       ========================================================================== */
+    .screen-select-inner {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 30px;
+      text-align: center;
+    }
+
+    .hero-title {
+      font-size: 3.2rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-shadow: 2px 2px 0 #fff, 0 4px 8px rgba(0,0,0,0.05);
+    }
+
+    .hero-sub {
+      font-size: 1.4rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 40px;
+      background: #fff;
+      padding: 8px 26px;
+      border-radius: var(--radius-full);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .level-cards-row {
+      display: flex;
+      gap: 36px;
+      width: 100%;
+      max-width: 900px;
+      justify-content: center;
+    }
+
+    .level-select-box {
+      flex: 1;
+      max-width: 420px;
+      background: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 30px 24px;
+      box-shadow: 0 8px 0 var(--border-color);
+      border: 3px solid var(--border-color);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .level-select-box:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 14px 0 var(--primary-light), 0 20px 25px rgba(0,0,0,0.1);
+      border-color: var(--primary);
+    }
+
+    .level-select-box.box-l2:hover {
+      border-color: var(--secondary);
+      box-shadow: 0 14px 0 #ffedd5, 0 20px 25px rgba(0,0,0,0.1);
+    }
+
+    .badge-corner {
+      position: absolute;
+      top: -16px;
+      right: -16px;
+      padding: 8px 18px;
+      border-radius: var(--radius-full);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+      border: 3px solid #fff;
+    }
+
+    .level-big-icon {
+      font-size: 4.5rem;
+      margin-bottom: 16px;
+      filter: drop-shadow(0 4px 4px rgba(0,0,0,0.1));
+    }
+
+    .level-name-h {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    .level-desc-p {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 26px;
+      flex: 1;
+    }
+
+    /* ==========================================================================
+       MÀN HÌNH HOÀN THÀNH
+       ========================================================================== */
+    .screen-celebrate-inner {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .trophy-emoji {
+      font-size: 5.5rem;
+      animation: bounceTrophy 1.8s infinite cubic-bezier(0.4, 0, 0.2, 1);
+      margin-bottom: 12px;
+      filter: drop-shadow(0 8px 8px rgba(0,0,0,0.15));
+    }
+
+    @keyframes bounceTrophy {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-16px); }
+    }
+
+    .win-title {
+      font-size: 3rem;
+      font-weight: 700;
+      color: var(--success-dark);
+      margin-bottom: 12px;
+    }
+
+    .win-sub {
+      font-size: 1.4rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 30px;
+    }
+
+    .recap-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: center;
+      max-width: 850px;
+      margin-bottom: 40px;
+      background: rgba(255,255,255,0.6);
+      padding: 20px;
+      border-radius: var(--radius-lg);
+      border: 2px dashed var(--border-color);
+    }
+
+    .recap-chip {
+      background: #FFFFFF;
+      border: 3px solid var(--border-color);
+      border-radius: var(--radius-full);
+      padding: 10px 22px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 1.3rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 0 var(--border-color);
+      color: var(--text-main);
+    }
+
+    .recap-chip:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      box-shadow: 0 4px 0 var(--primary-dark);
+      transform: translateY(-3px);
+      color: var(--primary-dark);
+    }
+
+    .recap-chip img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+    }
+
+    .win-actions {
+      display: flex;
+      gap: 20px;
+    }
+
+    /* ==========================================================================
+       MODAL LEVEL 2
+       ========================================================================== */
+    .modal-backdrop-16x9 {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .modal-backdrop-16x9.show {
+      display: flex;
+      animation: fadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .modal-box-inner {
+      background: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      max-width: 550px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+      border: 4px solid #fff;
+    }
+
+    .modal-box-inner h3 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: var(--text-main);
+    }
+
+    .modal-box-inner p {
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 30px;
+      font-weight: 700;
+    }
+
+    .modal-box-inner .btn-row {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="stage-16x9">
+
+    <!-- ====================================================================
+         1. MÀN HÌNH CHỌN LEVEL
+         ==================================================================== -->
+    <section id="screen-level-select" class="screen active">
+      <div class="screen-select-inner">
+        <div class="hero-title">
+          <span>🐾</span>
+          <span>bé đoán tên con vật</span>
+          <span>🎨</span>
+        </div>
+        <p class="hero-sub">xem phim hoạt hình thú vị và học tiếng anh cùng bé</p>
+
+        <div class="level-cards-row">
+          <div class="level-select-box" id="box-select-l1">
+            <div class="badge-corner" style="background: var(--success); border-color: var(--success-light);">cơ bản</div>
+            <div class="level-big-icon">🐱</div>
+            <h2 class="level-name-h">level 1: bé khám phá</h2>
+            <p class="level-desc-p">xem video hoạt hình vui nhộn và nhận diện con vật quen thuộc (6 câu hỏi).</p>
+            <button class="btn btn-primary" style="width: 100%;">
+              <span>bắt đầu chơi 🚀</span>
+            </button>
+          </div>
+
+          <div class="level-select-box box-l2" id="box-select-l2">
+            <div class="badge-corner" style="background: var(--danger); border-color: var(--danger-light);">sắp ra mắt</div>
+            <div class="level-big-icon">🕵️</div>
+            <h2 class="level-name-h">level 2: đố bóng bí ẩn</h2>
+            <p class="level-desc-p">đoán con vật qua hình bóng đen bí ẩn (8 câu hỏi đố vui guess game).</p>
+            <button class="btn btn-secondary" style="width: 100%;">
+              <span>khám phá ngay 🌟</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         2. MÀN HÌNH GAMEPLAY CHÍNH
+         ==================================================================== -->
+    <section id="screen-gameplay" class="screen">
+      <header class="game-top-bar">
+        <div class="bar-group-left">
+          <button id="btn-back-home" class="btn btn-light" title="quay lại chọn level">
+            <span>🏠</span>
+            <span>cấp độ</span>
+          </button>
+        </div>
+
+        <div class="progress-box">
+          <div class="progress-meta">
+            <span id="level-label">level 1</span>
+            <span id="progress-indicator">câu 1/6</span>
+          </div>
+          <div class="progress-rail">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="bar-group-right">
+          <button id="btn-sound-toggle" class="btn btn-light btn-icon-round" title="bật/tắt âm thanh">
+            <span id="sound-icon-display">🔊</span>
+          </button>
+          <button id="btn-replay-video" class="btn btn-light btn-icon-round" title="xem lại video hoạt hình">
+            <span>🔄</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="gameplay-stage">
+        
+        <div class="stage-left-video">
+          <div class="video-frame">
+            <!-- Tag góc trái lúc đầu -->
+            <div id="video-tag" class="video-status-tag tag-q">
+              <span id="tag-icon">❓</span>
+              <span id="tag-text">bé xem hoạt hình nhé!</span>
+            </div>
+
+            <!-- Câu chữ xuất hiện ở trên cùng video lúc chiếu đáp án -->
+            <div id="answer-sentence" class="answer-sentence-overlay"></div>
+
+            <video 
+              id="main-video" 
+              class="video-player" 
+              playsinline 
+              preload="auto">
+            </video>
+
+            <div id="video-overlay" class="video-modal-overlay">
+              <div id="video-spinner" class="loading-spin"></div>
+              <p id="video-overlay-text" style="font-weight: 700; font-size: 1.4rem;">đang chuẩn bị video...</p>
+              <button id="video-overlay-action-btn" class="btn btn-primary" style="display: none; margin-top: 20px;">
+                ▶️ bấm để xem hoạt hình
+              </button>
+            </div>
+          </div>
+
+          <div id="feedback-banner" class="feedback-strip">
+            <span>👀 bé hãy xem video thật chăm chú nhé!</span>
+          </div>
+        </div>
+
+        <div class="stage-right-choices">
+          <div class="choices-header-text" id="choices-heading">
+            chạm vào thẻ đáp án hoặc bấm loa:
+          </div>
+
+          <div class="choices-grid-2x2" id="choices-container">
+            <!-- 4 thẻ đáp án xuất hiện lần lượt -->
+          </div>
+
+          <div class="next-action-area">
+            <button id="btn-next-action" class="btn btn-success btn-next-step">
+              <span>câu tiếp theo</span>
+              <span>➡️</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         3. MÀN HÌNH HOÀN THÀNH LEVEL
+         ==================================================================== -->
+    <section id="screen-celebration" class="screen">
+      <div class="screen-celebrate-inner">
+        <div class="trophy-emoji">🏆</div>
+        <h2 class="win-title">bé thật là xuất sắc!</h2>
+        <p class="win-sub" id="win-subtitle">bé đã hoàn thành tất cả câu hỏi của cấp độ!</p>
+
+        <div style="font-weight: 700; color: var(--text-main); margin-bottom: 16px; font-size: 1.3rem;">
+          bấm vào từng con vật để nghe lại phát âm nhé:
+        </div>
+        <div class="recap-container" id="recap-list"></div>
+
+        <div class="win-actions">
+          <button id="btn-replay-current" class="btn btn-primary">
+            <span>🔄 chơi lại level này</span>
+          </button>
+          <button id="btn-back-menu" class="btn btn-light">
+            <span>🏠 chọn cấp độ khác</span>
+          </button>
+          <button id="btn-to-l2" class="btn btn-secondary">
+            <span>🌟 khám phá level 2</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         4. POPUP LEVEL 2
+         ==================================================================== -->
+    <div id="modal-level2" class="modal-backdrop-16x9">
+      <div class="modal-box-inner">
+        <div style="font-size: 5rem; margin-bottom: 14px;">🕵️</div>
+        <h3>level 2: thử thách đố bóng</h3>
+        <p>
+          cấp độ này đang chuẩn bị ra mắt với nhiều hiệu ứng mới! trò chơi đã tích hợp sẵn <strong>8 câu hỏi đoán bóng bí ẩn</strong>. bé có muốn chơi thử bản beta ngay bây giờ không?
+        </p>
+        <div class="btn-row">
+          <button id="btn-play-beta-l2" class="btn btn-success">
+            <span>🚀 chơi thử ngay (beta)</span>
+          </button>
+          <button id="btn-close-modal-l2" class="btn btn-light">
+            <span>để sau</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ====================================================================
+       JAVASCRIPT LOGIC
+       ==================================================================== -->
+  <script>
+    (function() {
+      "use strict";
+
+      const GAME_DATA = {
+        vocabulary: {
+          bird: { id: "bird", word: "bird", image: "images/bird.png", sound: "sounds/bird.mp3" },
+          cat: { id: "cat", word: "cat", image: "images/cat.png", sound: "sounds/cat.mp3" },
+          chicken: { id: "chicken", word: "chicken", image: "images/chicken.png", sound: "sounds/chicken.mp3" },
+          cow: { id: "cow", word: "cow", image: "images/cow.png", sound: "sounds/cow.mp3" },
+          dog: { id: "dog", word: "dog", image: "images/dog.png", sound: "sounds/dog.mp3" },
+          duck: { id: "duck", word: "duck", image: "images/duck.png", sound: "sounds/duck.mp3" },
+          goat: { id: "goat", word: "goat", image: "images/goat.png", sound: "sounds/goat.mp3" },
+          horse: { id: "horse", word: "horse", image: "images/horse.png", sound: "sounds/horse.mp3" },
+          pig: { id: "pig", word: "pig", image: "images/pig.png", sound: "sounds/pig.mp3" }
+        },
+        levels: [
+          {
+            number: 1,
+            title: "level 1: bé khám phá",
+            isAvailable: true,
+            questions: [
+              { id: "l1_cat", targetKey: "cat", questionVideo: "videos/catq.mp4", answerVideo: "videos/cata.mp4" },
+              { id: "l1_cow", targetKey: "cow", questionVideo: "videos/cowq.mp4", answerVideo: "videos/cowa.mp4" },
+              { id: "l1_dog", targetKey: "dog", questionVideo: "videos/dogq.mp4", answerVideo: "videos/doga.mp4" },
+              { id: "l1_duck", targetKey: "duck", questionVideo: "videos/duckq.mp4", answerVideo: "videos/ducka.mp4" },
+              { id: "l1_goat", targetKey: "goat", questionVideo: "videos/goatq.mp4", answerVideo: "videos/goata.mp4" },
+              { id: "l1_horse", targetKey: "horse", questionVideo: "videos/horseq.mp4", answerVideo: "videos/horsea.mp4" }
+            ]
+          },
+          {
+            number: 2,
+            title: "level 2: đố bóng bí ẩn",
+            isAvailable: false,
+            questions: [
+              { id: "l2_bird", targetKey: "bird", questionVideo: "videos/guessbirdq.mp4", answerVideo: "videos/guessbirda.mp4" },
+              { id: "l2_cat", targetKey: "cat", questionVideo: "videos/guesscatq.mp4", answerVideo: "videos/guesscata.mp4" },
+              { id: "l2_chicken", targetKey: "chicken", questionVideo: "videos/guesschickenq.mp4", answerVideo: "videos/guesschickena.mp4" },
+              { id: "l2_dog", targetKey: "dog", questionVideo: "videos/guessdogq.mp4", answerVideo: "videos/guessdoga.mp4" },
+              { id: "l2_duck", targetKey: "duck", questionVideo: "videos/guessduckq.mp4", answerVideo: "videos/guessducka.mp4" },
+              { id: "l2_goat", targetKey: "goat", questionVideo: "videos/guessgoatq.mp4", answerVideo: "videos/guessgoata.mp4" },
+              { id: "l2_horse", targetKey: "horse", questionVideo: "videos/guesshorseq.mp4", answerVideo: "videos/guesshorsea.mp4" },
+              { id: "l2_pig", targetKey: "pig", questionVideo: "videos/guesspigq.mp4", answerVideo: "videos/guesspiga.mp4" }
+            ]
+          }
+        ]
+      };
+
+      function generate4Choices(targetKey) {
+        const allKeys = Object.keys(GAME_DATA.vocabulary);
+        const distractors = allKeys.filter(k => k !== targetKey).sort(() => Math.random() - 0.5).slice(0, 3);
+        const four = [targetKey, ...distractors].sort(() => Math.random() - 0.5);
+        return four.map(k => ({
+          key: k,
+          isCorrect: k === targetKey,
+          ...GAME_DATA.vocabulary[k]
+        }));
+      }
+
+      let soundEnabled = true;
+      const voiceAudio = new Audio();
+      const sfxAudio = new Audio();
+
+      function playVoice(soundSrc, onEndCallback = null) {
+        if (!soundEnabled || !soundSrc) return;
+        try {
+          voiceAudio.pause();
+          voiceAudio.currentTime = 0;
+          voiceAudio.src = soundSrc;
+          if (onEndCallback) {
+            voiceAudio.onended = () => {
+              onEndCallback();
+              voiceAudio.onended = null;
+            };
+          } else {
+            voiceAudio.onended = null;
+          }
+          voiceAudio.play().catch(e => console.warn("voice play warning:", e));
+        } catch (err) {
+          console.warn("audio error:", err);
+        }
+      }
+
+      function playSfx(soundSrc, onEndCallback = null) {
+        if (!soundEnabled || !soundSrc) return;
+        try {
+          sfxAudio.pause();
+          sfxAudio.currentTime = 0;
+          sfxAudio.src = soundSrc;
+          if (onEndCallback) {
+            sfxAudio.onended = () => {
+              onEndCallback();
+              sfxAudio.onended = null;
+            };
+          } else {
+            sfxAudio.onended = null;
+          }
+          sfxAudio.play().catch(e => console.warn("sfx play warning:", e));
+        } catch (err) {
+          console.warn("sfx error:", err);
+        }
+      }
+
+      const state = {
+        level: null,
+        qIndex: 0,
+        questions: [],
+        answered: false,
+        isAnswerPhase: false
+      };
+
+      const dom = {
+        screenSelect: document.getElementById("screen-level-select"),
+        screenGameplay: document.getElementById("screen-gameplay"),
+        screenCelebration: document.getElementById("screen-celebration"),
+        boxL1: document.getElementById("box-select-l1"),
+        boxL2: document.getElementById("box-select-l2"),
+        modalL2: document.getElementById("modal-level2"),
+        btnPlayBetaL2: document.getElementById("btn-play-beta-l2"),
+        btnCloseModalL2: document.getElementById("btn-close-modal-l2"),
+
+        btnBackHome: document.getElementById("btn-back-home"),
+        levelLabel: document.getElementById("level-label"),
+        progressIndicator: document.getElementById("progress-indicator"),
+        progressFill: document.getElementById("progress-fill"),
+        btnSoundToggle: document.getElementById("btn-sound-toggle"),
+        soundIcon: document.getElementById("sound-icon-display"),
+        btnReplayVideo: document.getElementById("btn-replay-video"),
+
+        video: document.getElementById("main-video"),
+        videoTag: document.getElementById("video-tag"),
+        tagIcon: document.getElementById("tag-icon"),
+        tagText: document.getElementById("tag-text"),
+        answerSentence: document.getElementById("answer-sentence"),
+        videoOverlay: document.getElementById("video-overlay"),
+        videoSpinner: document.getElementById("video-spinner"),
+        videoOverlayText: document.getElementById("video-overlay-text"),
+        videoOverlayBtn: document.getElementById("video-overlay-action-btn"),
+        feedbackBanner: document.getElementById("feedback-banner"),
+
+        choicesHeading: document.getElementById("choices-heading"),
+        choicesContainer: document.getElementById("choices-container"),
+        btnNextAction: document.getElementById("btn-next-action"),
+
+        winSubtitle: document.getElementById("win-subtitle"),
+        recapList: document.getElementById("recap-list"),
+        btnReplayCurrent: document.getElementById("btn-replay-current"),
+        btnBackMenu: document.getElementById("btn-back-menu"),
+        btnToL2: document.getElementById("btn-to-l2")
+      };
+
+      function setScreen(screen) {
+        [dom.screenSelect, dom.screenGameplay, dom.screenCelebration].forEach(s => s.classList.remove("active"));
+        screen.classList.add("active");
+      }
+
+      let activeEndedListener = null;
+
+      function playVideoSource(src, onEnded) {
+        const v = dom.video;
+        if (activeEndedListener) {
+          v.removeEventListener("ended", activeEndedListener);
+        }
+        activeEndedListener = onEnded;
+        if (onEnded) {
+          v.addEventListener("ended", onEnded, { once: true });
+        }
+
+        dom.videoOverlay.classList.add("show");
+        dom.videoSpinner.style.display = "block";
+        dom.videoOverlayText.textContent = "đang chuẩn bị video...";
+        dom.videoOverlayBtn.style.display = "none";
+
+        v.src = src;
+        v.load();
+
+        v.oncanplay = () => {
+          dom.videoOverlay.classList.remove("show");
+          const playProm = v.play();
+          if (playProm !== undefined) {
+            playProm.catch(() => {
+              dom.videoOverlay.classList.add("show");
+              dom.videoSpinner.style.display = "none";
+              dom.videoOverlayText.textContent = "bấm để xem video hoạt hình nhé!";
+              dom.videoOverlayBtn.style.display = "inline-flex";
+              dom.videoOverlayBtn.onclick = () => {
+                v.play();
+                dom.videoOverlay.classList.remove("show");
+              };
+            });
+          }
+        };
+
+        v.onerror = () => {
+          dom.videoOverlay.classList.add("show");
+          dom.videoSpinner.style.display = "none";
+          dom.videoOverlayText.textContent = "không thể phát video này. bấm để thử lại!";
+          dom.videoOverlayBtn.style.display = "inline-flex";
+          dom.videoOverlayBtn.onclick = () => playVideoSource(src, onEnded);
+        };
+      }
+
+      function updateTag(isQuestion, text) {
+        dom.videoTag.className = `video-status-tag ${isQuestion ? "tag-q" : "tag-a"}`;
+        dom.tagIcon.textContent = isQuestion ? "❓" : "🎉";
+        dom.tagText.textContent = text;
+      }
+
+      function updateFeedback(type, text) {
+        dom.feedbackBanner.className = `feedback-strip ${type}`;
+        dom.feedbackBanner.innerHTML = text;
+      }
+
+      function startLevel(levelObj) {
+        state.level = levelObj;
+        state.qIndex = 0;
+        state.questions = [...levelObj.questions].sort(() => Math.random() - 0.5);
+        dom.levelLabel.textContent = levelObj.title;
+        setScreen(dom.screenGameplay);
+        loadCurrentQuestion();
+      }
+
+      function loadCurrentQuestion() {
+        state.answered = false;
+        state.isAnswerPhase = false;
+
+        const currentQ = state.questions[state.qIndex];
+        const target = GAME_DATA.vocabulary[currentQ.targetKey];
+        const total = state.questions.length;
+
+        dom.progressIndicator.textContent = `câu ${state.qIndex + 1}/${total}`;
+        dom.progressFill.style.width = `${((state.qIndex + 1) / total) * 100}%`;
+        dom.btnNextAction.classList.remove("show");
+
+        // Khôi phục lại thẻ tag nhỏ và ẩn câu chữ to
+        dom.videoTag.style.display = "flex";
+        dom.answerSentence.classList.remove("show");
+
+        updateTag(true, "bé xem hoạt hình nhé!");
+        updateFeedback("", "👀 bé hãy xem video thật chăm chú và lắng nghe tiếng con vật nhé!");
+        dom.choicesHeading.textContent = "bé hãy xem video hoạt hình trước nhé...";
+        dom.choicesContainer.innerHTML = "";
+
+        playVideoSource(currentQ.questionVideo, () => {
+          showChoicesPhase(currentQ, target);
+        });
+      }
+
+      function showChoicesPhase(currentQ, target) {
+        state.isAnswerPhase = true;
+        updateTag(true, "bé hãy chọn đúng con vật!");
+        updateFeedback("", "👉 đố bé đây là con vật nào? chạm vào thẻ để chọn nhé!");
+        dom.choicesHeading.textContent = "chạm vào thẻ đáp án hoặc bấm loa:";
+
+        playSfx("sounds/flip.mp3");
+
+        const choices = generate4Choices(currentQ.targetKey);
+        dom.choicesContainer.innerHTML = "";
+
+        choices.forEach((choice, idx) => {
+          const card = document.createElement("div");
+          card.className = "choice-card-item animate-in";
+          card.style.animationDelay = `${idx * 0.12}s`;
+
+          card.innerHTML = `
+            <div class="choice-thumb-wrap">
+              <img src="${choice.image}" alt="${choice.word}" class="choice-thumb-img" />
+            </div>
+            <div class="choice-info-bar">
+              <div class="choice-names">
+                <span class="word-en">${choice.word}</span>
+              </div>
+              <button class="btn-card-speaker" title="nghe phát âm" aria-label="nghe phát âm">🔊</button>
+            </div>
+          `;
+
+          const spk = card.querySelector(".btn-card-speaker");
+          spk.addEventListener("click", (e) => {
+            e.stopPropagation();
+            spk.classList.add("speaking");
+            playVoice(choice.sound, () => {
+              spk.classList.remove("speaking");
+            });
+          });
+
+          card.addEventListener("click", () => {
+            handleCardPick(card, choice, currentQ, target);
+          });
+
+          dom.choicesContainer.appendChild(card);
+        });
+      }
+
+      function handleCardPick(cardElem, choice, currentQ, target) {
+        if (!state.isAnswerPhase || state.answered) return;
+
+        if (choice.isCorrect) {
+          state.answered = true;
+
+          const allCards = dom.choicesContainer.querySelectorAll(".choice-card-item");
+          allCards.forEach(c => c.classList.add("disabled"));
+
+          cardElem.classList.add("correct");
+
+          playSfx("sounds/correct.mp3");
+
+          setTimeout(() => {
+            playVoice(target.sound);
+          }, 400);
+
+          updateFeedback(
+            "success",
+            `🎉 <strong>chính xác!</strong> bé giỏi quá, đây là <strong>${target.word}</strong>!`
+          );
+
+          // Chuyển sang xem video đáp án và hiển thị câu đọc to
+          setTimeout(() => {
+            dom.videoTag.style.display = "none"; // Ẩn thẻ tag nhỏ
+            dom.answerSentence.textContent = `it's a ${target.word}.`; // Cập nhật câu đáp án
+            dom.answerSentence.classList.add("show"); // Hiển thị ra
+
+            playVideoSource(currentQ.answerVideo, () => {
+              onAnswerVideoFinished();
+            });
+          }, 900);
+
+        } else {
+          playSfx("sounds/incorrect.mp3");
+          cardElem.classList.add("wrong");
+          updateFeedback("tryagain", "chưa đúng rồi! bé nghe lại video hoặc bấm loa để thử lại nhé! 🌸");
+
+          setTimeout(() => {
+            cardElem.classList.remove("wrong");
+          }, 500);
+        }
+      }
+
+      function onAnswerVideoFinished() {
+        const isLast = state.qIndex >= state.questions.length - 1;
+        dom.btnNextAction.classList.add("show");
+        dom.btnNextAction.innerHTML = isLast
+          ? `<span>xem kết quả hoàn thành</span> <span>🏆</span>`
+          : `<span>câu tiếp theo</span> <span>➡️</span>`;
+
+        dom.btnNextAction.onclick = () => {
+          playSfx("sounds/beep.mp3");
+          if (isLast) {
+            showCelebration();
+          } else {
+            state.qIndex++;
+            loadCurrentQuestion();
+          }
+        };
+      }
+
+      function showCelebration() {
+        playSfx("sounds/win.mp3");
+        setScreen(dom.screenCelebration);
+        dom.winSubtitle.textContent = `bé đã hoàn thành xuất sắc ${state.questions.length} câu hỏi của ${state.level.title}!`;
+
+        dom.recapList.innerHTML = "";
+        const uniqueKeys = [...new Set(state.questions.map(q => q.targetKey))];
+
+        uniqueKeys.forEach(k => {
+          const vocab = GAME_DATA.vocabulary[k];
+          if (!vocab) return;
+          const chip = document.createElement("div");
+          chip.className = "recap-chip";
+          chip.innerHTML = `
+            <img src="${vocab.image}" alt="${vocab.word}" />
+            <span>${vocab.word}</span>
+            <span>🔊</span>
+          `;
+          chip.addEventListener("click", () => {
+            playVoice(vocab.sound);
+          });
+          dom.recapList.appendChild(chip);
+        });
+      }
+
+      function setupEvents() {
+        dom.boxL1.addEventListener("click", () => {
+          playSfx("sounds/beep.mp3");
+          startLevel(GAME_DATA.levels[0]);
+        });
+
+        dom.boxL2.addEventListener("click", () => {
+          playSfx("sounds/beep.mp3");
+          const l2 = GAME_DATA.levels[1];
+          if (l2.isAvailable) {
+            startLevel(l2);
+          } else {
+            dom.modalL2.classList.add("show");
+          }
+        });
+
+        dom.btnPlayBetaL2.addEventListener("click", () => {
+          playSfx("sounds/beep.mp3");
+          dom.modalL2.classList.remove("show");
+          startLevel(GAME_DATA.levels[1]);
+        });
+
+        dom.btnCloseModalL2.addEventListener("click", () => {
+          playSfx("sounds/beep.mp3");
+          dom.modalL2.classList.remove("show");
+        });
+
+        dom.btnBackHome.addEventListener("click", () => {
+          playSfx("sounds/beep.mp3");
+          if (dom.video) dom.video.pause();
+          setScreen(dom.screenSelect);
+        });
+
+        dom.btnSoundToggle.addEventListener("click", () => {
+          soundEnabled = !soundEnabled;
+          dom.soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
+          if (!soundEnabled) {
+            voiceAudio.pause();
+            sfxAudio.pause();
+          } else {
+            playSfx("sounds/beep.mp3");
+          }
+        });
+
+        dom.btnReplayVideo.addEventListener("click", () => {
+          playSfx("sounds/beep.mp3");
+          if (state.questions[state.qIndex]) {
+            const currentQ = state.questions[state.qIndex];
+            const target = GAME_DATA.vocabulary[currentQ.targetKey];
+            playVideoSource(currentQ.questionVideo, () => {
+              showChoicesPhase(currentQ, target);
+            });
+          }
+        });
+
+        dom.btnReplayCurrent.addEventListener("click", () => {
+          playSfx("sounds/beep.mp3");
+          startLevel(state.level);
+        });
+
+        dom.btnBackMenu.addEventListener("click", () => {
+          playSfx("sounds/beep.mp3");
+          setScreen(dom.screenSelect);
+        });
+
+        dom.btnToL2.addEventListener("click", () => {
+          playSfx("sounds/beep.mp3");
+          dom.boxL2.click();
+        });
+      }
+
+      setupEvents();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Interactive 3D Vocabulary – In the Dining Room</title>
+  <style>
+    :root {
+      --font-kid: 'UTM Avo', 'Fredoka', 'Nunito', 'Quicksand', 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #1a110b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-kid);
+    }
+
+    /* Strict 16:9 Responsive Interactive Classroom Screen Container */
+    #stage-16x9 {
+      position: relative;
+      width: 100vw;
+      height: 56.25vw;
+      max-height: 100vh;
+      max-width: 177.78vh;
+      overflow: hidden;
+      background: #FFF6E8;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.65);
+    }
+
+    #scene-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: default;
+    }
+
+    /* Dimming Backdrop inside SVG when an object is focused */
+    #dim-overlay {
+      fill: rgba(24, 14, 6, 0.52);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #stage-16x9.has-selection #dim-overlay {
+      opacity: 1;
+    }
+
+    /* Dim non-selected interactive objects smoothly when one object is selected */
+    #stage-16x9.has-selection .vocab-object:not(.active-focus) {
+      filter: brightness(0.62) saturate(0.82);
+      opacity: 0.82;
+    }
+
+    /* Interactive 3D Object Groups */
+    .vocab-object {
+      cursor: pointer;
+      transform-box: fill-box;
+      transform-origin: center center;
+      transition:
+        transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1),
+        filter 0.38s ease,
+        opacity 0.38s ease;
+      outline: none;
+    }
+
+    .vocab-object:hover:not(.active-focus) {
+      filter: drop-shadow(0 0 16px rgba(255, 214, 102, 0.85)) brightness(1.05);
+    }
+
+    .vocab-object:focus-visible {
+      filter: drop-shadow(0 0 20px #38BDF8);
+    }
+
+    /* Active Enlarged Focus State on Selected Object */
+    .vocab-object.active-focus {
+      filter:
+        drop-shadow(0 22px 32px rgba(15, 8, 2, 0.55))
+        drop-shadow(0 0 28px rgba(255, 230, 140, 0.95));
+    }
+
+    /* Floating Word + Speaker Badge (Hidden completely until an object is clicked) */
+    #word-callout {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      display: inline-flex;
+      align-items: center;
+      gap: clamp(10px, 1.2vw, 20px);
+      padding: clamp(10px, 1.1vw, 18px) clamp(22px, 2.4vw, 38px) clamp(10px, 1.1vw, 18px) clamp(14px, 1.5vw, 24px);
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF7E8 100%);
+      border: clamp(4px, 0.4vw, 6px) solid #FF8A3D;
+      border-radius: 999px;
+      box-shadow:
+        0 10px 0 #D95B16,
+        0 22px 45px rgba(20, 10, 2, 0.45),
+        0 0 35px rgba(255, 195, 75, 0.75);
+      transition:
+        opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+        left 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    #word-callout.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* Speaker Icon Button inside the Word Badge */
+    #speaker-btn {
+      width: clamp(48px, 4.4vw, 74px);
+      height: clamp(48px, 4.4vw, 74px);
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(180deg, #2EC4B6 0%, #159A8C 100%);
+      box-shadow:
+        0 5px 0 #0D6B61,
+        inset 0 3px 6px rgba(255, 255, 255, 0.55);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
+    }
+
+    #speaker-btn:hover {
+      transform: scale(1.08);
+      background: linear-gradient(180deg, #38D9CA 0%, #19B0A0 100%);
+    }
+
+    #speaker-btn:active {
+      transform: translateY(3px) scale(0.96);
+      box-shadow: 0 2px 0 #0D6B61;
+    }
+
+    #speaker-btn.speaking {
+      animation: speakerPulse 0.55s ease-in-out infinite alternate;
+      background: linear-gradient(180deg, #FF9F1C 0%, #F76707 100%);
+      box-shadow: 0 5px 0 #B44400, 0 0 20px rgba(255, 159, 28, 0.9);
+    }
+
+    @keyframes speakerPulse {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.14); }
+    }
+
+    #speaker-btn svg {
+      width: 58%;
+      height: 58%;
+      fill: #FFFFFF;
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.22));
+    }
+
+    /* Large, Colorful, Child-Friendly Word Text */
+    #word-label {
+      font-family: var(--font-kid);
+      font-weight: 900;
+      font-size: clamp(30px, 3.6vw, 62px);
+      line-height: 1.05;
+      letter-spacing: 0.02em;
+      color: #D9381E;
+      text-shadow:
+        0 3px 0 #FFE3B3,
+        0 5px 10px rgba(80, 30, 5, 0.15);
+    }
+
+    /* ======================================================================
+       WINDOW SKY (SUN & CLOUDS) + WALL CLOCK ANIMATIONS
+       ====================================================================== */
+    .sun-rays-spin {
+      transform-box: fill-box;
+      transform-origin: center center;
+      animation: spinSunRays 26s linear infinite;
+    }
+
+    .sun-halo-pulse {
+      transform-box: fill-box;
+      transform-origin: center center;
+      animation: pulseSunHalo 4s ease-in-out infinite alternate;
+    }
+
+    .cloud-drift-slow {
+      animation: driftCloudSlow 34s linear infinite;
+    }
+
+    .cloud-drift-medium {
+      animation: driftCloudMed 24s linear infinite;
+    }
+
+    .cloud-drift-fast {
+      animation: driftCloudFast 18s linear infinite;
+    }
+
+    .sunbeam-shimmer {
+      animation: sunbeamGlow 5.5s ease-in-out infinite alternate;
+    }
+
+    .clock-pendulum-swing {
+      transform-origin: 0px 0px;
+      animation: swingPendulum 1.25s ease-in-out infinite alternate;
+    }
+
+    @keyframes spinSunRays {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseSunHalo {
+      0% { transform: scale(0.92); opacity: 0.32; }
+      100% { transform: scale(1.16); opacity: 0.62; }
+    }
+
+    @keyframes driftCloudSlow {
+      0% { transform: translateX(-240px); }
+      100% { transform: translateX(540px); }
+    }
+
+    @keyframes driftCloudMed {
+      0% { transform: translateX(-320px); }
+      100% { transform: translateX(520px); }
+    }
+
+    @keyframes driftCloudFast {
+      0% { transform: translateX(-200px); }
+      100% { transform: translateX(560px); }
+    }
+
+    @keyframes sunbeamGlow {
+      0% { opacity: 0.62; }
+      100% { opacity: 0.96; }
+    }
+
+    @keyframes swingPendulum {
+      0% { transform: rotate(-16deg); }
+      100% { transform: rotate(16deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <main id="stage-16x9">
+    <!-- ======================================================================
+         16:9 3D-CARTOON DINING ROOM SCENE (Zero initial text)
+         ====================================================================== -->
+    <svg id="scene-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <!-- ClipPath for Window Sky so drifting clouds stay strictly inside the window -->
+        <clipPath id="windowSkyClip">
+          <rect x="8" y="8" width="424" height="354" rx="16" />
+        </clipPath>
+
+        <!-- Room Lighting & Surface Gradients -->
+        <linearGradient id="wallGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#FFF5DE" />
+          <stop offset="62%" stop-color="#FFE4B8" />
+          <stop offset="100%" stop-color="#F3C992" />
+        </linearGradient>
+
+        <linearGradient id="wainscotGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#F7DFBA" />
+          <stop offset="100%" stop-color="#E5BC88" />
+        </linearGradient>
+
+        <linearGradient id="floorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#DC9E62" />
+          <stop offset="100%" stop-color="#A8662E" />
+        </linearGradient>
+
+        <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#76C8FF" />
+          <stop offset="68%" stop-color="#C9F0FF" />
+          <stop offset="100%" stop-color="#FFF9D9" />
+        </linearGradient>
+
+        <linearGradient id="sunBeamGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FFFBE4" stop-opacity="0.48" />
+          <stop offset="100%" stop-color="#FFFBE4" stop-opacity="0.0" />
+        </linearGradient>
+
+        <!-- 3D Wood Gradients for Table & Chairs -->
+        <linearGradient id="tableTopGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#F0AC65" />
+          <stop offset="45%" stop-color="#DD8E42" />
+          <stop offset="100%" stop-color="#B96821" />
+        </linearGradient>
+
+        <linearGradient id="tableRimGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#9A4F14" />
+          <stop offset="100%" stop-color="#683207" />
+        </linearGradient>
+
+        <linearGradient id="chairWoodGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#E3954E" />
+          <stop offset="100%" stop-color="#984E14" />
+        </linearGradient>
+
+        <linearGradient id="cushionGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#FF9770" />
+          <stop offset="100%" stop-color="#D94E28" />
+        </linearGradient>
+
+        <!-- 3D Tableware Shaders -->
+        <radialGradient id="plateRimGrad" cx="44%" cy="38%" r="58%">
+          <stop offset="0%" stop-color="#FFFFFF" />
+          <stop offset="72%" stop-color="#F2F7FC" />
+          <stop offset="90%" stop-color="#D5E3F0" />
+          <stop offset="100%" stop-color="#ADC3D9" />
+        </radialGradient>
+
+        <radialGradient id="plateWellGrad" cx="50%" cy="46%" r="52%">
+          <stop offset="0%" stop-color="#FFFFFF" />
+          <stop offset="78%" stop-color="#E6EFF8" />
+          <stop offset="100%" stop-color="#C1D4E6" />
+        </radialGradient>
+
+        <linearGradient id="bowlExtGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#64DFDF" />
+          <stop offset="55%" stop-color="#2EC4B6" />
+          <stop offset="100%" stop-color="#12746B" />
+        </linearGradient>
+
+        <linearGradient id="cupExtGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FFE66D" />
+          <stop offset="58%" stop-color="#FFB703" />
+          <stop offset="100%" stop-color="#D47A00" />
+        </linearGradient>
+
+        <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FFFFFF" />
+          <stop offset="40%" stop-color="#E2EAF2" />
+          <stop offset="75%" stop-color="#A6B8C9" />
+          <stop offset="100%" stop-color="#73879B" />
+        </linearGradient>
+
+        <linearGradient id="handleBlueGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#90E0EF" />
+          <stop offset="45%" stop-color="#00B4D8" />
+          <stop offset="100%" stop-color="#0077B6" />
+        </linearGradient>
+
+        <linearGradient id="handleCoralGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#FFAD8F" />
+          <stop offset="50%" stop-color="#FF6B35" />
+          <stop offset="100%" stop-color="#C23B0C" />
+        </linearGradient>
+
+        <linearGradient id="napkinPinkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FFACC5" />
+          <stop offset="55%" stop-color="#FF5D8F" />
+          <stop offset="100%" stop-color="#C9184A" />
+        </linearGradient>
+
+        <linearGradient id="chopstickGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#C67D3B" />
+          <stop offset="50%" stop-color="#8F4B14" />
+          <stop offset="100%" stop-color="#592A05" />
+        </linearGradient>
+
+        <linearGradient id="girlDressGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#FF85A1" />
+          <stop offset="100%" stop-color="#D81B60" />
+        </linearGradient>
+
+        <radialGradient id="skinGrad" cx="45%" cy="38%" r="58%">
+          <stop offset="0%" stop-color="#FFEAD7" />
+          <stop offset="75%" stop-color="#FFD4B2" />
+          <stop offset="100%" stop-color="#EDB287" />
+        </radialGradient>
+
+        <radialGradient id="sunCoreGrad" cx="42%" cy="42%" r="58%">
+          <stop offset="0%" stop-color="#FFFDF0" />
+          <stop offset="45%" stop-color="#FFE14D" />
+          <stop offset="100%" stop-color="#FF9F1C" />
+        </radialGradient>
+
+        <linearGradient id="cloud3DGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#FFFFFF" />
+          <stop offset="75%" stop-color="#F2F9FF" />
+          <stop offset="100%" stop-color="#CFE6FA" />
+        </linearGradient>
+
+        <linearGradient id="clockRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#F3A85B" />
+          <stop offset="50%" stop-color="#C97327" />
+          <stop offset="100%" stop-color="#7B3E0A" />
+        </linearGradient>
+
+        <radialGradient id="clockFaceGrad" cx="45%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="#FFFFFF" />
+          <stop offset="82%" stop-color="#FFF7E5" />
+          <stop offset="100%" stop-color="#E6CFA9" />
+        </radialGradient>
+      </defs>
+
+      <!-- ====================================================================
+           1. COZY SUNLIT DINING ROOM BACKGROUND (Click to deselect)
+           ==================================================================== -->
+      <g id="room-background">
+        <!-- Upper Wall -->
+        <rect x="0" y="0" width="1920" height="710" fill="url(#wallGrad)" />
+        <!-- Lower Wainscoting Panel -->
+        <rect x="0" y="540" width="1920" height="170" fill="url(#wainscotGrad)" />
+        <rect x="0" y="528" width="1920" height="16" fill="#FFF7EB" stroke="#DFB382" stroke-width="3" />
+
+        <!-- Hardwood Floor -->
+        <rect x="0" y="705" width="1920" height="375" fill="url(#floorGrad)" />
+        <!-- Perspective Floor Planks -->
+        <g stroke="#8E4E1B" stroke-width="3" opacity="0.42">
+          <line x1="0" y1="775" x2="1920" y2="775" />
+          <line x1="0" y1="860" x2="1920" y2="860" />
+          <line x1="0" y1="965" x2="1920" y2="965" />
+          <line x1="360" y1="705" x2="120" y2="1080" />
+          <line x1="780" y1="705" x2="640" y2="1080" />
+          <line x1="1180" y1="705" x2="1280" y2="1080" />
+          <line x1="1580" y1="705" x2="1810" y2="1080" />
+        </g>
+
+        <!-- Warm Woven Dining Area Rug -->
+        <ellipse cx="960" cy="925" rx="760" ry="135" fill="#FFF2D6" stroke="#E5954E" stroke-width="14" />
+        <ellipse cx="960" cy="925" rx="710" ry="112" fill="none" stroke="#2EC4B6" stroke-width="5" stroke-dasharray="22 14" />
+
+        <!-- Large Sunlit Window on Left Wall (Animated Sun & Drifting 3D Clouds) -->
+        <g transform="translate(110, 55)" pointer-events="none">
+          <rect x="-14" y="-14" width="468" height="398" rx="28" fill="#D5965E" opacity="0.32" />
+          <rect x="0" y="0" width="440" height="370" rx="22" fill="url(#skyGrad)" stroke="#FFFFFF" stroke-width="16" />
+
+          <!-- Clipped Outdoor Sky Scene -->
+          <g clip-path="url(#windowSkyClip)">
+            <!-- Animated Glowing Morning Sun -->
+            <g transform="translate(105, 88)">
+              <!-- Pulsing Outer Warm Halo -->
+              <circle class="sun-halo-pulse" cx="0" cy="0" r="76" fill="#FFE066" opacity="0.45" />
+              <circle class="sun-halo-pulse" cx="0" cy="0" r="58" fill="#FFD166" opacity="0.55" />
+              <!-- Rotating Sunbeams Crown -->
+              <g class="sun-rays-spin" stroke="#FFD43B" stroke-width="6" stroke-linecap="round" opacity="0.9">
+                <line x1="0" y1="-68" x2="0" y2="-52" />
+                <line x1="0" y1="52" x2="0" y2="68" />
+                <line x1="-68" y1="0" x2="-52" y2="0" />
+                <line x1="52" y1="0" x2="68" y2="0" />
+                <line x1="-48" y1="-48" x2="-37" y2="-37" />
+                <line x1="37" y1="37" x2="48" y2="48" />
+                <line x1="48" y1="-48" x2="37" y2="-37" />
+                <line x1="-37" y1="37" x2="-48" y2="48" />
+                <line x1="-26" y1="-63" x2="-20" y2="-49" />
+                <line x1="20" y1="49" x2="26" y2="63" />
+                <line x1="-63" y1="-26" x2="-49" y2="-20" />
+                <line x1="49" y1="20" x2="63" y2="26" />
+                <line x1="26" y1="-63" x2="20" y2="-49" />
+                <line x1="-20" y1="49" x2="-26" y2="63" />
+                <line x1="63" y1="-26" x2="49" y2="-20" />
+                <line x1="-49" y1="20" x2="-63" y2="26" />
+              </g>
+              <!-- 3D Sun Sphere -->
+              <circle cx="0" cy="0" r="42" fill="url(#sunCoreGrad)" />
+              <!-- Subtle Specular Highlight -->
+              <ellipse cx="-12" cy="-14" rx="14" ry="8" transform="rotate(-24 -12 -14)" fill="#FFFFFF" opacity="0.65" />
+            </g>
+
+            <!-- Drifting Fluffy 3D Cloud 1 (Back / Slow) -->
+            <g class="cloud-drift-slow" opacity="0.88">
+              <g transform="translate(40, 148) scale(0.82)">
+                <ellipse cx="52" cy="18" rx="54" ry="22" fill="#CBE4F9" />
+                <ellipse cx="48" cy="10" rx="50" ry="26" fill="url(#cloud3DGrad)" />
+                <ellipse cx="14" cy="16" rx="34" ry="20" fill="url(#cloud3DGrad)" />
+                <ellipse cx="82" cy="16" rx="32" ry="19" fill="url(#cloud3DGrad)" />
+              </g>
+            </g>
+
+            <!-- Drifting Fluffy 3D Cloud 2 (Main / Medium Speed) -->
+            <g class="cloud-drift-medium" style="animation-delay: -11s;">
+              <g transform="translate(180, 92)">
+                <ellipse cx="52" cy="20" rx="64" ry="24" fill="#C5E2FA" />
+                <ellipse cx="50" cy="10" rx="58" ry="30" fill="url(#cloud3DGrad)" />
+                <ellipse cx="12" cy="18" rx="38" ry="24" fill="url(#cloud3DGrad)" />
+                <ellipse cx="88" cy="18" rx="36" ry="22" fill="url(#cloud3DGrad)" />
+              </g>
+            </g>
+
+            <!-- Drifting Fluffy 3D Cloud 3 (Foreground / Gentle Breeze) -->
+            <g class="cloud-drift-fast" style="animation-delay: -6s;" opacity="0.95">
+              <g transform="translate(95, 205) scale(0.9)">
+                <ellipse cx="46" cy="18" rx="56" ry="20" fill="#C5E2FA" />
+                <ellipse cx="44" cy="10" rx="48" ry="25" fill="url(#cloud3DGrad)" />
+                <ellipse cx="10" cy="16" rx="32" ry="19" fill="url(#cloud3DGrad)" />
+                <ellipse cx="78" cy="16" rx="30" ry="18" fill="url(#cloud3DGrad)" />
+              </g>
+            </g>
+
+            <!-- Rolling Green Garden Hills -->
+            <path d="M 8 295 Q 140 235 270 288 T 432 272 L 432 362 L 8 362 Z" fill="#80ED99" />
+            <path d="M 8 322 Q 210 278 432 318 L 432 362 L 8 362 Z" fill="#57CC99" />
+          </g>
+
+          <!-- Window Panes -->
+          <rect x="0" y="0" width="440" height="370" rx="22" fill="none" stroke="#FFFFFF" stroke-width="16" />
+          <line x1="220" y1="8" x2="220" y2="362" stroke="#FFFFFF" stroke-width="14" />
+          <line x1="8" y1="185" x2="432" y2="185" stroke="#FFFFFF" stroke-width="14" />
+          <!-- Curtains & Sill -->
+          <path d="M -18 -12 Q 52 155 -12 378 L -38 378 L -38 -12 Z" fill="#FF9F68" stroke="#D96B38" stroke-width="4" />
+          <path d="M 458 -12 Q 388 155 452 378 L 478 378 L 478 -12 Z" fill="#FF9F68" stroke="#D96B38" stroke-width="4" />
+          <rect x="-34" y="362" width="508" height="24" rx="10" fill="#FFFFFF" stroke="#D7BEA2" stroke-width="4" />
+        </g>
+
+        <!-- Working 3D Wooden Wall Clock with Swinging Pendulum & Real-Time Hands -->
+        <g id="wall-clock" transform="translate(1225, 165)" pointer-events="none">
+          <!-- Soft Wall Drop Shadow -->
+          <ellipse cx="8" cy="18" rx="92" ry="96" fill="rgba(90, 45, 10, 0.2)" />
+          <!-- Lower Pendulum Housing Box -->
+          <path d="M -42 58 L 42 58 L 32 156 Q 0 172 -32 156 Z" fill="url(#clockRimGrad)" stroke="#5E2D04" stroke-width="4" />
+          <rect x="-26" y="72" width="52" height="72" rx="12" fill="#3B1D04" stroke="#8C4A15" stroke-width="3" />
+          <!-- Swinging Golden Pendulum -->
+          <g transform="translate(0, 68)">
+            <g class="clock-pendulum-swing">
+              <line x1="0" y1="0" x2="0" y2="54" stroke="#FFD166" stroke-width="4.5" stroke-linecap="round" />
+              <circle cx="0" cy="58" r="14" fill="url(#sunCoreGrad)" stroke="#B86B00" stroke-width="3" />
+              <circle cx="-4" cy="54" r="4" fill="#FFFFFF" opacity="0.75" />
+            </g>
+          </g>
+          <!-- Top Decorative Wooden Crown -->
+          <path d="M -52 -72 Q 0 -112 52 -72 Z" fill="url(#clockRimGrad)" stroke="#5E2D04" stroke-width="4" />
+          <circle cx="0" cy="-95" r="10" fill="#FFD166" stroke="#8C4A15" stroke-width="3" />
+          <!-- 3D Outer Wooden Bezel -->
+          <circle cx="0" cy="0" r="86" fill="url(#clockRimGrad)" stroke="#5E2D04" stroke-width="5" />
+          <circle cx="0" cy="0" r="74" fill="#9E5216" />
+          <!-- Cream Clock Dial Face -->
+          <circle cx="0" cy="0" r="68" fill="url(#clockFaceGrad)" stroke="#C7985E" stroke-width="3" />
+          <!-- 12 Hour Markers (4 Major Cardinal Dots + 8 Hour Ticks) -->
+          <g fill="#7B3E0A" stroke="#7B3E0A" stroke-linecap="round">
+            <circle cx="0" cy="-55" r="5" fill="#E63946" stroke="none" />
+            <circle cx="55" cy="0" r="5" fill="#2EC4B6" stroke="none" />
+            <circle cx="0" cy="55" r="5" fill="#FF9F1C" stroke="none" />
+            <circle cx="-55" cy="0" r="5" fill="#3A86FF" stroke="none" />
+            <line x1="27.5" y1="-47.6" x2="24" y2="-41.5" stroke-width="4" />
+            <line x1="47.6" y1="-27.5" x2="41.5" y2="-24" stroke-width="4" />
+            <line x1="47.6" y1="27.5" x2="41.5" y2="24" stroke-width="4" />
+            <line x1="27.5" y1="47.6" x2="24" y2="41.5" stroke-width="4" />
+            <line x1="-27.5" y1="47.6" x2="-24" y2="41.5" stroke-width="4" />
+            <line x1="-47.6" y1="27.5" x2="-41.5" y2="24" stroke-width="4" />
+            <line x1="-47.6" y1="-27.5" x2="-41.5" y2="-24" stroke-width="4" />
+            <line x1="-27.5" y1="-47.6" x2="-24" y2="-41.5" stroke-width="4" />
+          </g>
+          <!-- Moving Clock Hands (Updated in real time via JS) -->
+          <g id="clock-hour-hand" transform="rotate(300)">
+            <line x1="0" y1="7" x2="0" y2="-34" stroke="#3B1E0D" stroke-width="7.5" stroke-linecap="round" />
+          </g>
+          <g id="clock-minute-hand" transform="rotate(60)">
+            <line x1="0" y1="9" x2="0" y2="-48" stroke="#1D3557" stroke-width="5.5" stroke-linecap="round" />
+          </g>
+          <g id="clock-second-hand" transform="rotate(180)">
+            <line x1="0" y1="12" x2="0" y2="-52" stroke="#E63946" stroke-width="3" stroke-linecap="round" />
+            <circle cx="0" cy="-38" r="4" fill="#E63946" />
+          </g>
+          <!-- Center Brass Pin & Curved Glass Reflection -->
+          <circle cx="0" cy="0" r="7" fill="#FFB703" stroke="#7B3E0A" stroke-width="2.5" />
+          <path d="M -48 -28 A 56 56 0 0 1 38 -38" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.65" />
+        </g>
+
+        <!-- Framed Botanical Picture & Decorative Shelf on Right Wall -->
+        <g transform="translate(1480, 88)" pointer-events="none">
+          <rect x="0" y="0" width="220" height="165" rx="16" fill="#FFFFFF" stroke="#D4873F" stroke-width="10" />
+          <rect x="18" y="18" width="184" height="129" rx="8" fill="#FFF7E8" />
+          <circle cx="85" cy="92" r="28" fill="#FF595E" />
+          <path d="M 85 60 Q 96 48 106 58" fill="none" stroke="#6A994E" stroke-width="5" stroke-linecap="round" />
+          <circle cx="132" cy="98" r="24" fill="#FFCA3A" />
+        </g>
+
+        <!-- Back Chair Behind Center Table (Background Decor) -->
+        <g transform="translate(940, 415)">
+          <rect x="-110" y="-120" width="24" height="190" rx="10" fill="url(#chairWoodGrad)" stroke="#5C2E09" stroke-width="4" />
+          <rect x="86" y="-120" width="24" height="190" rx="10" fill="url(#chairWoodGrad)" stroke="#5C2E09" stroke-width="4" />
+          <path d="M -110 -100 Q 0 -128 110 -100 L 110 -58 Q 0 -84 -110 -58 Z" fill="url(#chairWoodGrad)" stroke="#5C2E09" stroke-width="4" />
+          <path d="M -104 -36 Q 0 -58 104 -36 L 104 -4 Q 0 -24 -104 -4 Z" fill="url(#chairWoodGrad)" stroke="#5C2E09" stroke-width="4" />
+        </g>
+
+        <!-- ==================================================================
+             CUTE 3D CARTOON GIRL (Standing happily beside the dining table)
+             ================================================================== -->
+        <g id="cute-girl" transform="translate(360, 425)">
+          <!-- Floor Shadow -->
+          <ellipse cx="0" cy="365" rx="105" ry="30" fill="rgba(74, 44, 17, 0.22)" />
+          <!-- Back Brown Hair -->
+          <path d="M -96 -95 C -132 -15, -125 120, -78 162 C -28 184, 28 184, 78 162 C 125 120, 132 -15, 96 -95 Z" fill="#5A3118" stroke="#3B1E0D" stroke-width="4" />
+          <!-- Legs & Mary-Jane Shoes -->
+          <rect x="-46" y="225" width="30" height="115" rx="14" fill="url(#skinGrad)" stroke="#DDA17A" stroke-width="2" />
+          <rect x="16" y="225" width="30" height="115" rx="14" fill="url(#skinGrad)" stroke="#DDA17A" stroke-width="2" />
+          <ellipse cx="-31" cy="348" rx="28" ry="15" fill="#E63946" stroke="#8C1823" stroke-width="3.5" />
+          <ellipse cx="31" cy="348" rx="28" ry="15" fill="#E63946" stroke="#8C1823" stroke-width="3.5" />
+          <!-- Dress & White Apron -->
+          <path d="M -60 54 L 60 54 L 98 245 Q 0 265 -98 245 Z" fill="url(#girlDressGrad)" stroke="#A4133C" stroke-width="4" />
+          <path d="M -40 60 L 40 60 L 64 232 Q 0 246 -64 232 Z" fill="#FFFDF9" stroke="#F4ACB7" stroke-width="3.5" />
+          <path d="M -44 54 Q -22 82 0 62 Q 22 82 44 54 Z" fill="#FFFFFF" stroke="#E5989B" stroke-width="3.5" />
+          <!-- Arms -->
+          <path d="M -58 68 C -106 96, -122 148, -86 176" fill="none" stroke="url(#skinGrad)" stroke-width="30" stroke-linecap="round" />
+          <circle cx="-84" cy="178" r="18" fill="url(#skinGrad)" stroke="#DDA17A" stroke-width="3" />
+          <path d="M 58 68 C 102 92, 128 65, 152 36" fill="none" stroke="url(#skinGrad)" stroke-width="30" stroke-linecap="round" />
+          <circle cx="154" cy="34" r="18" fill="url(#skinGrad)" stroke="#DDA17A" stroke-width="3" />
+          <!-- Neck & 3D Head -->
+          <rect x="-20" y="22" width="40" height="38" rx="14" fill="url(#skinGrad)" />
+          <ellipse cx="0" cy="-52" rx="92" ry="84" fill="url(#skinGrad)" stroke="#DDA17A" stroke-width="4" />
+          <!-- Rosy Cheeks -->
+          <ellipse cx="-52" cy="-32" rx="20" ry="11" fill="#FF8FA3" opacity="0.62" />
+          <ellipse cx="52" cy="-32" rx="20" ry="11" fill="#FF8FA3" opacity="0.62" />
+          <!-- Big Expressive 3D Cartoon Eyes -->
+          <g id="girl-eyes">
+            <ellipse cx="-35" cy="-58" rx="22" ry="25" fill="#FFFFFF" stroke="#3B1E0D" stroke-width="3.5" />
+            <circle cx="-32" cy="-58" r="16" fill="#4A2511" />
+            <circle cx="-32" cy="-58" r="9" fill="#1F0E05" />
+            <circle cx="-38" cy="-65" r="6.5" fill="#FFFFFF" />
+            <circle cx="-26" cy="-50" r="3" fill="#FFFFFF" />
+
+            <ellipse cx="35" cy="-58" rx="22" ry="25" fill="#FFFFFF" stroke="#3B1E0D" stroke-width="3.5" />
+            <circle cx="32" cy="-58" r="16" fill="#4A2511" />
+            <circle cx="32" cy="-58" r="9" fill="#1F0E05" />
+            <circle cx="26" cy="-65" r="6.5" fill="#FFFFFF" />
+            <circle cx="38" cy="-50" r="3" fill="#FFFFFF" />
+
+            <path d="M -55 -90 Q -35 -102 -15 -90" fill="none" stroke="#4A2511" stroke-width="5.5" stroke-linecap="round" />
+            <path d="M 15 -90 Q 35 -102 55 -90" fill="none" stroke="#4A2511" stroke-width="5.5" stroke-linecap="round" />
+          </g>
+          <!-- Cute Nose & Happy Smile -->
+          <path d="M -4 -43 Q 0 -35 6 -42" fill="none" stroke="#D2906C" stroke-width="4" stroke-linecap="round" />
+          <path id="girl-mouth" d="M -26 -20 Q 0 4 26 -20" fill="#E63946" stroke="#800F2F" stroke-width="4" stroke-linecap="round" />
+          <!-- Front Hair Bangs -->
+          <path d="M -92 -66 C -84 -138, 84 -138, 92 -66 C 65 -104, 28 -80, 0 -108 C -28 -80, -65 -104, -92 -66 Z" fill="#6F3D1F" stroke="#3B1E0D" stroke-width="4" />
+          <!-- Signature Pink Hair Bow -->
+          <g transform="translate(55, -126) rotate(14)">
+            <path d="M 0 0 C -40 -36, -60 26, -6 18 Z" fill="#FF4D8D" stroke="#A4133C" stroke-width="4" />
+            <path d="M 0 0 C 40 -36, 60 26, 6 18 Z" fill="#FF4D8D" stroke="#A4133C" stroke-width="4" />
+            <circle cx="0" cy="5" r="13" fill="#FF85A1" stroke="#A4133C" stroke-width="4" />
+          </g>
+        </g>
+
+        <!-- Warm Shimmering Sunlight Ray Streaming Across Room -->
+        <polygon class="sunbeam-shimmer" points="120,60 530,60 1320,760 480,760" fill="url(#sunBeamGrad)" pointer-events="none" />
+      </g>
+
+      <!-- ====================================================================
+           2. TEN CLICKABLE 3D VOCABULARY OBJECTS LAYER
+           ==================================================================== -->
+      <g id="objects-stage">
+
+        <!-- OBJECT 1: TABLE (Cái bàn) -->
+        <g id="obj-table" class="vocab-object" data-word="Table" data-audio="sounds/table.mp3" data-scale="1.08" data-label-x="50" data-label-y="86" tabindex="0" role="button" aria-label="Table">
+          <!-- Floor Shadow -->
+          <ellipse cx="945" cy="968" rx="495" ry="68" fill="rgba(55, 26, 4, 0.28)" pointer-events="none" />
+          <!-- Back Table Legs -->
+          <rect x="575" y="655" width="38" height="255" rx="14" fill="#8C4814" stroke="#542705" stroke-width="4" />
+          <rect x="1275" y="655" width="38" height="255" rx="14" fill="#8C4814" stroke="#542705" stroke-width="4" />
+          <!-- Front Table Legs -->
+          <rect x="495" y="745" width="48" height="248" rx="16" fill="url(#tableRimGrad)" stroke="#441E02" stroke-width="4" />
+          <rect x="1348" y="745" width="48" height="248" rx="16" fill="url(#tableRimGrad)" stroke="#441E02" stroke-width="4" />
+          <!-- 3D Table Front Apron Edge -->
+          <path d="M 455 738 L 1435 738 L 1420 788 Q 945 808 470 788 Z" fill="url(#tableRimGrad)" stroke="#441E02" stroke-width="4" />
+          <!-- Large Perspective Wooden Tabletop -->
+          <path d="M 565 495 L 1325 495 C 1385 495, 1470 712, 1440 744 C 1410 770, 480 770, 450 744 C 420 712, 505 495, 565 495 Z" fill="url(#tableTopGrad)" stroke="#753B0B" stroke-width="5" />
+          <!-- Wood Grain Specular Highlights -->
+          <path d="M 600 548 Q 945 534 1290 548" fill="none" stroke="#F9C78E" stroke-width="4" opacity="0.45" stroke-linecap="round" pointer-events="none" />
+          <path d="M 520 695 Q 945 712 1370 695" fill="none" stroke="#9D5014" stroke-width="4" opacity="0.42" stroke-linecap="round" pointer-events="none" />
+        </g>
+
+        <!-- OBJECT 2: CHAIR (Cái ghế) -->
+        <g id="obj-chair" class="vocab-object" data-word="Chair" data-audio="sounds/chair.mp3" data-scale="1.22" data-label-x="82" data-label-y="34" tabindex="0" role="button" aria-label="Chair">
+          <g transform="translate(1595, 710)">
+            <ellipse cx="0" cy="215" rx="115" ry="34" fill="rgba(55, 26, 4, 0.26)" pointer-events="none" />
+            <!-- Back & Front Chair Legs -->
+            <rect x="-84" y="60" width="24" height="150" rx="10" fill="url(#chairWoodGrad)" stroke="#542705" stroke-width="4" />
+            <rect x="62" y="74" width="24" height="144" rx="10" fill="url(#chairWoodGrad)" stroke="#542705" stroke-width="4" />
+            <rect x="-48" y="42" width="20" height="134" rx="8" fill="#85430F" stroke="#542705" stroke-width="3" />
+            <!-- High 3D Wooden Backrest -->
+            <path d="M 46 -185 L 80 -170 L 80 70 L 46 70 Z" fill="url(#chairWoodGrad)" stroke="#542705" stroke-width="4" />
+            <path d="M -28 -204 L 4 -192 L 4 50 L -28 50 Z" fill="url(#chairWoodGrad)" stroke="#542705" stroke-width="4" />
+            <path d="M -34 -188 L 86 -158 L 86 -105 L -34 -135 Z" fill="url(#chairWoodGrad)" stroke="#542705" stroke-width="4" />
+            <path d="M -30 -98 L 82 -68 L 82 -26 L -30 -56 Z" fill="url(#chairWoodGrad)" stroke="#542705" stroke-width="4" />
+            <!-- Soft Rounded Cushion Seat -->
+            <polygon points="-98,46 16,16 96,48 -18,84" fill="url(#cushionGrad)" stroke="#962C0D" stroke-width="4" stroke-linejoin="round" />
+            <polygon points="-98,46 -18,84 -18,105 -98,67" fill="#C44118" stroke="#962C0D" stroke-width="3.5" />
+            <polygon points="-18,84 96,48 96,69 -18,105" fill="#9B2E0C" stroke="#6E1E05" stroke-width="3.5" />
+          </g>
+        </g>
+
+        <!-- OBJECT 10: NAPKIN (Khăn ăn - Left of Fork) -->
+        <g id="obj-napkin" class="vocab-object" data-word="Napkin" data-audio="sounds/napkin.mp3" data-scale="1.52" data-label-x="31" data-label-y="43" tabindex="0" role="button" aria-label="Napkin">
+          <g transform="translate(595, 650)">
+            <!-- Invisible Generous Non-Overlapping Hit Pad -->
+            <rect x="-66" y="-66" width="132" height="132" rx="18" fill="transparent" />
+            <polygon points="-50,-60 52,-52 60,60 -56,54" fill="rgba(55,26,4,0.22)" transform="translate(6,9)" />
+            <path d="M -48 -58 L 44 -58 Q 56 -58 56 -46 L 56 52 Q 56 64 44 64 L -48 64 Q -60 64 -60 52 L -60 -46 Q -60 -58 -48 -58 Z" fill="url(#napkinPinkGrad)" stroke="#9E113A" stroke-width="3.5" />
+            <rect x="-45" y="-43" width="86" height="92" rx="8" fill="none" stroke="#FFD2DF" stroke-width="3.5" stroke-dasharray="9 7" />
+            <path d="M 14 -58 L 56 -16 L 14 -16 Z" fill="#FFD2DF" stroke="#9E113A" stroke-width="3" stroke-linejoin="round" />
+          </g>
+        </g>
+
+        <!-- OBJECT 7: FORK (Cái nĩa - Left of Plate) -->
+        <g id="obj-fork" class="vocab-object" data-word="Fork" data-audio="sounds/fork.mp3" data-scale="1.58" data-label-x="38" data-label-y="41" tabindex="0" role="button" aria-label="Fork">
+          <g transform="translate(725, 650)">
+            <rect x="-38" y="-92" width="76" height="184" rx="20" fill="transparent" />
+            <ellipse cx="4" cy="8" rx="20" ry="88" fill="rgba(55,26,4,0.2)" />
+            <rect x="-12" y="6" width="24" height="82" rx="12" fill="url(#handleBlueGrad)" stroke="#005F92" stroke-width="3" />
+            <path d="M -6 8 L -6 -18 L -22 -32 L -22 -82 C -22 -86, -15 -86, -15 -82 L -15 -40 L -4 -40 L -4 -82 C -4 -86, 4 -86, 4 -82 L 4 -40 L 15 -40 L 15 -82 C 15 -86, 22 -86, 22 -82 L 22 -32 L 6 -18 L 6 8 Z" fill="url(#metalGrad)" stroke="#5E7387" stroke-width="3" stroke-linejoin="round" />
+            <path d="M -4 20 L -4 70" fill="none" stroke="#CAF0F8" stroke-width="4.5" stroke-linecap="round" opacity="0.85" />
+          </g>
+        </g>
+
+        <!-- OBJECT 4: BOWL (Cái bát - Upper Left Above Plate) -->
+        <g id="obj-bowl" class="vocab-object" data-word="Bowl" data-audio="sounds/bowl.mp3" data-scale="1.5" data-label-x="43" data-label-y="32" tabindex="0" role="button" aria-label="Bowl">
+          <g transform="translate(825, 535)">
+            <ellipse cx="0" cy="8" rx="92" ry="52" fill="transparent" />
+            <ellipse cx="0" cy="36" rx="76" ry="28" fill="rgba(55,26,4,0.26)" />
+            <path d="M -45 30 L 45 30 L 36 42 Q 0 50 -36 42 Z" fill="#0E5C53" />
+            <path d="M -82 -14 C -78 46, 78 46, 82 -14 Z" fill="url(#bowlExtGrad)" stroke="#0D574F" stroke-width="3.5" />
+            <path d="M -76 -3 Q 0 17 76 -3" fill="none" stroke="#FFBF3C" stroke-width="7" opacity="0.92" />
+            <ellipse cx="0" cy="-14" rx="82" ry="30" fill="#E8F8F5" stroke="#188B7F" stroke-width="4" />
+            <ellipse cx="0" cy="-11" rx="70" ry="23" fill="#CBEZE7" />
+            <path d="M -52 9 Q -25 25 14 22" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.75" />
+          </g>
+        </g>
+
+        <!-- OBJECT 5: CUP (Cái cốc - Upper Right Above Plate) -->
+        <g id="obj-cup" class="vocab-object" data-word="Cup" data-audio="sounds/cup.mp3" data-scale="1.55" data-label-x="56" data-label-y="31" tabindex="0" role="button" aria-label="Cup">
+          <g transform="translate(1078, 532)">
+            <rect x="-64" y="-52" width="142" height="118" rx="22" fill="transparent" />
+            <ellipse cx="0" cy="48" rx="52" ry="20" fill="rgba(55,26,4,0.25)" />
+            <!-- Handle -->
+            <path d="M 36 -14 C 68 -20, 68 32, 34 28" fill="none" stroke="#C87200" stroke-width="15" stroke-linecap="round" />
+            <path d="M 36 -14 C 64 -17, 64 28, 34 28" fill="none" stroke="#FFE066" stroke-width="7" stroke-linecap="round" />
+            <!-- Cup Body -->
+            <path d="M -45 -32 L -36 36 C -34 54, 34 54, 36 36 L 45 -32 Z" fill="url(#cupExtGrad)" stroke="#A65E00" stroke-width="3.5" />
+            <polygon points="0,-3 6,8 18,10 9,18 11,31 0,24 -11,31 -9,18 -18,10 -6,8" fill="#FFFFFF" opacity="0.88" />
+            <!-- Rim & Drink -->
+            <ellipse cx="0" cy="-32" rx="45" ry="17" fill="#FFF8E7" stroke="#A65E00" stroke-width="3.5" />
+            <ellipse cx="0" cy="-29" rx="38" ry="12.5" fill="#72EFDD" />
+            <path d="M -28 -8 L -24 28" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.78" />
+          </g>
+        </g>
+
+        <!-- OBJECT 3: PLATE (Cái đĩa - Center Front Place Setting) -->
+        <g id="obj-plate" class="vocab-object" data-word="Plate" data-audio="sounds/plate.mp3" data-scale="1.42" data-label-x="48" data-label-y="43" tabindex="0" role="button" aria-label="Plate">
+          <g transform="translate(920, 665)">
+            <ellipse cx="0" cy="12" rx="134" ry="88" fill="rgba(55,26,4,0.24)" />
+            <ellipse cx="0" cy="0" rx="130" ry="85" fill="url(#plateRimGrad)" stroke="#9EB6CD" stroke-width="4" />
+            <ellipse cx="0" cy="0" rx="110" ry="71" fill="none" stroke="#56A8E8" stroke-width="5" stroke-dasharray="16 9" opacity="0.68" />
+            <ellipse cx="0" cy="3" rx="92" ry="60" fill="url(#plateWellGrad)" stroke="#B8CCE0" stroke-width="3" />
+            <path d="M -78 -40 Q -28 -64 44 -46" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.88" />
+          </g>
+        </g>
+
+        <!-- OBJECT 8: KNIFE (Con dao ăn - Right of Plate, Blade Inward) -->
+        <g id="obj-knife" class="vocab-object" data-word="Knife" data-audio="sounds/knife.mp3" data-scale="1.58" data-label-x="58" data-label-y="41" tabindex="0" role="button" aria-label="Knife">
+          <g transform="translate(1105, 652)">
+            <rect x="-36" y="-92" width="72" height="184" rx="18" fill="transparent" />
+            <ellipse cx="4" cy="8" rx="19" ry="90" fill="rgba(55,26,4,0.2)" />
+            <rect x="-11" y="8" width="22" height="78" rx="11" fill="url(#handleBlueGrad)" stroke="#005F92" stroke-width="3" />
+            <path d="M 7 11 L 7 -75 C 7 -86, -20 -80, -20 -52 C -20 -24, -17 -3, -7 11 Z" fill="url(#metalGrad)" stroke="#5E7387" stroke-width="3" />
+            <path d="M -13 -62 C -16 -42, -14 -20, -8 3" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" />
+            <path d="M -4 22 L -4 70" fill="none" stroke="#CAF0F8" stroke-width="4.5" stroke-linecap="round" opacity="0.85" />
+          </g>
+        </g>
+
+        <!-- OBJECT 6: SPOON (Cái thìa - Right of Knife) -->
+        <g id="obj-spoon" class="vocab-object" data-word="Spoon" data-audio="sounds/spoon.mp3" data-scale="1.58" data-label-x="62" data-label-y="41" tabindex="0" role="button" aria-label="Spoon">
+          <g transform="translate(1192, 652)">
+            <rect x="-38" y="-92" width="76" height="184" rx="18" fill="transparent" />
+            <ellipse cx="4" cy="8" rx="22" ry="88" fill="rgba(55,26,4,0.2)" />
+            <rect x="-11" y="4" width="22" height="82" rx="11" fill="url(#handleCoralGrad)" stroke="#9C2D07" stroke-width="3" />
+            <rect x="-5.5" y="-20" width="11" height="30" rx="4" fill="url(#metalGrad)" stroke="#5E7387" stroke-width="2.5" />
+            <ellipse cx="0" cy="-48" rx="27" ry="37" fill="url(#metalGrad)" stroke="#5E7387" stroke-width="3" />
+            <ellipse cx="-2" cy="-48" rx="17" ry="26" fill="#EBF2F7" opacity="0.72" />
+            <path d="M -12 -65 Q -17 -48 -9 -32" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" />
+            <path d="M -4 18 L -4 70" fill="none" stroke="#FFC1B0" stroke-width="4.5" stroke-linecap="round" opacity="0.82" />
+          </g>
+        </g>
+
+        <!-- OBJECT 9: CHOPSTICKS (Đôi đũa - Right of Spoon) -->
+        <g id="obj-chopsticks" class="vocab-object" data-word="Chopsticks" data-audio="sounds/chopsticks.mp3" data-scale="1.55" data-label-x="68" data-label-y="41" tabindex="0" role="button" aria-label="Chopsticks">
+          <g transform="translate(1288, 648)">
+            <rect x="-42" y="-96" width="84" height="192" rx="18" fill="transparent" />
+            <ellipse cx="5" cy="8" rx="20" ry="94" fill="rgba(55,26,4,0.2)" />
+            <!-- Ceramic Chopstick Rest -->
+            <rect x="-32" y="-26" width="64" height="20" rx="10" fill="#2EC4B6" stroke="#0F6B61" stroke-width="3" />
+            <!-- Left Stick -->
+            <polygon points="-13,88 -4,88 -3,-88 -9,-88" fill="url(#chopstickGrad)" stroke="#421C02" stroke-width="2.2" />
+            <rect x="-13" y="54" width="9" height="22" fill="#FFBF3C" />
+            <!-- Right Stick -->
+            <polygon points="4,88 13,88 10,-88 4,-88" fill="url(#chopstickGrad)" stroke="#421C02" stroke-width="2.2" />
+            <rect x="4" y="54" width="9" height="22" fill="#FF6B35" />
+          </g>
+        </g>
+
+        <!-- Dimming Backdrop Overlay & Top Focus Slot -->
+        <rect id="dim-overlay" x="0" y="0" width="1920" height="1080" />
+        <g id="focus-top-slot"></g>
+      </g>
+    </svg>
+
+    <!-- ======================================================================
+         FLOATING ENGLISH WORD + SPEAKER BUTTON (Hidden on initial load)
+         ====================================================================== -->
+    <div id="word-callout" aria-live="polite">
+      <button id="speaker-btn" type="button" aria-label="Listen to pronunciation">
+        <svg viewBox="0 0 24 24">
+          <path d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07l-1.41-1.41a3 3 0 0 0 0-4.24l1.41-1.42zm2.83-2.83a9 9 0 0 1 0 12.73l-1.41-1.41a7 7 0 0 0 0-9.9l1.41-1.42z"/>
+        </svg>
+      </button>
+      <span id="word-label"></span>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * INTERACTIVE 3D VOCABULARY – IN THE DINING ROOM
+     * Pure discovery experience:
+     * - Zero text on initial load.
+     * - Click any of the 10 objects to smoothly enlarge it in focus, dim the background,
+     *   show its English name + speaker button, and play its pronunciation once.
+     * - Click another object to switch directly, or click empty space to reset.
+     */
+    (function () {
+      const stage = document.getElementById('stage-16x9');
+      const svg = document.getElementById('scene-svg');
+      const objectsStage = document.getElementById('objects-stage');
+      const focusTopSlot = document.getElementById('focus-top-slot');
+      const wordCallout = document.getElementById('word-callout');
+      const wordLabel = document.getElementById('word-label');
+      const speakerBtn = document.getElementById('speaker-btn');
+      const girlMouth = document.getElementById('girl-mouth');
+      const vocabObjects = Array.from(document.querySelectorAll('.vocab-object'));
+
+      // Preserve original DOM order so objects always return to their proper depth layer
+      const originalNextSiblingMap = new Map();
+      vocabObjects.forEach((el) => {
+        originalNextSiblingMap.set(el, el.nextSibling);
+      });
+
+      let selectedEl = null;
+      let currentAudio = null;
+
+      /* ======================================================================
+         PRELOADED MP3 AUDIO ENGINE (Strictly uses local files in sounds/ folder)
+         ====================================================================== */
+      const audioCache = new Map();
+
+      function preloadAudioFiles() {
+        vocabObjects.forEach((el) => {
+          const mp3Path = el.getAttribute('data-audio');
+          if (mp3Path && !audioCache.has(mp3Path)) {
+            const audio = new Audio(mp3Path);
+            audio.preload = 'auto';
+            audioCache.set(mp3Path, audio);
+          }
+        });
+      }
+
+      function setSpeakingVisual(active) {
+        speakerBtn.classList.toggle('speaking', active);
+        if (girlMouth) {
+          girlMouth.setAttribute(
+            'd',
+            active ? 'M -22 -18 Q 0 18 22 -18 Z' : 'M -26 -20 Q 0 4 26 -20'
+          );
+        }
+      }
+
+      function stopAllAudio() {
+        if (currentAudio) {
+          try {
+            currentAudio.pause();
+            currentAudio.currentTime = 0;
+          } catch (e) {}
+          currentAudio = null;
+        }
+        setSpeakingVisual(false);
+      }
+
+      function playPronunciation(word, mp3File) {
+        stopAllAudio();
+        if (!mp3File) return;
+
+        let audio = audioCache.get(mp3File);
+        if (!audio) {
+          audio = new Audio(mp3File);
+          audioCache.set(mp3File, audio);
+        }
+
+        currentAudio = audio;
+        audio.currentTime = 0;
+        setSpeakingVisual(true);
+
+        audio.onended = () => {
+          if (currentAudio === audio) {
+            setSpeakingVisual(false);
+            currentAudio = null;
+          }
+        };
+
+        audio.onerror = () => {
+          if (currentAudio === audio) {
+            setSpeakingVisual(false);
+            currentAudio = null;
+          }
+        };
+
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {
+            if (currentAudio === audio) {
+              setSpeakingVisual(false);
+              currentAudio = null;
+            }
+          });
+        }
+      }
+
+      /* ======================================================================
+         OBJECT FOCUS, ENLARGEMENT & WORD DISPLAY
+         ====================================================================== */
+      function restoreElementLayer(el) {
+        if (!el) return;
+        el.classList.remove('active-focus');
+        el.style.transform = '';
+        const refNode = originalNextSiblingMap.get(el);
+        if (refNode && refNode.parentNode === objectsStage) {
+          objectsStage.insertBefore(el, refNode);
+        } else {
+          objectsStage.insertBefore(el, document.getElementById('dim-overlay'));
+        }
+      }
+
+      function selectObject(el) {
+        if (!el) return;
+
+        // If another object was selected, return it smoothly to its original layer
+        if (selectedEl && selectedEl !== el) {
+          restoreElementLayer(selectedEl);
+        }
+
+        selectedEl = el;
+        stage.classList.add('has-selection');
+
+        // Move selected object into the top focus slot above the dimming layer
+        focusTopSlot.appendChild(el);
+
+        // Force style recalc so scale transition animates smoothly
+        void el.offsetWidth;
+
+        const scale = parseFloat(el.getAttribute('data-scale')) || 1.45;
+        el.classList.add('active-focus');
+        el.style.transform = `scale(${scale})`;
+
+        // Position and show the single English word + speaker icon near the object
+        const word = el.getAttribute('data-word');
+        const audioFile = el.getAttribute('data-audio');
+        const labelX = parseFloat(el.getAttribute('data-label-x')) || 50;
+        const labelY = parseFloat(el.getAttribute('data-label-y')) || 40;
+
+        wordLabel.textContent = word;
+        wordCallout.style.left = `${labelX}%`;
+        wordCallout.style.top = `${labelY}%`;
+        wordCallout.classList.add('visible');
+
+        // Automatically play the English pronunciation once
+        playPronunciation(word, audioFile);
+      }
+
+      function clearSelection() {
+        if (!selectedEl) return;
+        stopAllAudio();
+        restoreElementLayer(selectedEl);
+        selectedEl = null;
+        stage.classList.remove('has-selection');
+        wordCallout.classList.remove('visible');
+      }
+
+      /* ======================================================================
+         EVENT LISTENERS (Mouse, Touch & Keyboard)
+         ====================================================================== */
+      vocabObjects.forEach((el) => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectObject(el);
+        });
+
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            selectObject(el);
+          }
+        });
+      });
+
+      // Speaker icon replays the currently selected object's pronunciation
+      speakerBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!selectedEl) return;
+        const word = selectedEl.getAttribute('data-word');
+        const audioFile = selectedEl.getAttribute('data-audio');
+        playPronunciation(word, audioFile);
+      });
+
+      // Prevent clicks on the word badge itself from closing the selection
+      wordCallout.addEventListener('click', (e) => {
+        e.stopPropagation();
+      });
+
+      // Clicking anywhere on empty space returns the scene to its original state
+      svg.addEventListener('click', () => {
+        clearSelection();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          clearSelection();
+        }
+      });
+
+      /* ======================================================================
+         REAL-TIME WORKING WALL CLOCK ENGINE
+         ====================================================================== */
+      const hourHand = document.getElementById('clock-hour-hand');
+      const minuteHand = document.getElementById('clock-minute-hand');
+      const secondHand = document.getElementById('clock-second-hand');
+
+      function updateWallClock() {
+        const now = new Date();
+        const ms = now.getMilliseconds();
+        const seconds = now.getSeconds() + ms / 1000;
+        const minutes = now.getMinutes() + seconds / 60;
+        const hours = (now.getHours() % 12) + minutes / 60;
+
+        const secDeg = seconds * 6;
+        const minDeg = minutes * 6;
+        const hourDeg = hours * 30;
+
+        if (secondHand) secondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)})`);
+        if (minuteHand) minuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)})`);
+        if (hourHand) hourHand.setAttribute('transform', `rotate(${hourDeg.toFixed(2)})`);
+
+        requestAnimationFrame(updateWallClock);
+      }
+
+      requestAnimationFrame(updateWallClock);
+      preloadAudioFiles();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WILD ANIMALS 1 - 2 - 3</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+      background: linear-gradient(135deg, #eef7ff 0%, #f5fbf4 50%, #fff7ed 100%);
+      color: #1e293b;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 1200px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 36px;
+      font-weight: 900;
+      color: #e53935;
+      letter-spacing: 1px;
+      text-shadow: 2px 2px 0 #ffffff;
+    }
+
+    .header p {
+      margin: 8px 0 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .units-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .unit-card {
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 20px;
+      border: 3px solid #e2e8f0;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .unit-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 18px 36px rgba(15, 23, 42, 0.13);
+    }
+
+    .unit-1 { border-color: #f97316; }
+    .unit-2 { border-color: #3b82f6; }
+    .unit-3 { border-color: #10b981; }
+
+    .unit-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .unit-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+    }
+
+    .unit-1 .unit-title { color: #ea580c; }
+    .unit-2 .unit-title { color: #2563eb; }
+    .unit-3 .unit-title { color: #059669; }
+
+    .unit-badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .unit-1 .unit-badge { background: #f97316; }
+    .unit-2 .unit-badge { background: #3b82f6; }
+    .unit-3 .unit-badge { background: #10b981; }
+
+    .animals-preview {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+      flex: 1;
+    }
+
+    .animal-chip {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .animal-chip:hover {
+      transform: scale(1.05);
+      background: #fffbeb;
+      border-color: #f59e0b;
+    }
+
+    .animal-chip.playing {
+      background: #dcfce7;
+      border-color: #16a34a;
+      transform: scale(1.06);
+    }
+
+    .animal-chip img {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+    }
+
+    .animal-chip span {
+      margin-top: 4px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      text-align: center;
+    }
+
+    .open-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 14px;
+      text-decoration: none;
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .open-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+    }
+
+    .open-btn:active {
+      transform: translateY(0);
+    }
+
+    .unit-1 .open-btn { background: linear-gradient(135deg, #f97316, #ea580c); }
+    .unit-2 .open-btn { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .unit-3 .open-btn { background: linear-gradient(135deg, #10b981, #059669); }
+
+    @media (max-width: 960px) {
+      .units-grid {
+        grid-template-columns: 1fr;
+        max-width: 520px;
+        margin: 0 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1>🐾 WILD ANIMALS — CHỌN BÀI HỌC</h1>
+      <p>Bấm vào từng con vật để nghe phát âm, hoặc chọn bài học bên dưới</p>
+    </div>
+
+    <div class="units-grid">
+      <!-- WILD ANIMALS 1 -->
+      <section class="unit-card unit-1">
+        <div>
+          <div class="unit-head">
+            <h2 class="unit-title">🐯 WILD ANIMALS 1</h2>
+            <span class="unit-badge">31 hoạt động</span>
+          </div>
+          <div class="animals-preview">
+            <div class="animal-chip" data-sound="WILD ANIMAL 01/sounds/tiger.mp3">
+              <img src="WILD ANIMAL 01/images/tiger.png" alt="tiger" />
+              <span>tiger</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMAL 01/sounds/bear.mp3">
+              <img src="WILD ANIMAL 01/images/bear.png" alt="bear" />
+              <span>bear</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMAL 01/sounds/elephant.mp3">
+              <img src="WILD ANIMAL 01/images/elephant.png" alt="elephant" />
+              <span>elephant</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMAL 01/sounds/lion.mp3">
+              <img src="WILD ANIMAL 01/images/lion.png" alt="lion" />
+              <span>lion</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMAL 01/sounds/snake.mp3">
+              <img src="WILD ANIMAL 01/images/snake.png" alt="snake" />
+              <span>snake</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMAL 01/sounds/horse.mp3">
+              <img src="WILD ANIMAL 01/images/horse.png" alt="horse" />
+              <span>horse</span>
+            </div>
+          </div>
+        </div>
+        <a class="open-btn" href="WILD%20ANIMAL%2001/index.html">Mở WILD ANIMALS 1 🚀</a>
+      </section>
+
+      <!-- WILD ANIMALS 2 -->
+      <section class="unit-card unit-2">
+        <div>
+          <div class="unit-head">
+            <h2 class="unit-title">🦖 WILD ANIMALS 2</h2>
+            <span class="unit-badge">23 hoạt động</span>
+          </div>
+          <div class="animals-preview">
+            <div class="animal-chip" data-sound="WILD ANIMALS 2/sounds/deer.mp3">
+              <img src="WILD ANIMALS 2/images/deer.png" alt="deer" />
+              <span>deer</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMALS 2/sounds/dinosaur.mp3">
+              <img src="WILD ANIMALS 2/images/dinosaur.png" alt="dinosaur" />
+              <span>dinosaur</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMALS 2/sounds/fox.mp3">
+              <img src="WILD ANIMALS 2/images/fox.png" alt="fox" />
+              <span>fox</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMALS 2/sounds/kangaroo.mp3">
+              <img src="WILD ANIMALS 2/images/kangaroo.png" alt="kangaroo" />
+              <span>kangaroo</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMALS 2/sounds/rhino.mp3">
+              <img src="WILD ANIMALS 2/images/rhino.png" alt="rhino" />
+              <span>rhino</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMALS 2/sounds/wolf.mp3">
+              <img src="WILD ANIMALS 2/images/wolf.png" alt="wolf" />
+              <span>wolf</span>
+            </div>
+          </div>
+        </div>
+        <a class="open-btn" href="WILD%20ANIMALS%202/index.html">Mở WILD ANIMALS 2 🚀</a>
+      </section>
+
+      <!-- WILD ANIMALS 3 -->
+      <section class="unit-card unit-3">
+        <div>
+          <div class="unit-head">
+            <h2 class="unit-title">🐼 WILD ANIMALS 3</h2>
+            <span class="unit-badge">21 hoạt động</span>
+          </div>
+          <div class="animals-preview">
+            <div class="animal-chip" data-sound="WILD ANIMALS 3/sounds/hippo.mp3">
+              <img src="WILD ANIMALS 3/images/hippo.png" alt="hippo" />
+              <span>hippo</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMALS 3/sounds/panda.mp3">
+              <img src="WILD ANIMALS 3/images/panda.png" alt="panda" />
+              <span>panda</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMALS 3/sounds/crocodile.mp3">
+              <img src="WILD ANIMALS 3/images/crocodile.png" alt="crocodile" />
+              <span>crocodile</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMALS 3/sounds/zebra.mp3">
+              <img src="WILD ANIMALS 3/images/zebra.png" alt="zebra" />
+              <span>zebra</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMALS 3/sounds/giraffe.mp3">
+              <img src="WILD ANIMALS 3/images/giraffe.png" alt="giraffe" />
+              <span>giraffe</span>
+            </div>
+            <div class="animal-chip" data-sound="WILD ANIMALS 3/sounds/monkey.mp3">
+              <img src="WILD ANIMALS 3/images/monkey.png" alt="monkey" />
+              <span>monkey</span>
+            </div>
+          </div>
+        </div>
+        <a class="open-btn" href="WILD%20ANIMALS%203/index.html">Mở WILD ANIMALS 3 🚀</a>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let currentAudio = null;
+    document.querySelectorAll('.animal-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        if (currentAudio) {
+          currentAudio.pause();
+          currentAudio.currentTime = 0;
+        }
+        document.querySelectorAll('.animal-chip').forEach((c) => c.classList.remove('playing'));
+        chip.classList.add('playing');
+        currentAudio = new Audio(encodeURI(chip.dataset.sound));
+        currentAudio.play().catch(() => {});
+        currentAudio.addEventListener('ended', () => chip.classList.remove('playing'), { once: true });
+      });
+    });
+  </script>
+
+  <style id="back-to-main-home-style">
+    #back-to-main-home-btn {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 999999;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5253);
+      color: #ffffff !important;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none !important;
+      border-radius: 999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    #back-to-main-home-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+      filter: brightness(1.06);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    #back-to-main-home-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+  </style>
+  <a id="back-to-main-home-btn" href="../HOME.html" title="Về trang chủ tổng (HOME)">🏠 HOME</a>
+</body>
+</html>

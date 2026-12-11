@@ -1,0 +1,310 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MISSING PICTURE - WILD ANIMALS</title>
+  <style>
+/* Thiết lập lại cụm Tab điều hướng */
+.nav-tabs {
+  display: flex;
+  gap: 5px;
+  margin-left: 10px;
+  border-left: 2px solid #ccc;
+  padding-left: 10px;
+}
+
+.tab-link {
+  padding: 8px 15px;
+  text-decoration: none;
+  color: #333;
+  background: #f5f5dc;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: bold;
+  box-shadow: 2px 2px 4px #0002;
+  transition: 0.3s;
+}
+
+.tab-link:hover {
+  background: #eee;
+}
+
+#tab-picture { 
+  background: #ff4081; 
+  color: white; 
+}
+#tab-image { background: #f4b400; color: black; }
+    .chip.clock{
+      background:pink;color:blue;font-family:'Courier New',monospace;font-size:28px;font-weight:1000;
+      text-shadow:0 0 5px #39ff14,0 0 10px #39ff14;padding:6px 10px;border-radius:10px;display:inline-block
+    }
+    @font-face { font-family:'UTM Avo'; src:url('fonts/utm-avo.ttf') format('truetype'); }
+
+    body{ margin:0; font-family:'UTM Avo',sans-serif; background:#fef0f7; color:#333; overflow:hidden; display:flex; flex-direction:column; height:100vh; }
+
+    #pen-canvas { position: absolute; top: 0; left: 0; z-index: 1500; pointer-events: none; }
+    #pen-canvas.active { pointer-events: auto; cursor: crosshair; }
+
+    #header{
+      display:flex; align-items:center; justify-content: space-between;
+      padding:10px 20px; background:#ffffffb0; box-shadow:0 2px 10px #0002; z-index: 2000;
+    }
+    .ctrl-group { display:flex; align-items:center; gap:8px; }
+    button, select {
+      padding:8px 12px; font-size:14px; border-radius:8px; border:none; background:#f5f5dc; 
+      cursor:pointer; font-weight: bold; box-shadow:2px 2px 4px #0002;
+    }
+    button.active { background: #ff4081; color: white; }
+
+    .canvas-wrapper{ flex: 1; position:relative; display:flex; justify-content:center; align-items:center; z-index: 10; }
+    
+    .picture-container{ 
+      display:flex; flex-direction:row; justify-content:center; align-items:center; 
+      gap:20px; transition: transform 0.6s ease-in-out; 
+    }
+
+    .picture-container.shift-left { transform: translateX(-150px); }
+
+    .item{ position:relative; text-align:center; opacity: 0; }
+    .item video {
+      width:180px; height:180px; border-radius:20px; border:4px solid #f5f5dc; box-shadow:0 4px 8px #0005;
+      object-fit: cover; background:#fff; cursor: pointer;
+    }
+    .item .label{ margin-top:8px; font-size:32px; font-weight:bold; color:green; }
+
+    .item.missing video, .item.missing .label{ opacity:0; }
+    .item.missing::after{
+      content:""; position:absolute; inset:-6px; border-radius:24px;
+      border:4px dashed rgba(255,64,129,.9); animation:pulse 1.2s infinite; pointer-events:none;
+    }
+    @keyframes pulse{ 0%, 100% { box-shadow:0 0 15px rgba(255,64,129,0.4); } 50% { box-shadow:0 0 25px rgba(255,64,129,0.7); } }
+
+    #footer {
+      height: 70px; background: white; display:flex; align-items:center; justify-content:center;
+      gap: 15px; z-index: 2000; border-top: 1px solid #ddd;
+    }
+
+    #question-text{
+      position:absolute; bottom:90px; left:50%; transform:translateX(-50%);
+      font-size:36px; font-weight:bold; color:#ff4081; background:#ffffffcc; padding:12px 24px; border-radius:12px;
+      display:none; box-shadow:0 4px 8px #0006; z-index: 60;
+    }
+
+    #te-video { position:absolute; right:20px; bottom:90px; height:280px; z-index:10; background:transparent; }
+    @keyframes float-in{ 0%{ transform:translateX(-100px); opacity:0 } 100%{ transform:translateX(0); opacity:1 } }
+  </style>
+</head>
+<body>
+<canvas id="pen-canvas"></canvas>
+
+<div id="header">
+  <div class="ctrl-group">
+    <select id="level-select">
+      <option value="1">Level 1 (3 items)</option>
+      <option value="2">Level 2 (4 items)</option>
+      <option value="3">Level 3 (5 items)</option>
+    </select>
+    <button onclick="startNewRound()" style="background:#2ecc71; color:white">▶ Play Next</button>
+    <button onclick="makeMissing()" style="background:#ffb6c1">❓ Missing</button>
+    <button onclick="showAnswer()" style="background:#b0f2ff">👁️ Answer</button>
+<div class="nav-tabs">
+  <a href="15-MISSING IMAGE.html" class="tab-link" id="tab-image">01</a>
+  <a href="15-MISSING PICTURE.html" class="tab-link" id="tab-picture">02</a>
+  <a href="15-MISSING LETTER.html" class="tab-link" id="tab-letter">03</a>
+</div>
+
+  </div>
+
+  <div class="ctrl-group">
+    <button id="music-btn" onclick="toggleMusic()">🔈 Music</button>
+    <input id="volume" type="range" min="0" max="1" step="0.1" value="0.4" oninput="updateVol()">
+    <span id="volPct">40%</span>
+    <span class="chip clock" id="clock">00:00</span>
+  </div>
+</div>
+
+<div class="canvas-wrapper">
+  <div class="picture-container" id="picture-container"></div>
+</div>
+
+<div id="question-text">What is missing?</div>
+
+<video id="te-video" autoplay playsinline>
+  <source id="te-source" src="videos/te1.mp4" type="video/mp4">
+</video>
+
+<div id="footer">
+  <button id="btnPen" onclick="togglePen()">✏️ Pen: OFF</button>
+  <button onclick="clearCanvas()" style="background:#eee">🗑️ Clear Pen</button>
+  <button onclick="showFinish()" style="background:#ff7675; color:white">🏁 Finish</button>
+</div>
+
+<audio id="bg-music" src="sounds/funny kids.mp3" loop></audio>
+<audio id="drum-sound" src="sounds/drum.mp3"></audio>
+
+<script>
+const allImages = [
+  { name: "hippo",     video: "videos/hippo.mp4",     sound: "sounds/hippo.mp3" },
+  { name: "panda",     video: "videos/panda.mp4",     sound: "sounds/panda.mp3" },
+  { name: "crocodile", video: "videos/crocodile.mp4", sound: "sounds/crocodile.mp3" },
+  { name: "zebra",     video: "videos/zebra.mp4",     sound: "sounds/zebra.mp3" },
+  { name: "giraffe",   video: "videos/giraffe.mp4",   sound: "sounds/giraffe.mp3" },
+  { name: "monkey",    video: "videos/monkey.mp4",    sound: "sounds/monkey.mp3" }
+];
+let currentItems = [], missingIndex = -1, isPenActive = false, drawing = false;
+const picContainer = document.getElementById("picture-container");
+const penCanvas = document.getElementById("pen-canvas");
+const ctx = penCanvas.getContext("2d");
+const music = document.getElementById("bg-music");
+const teVideo = document.getElementById("te-video");
+const teSource = document.getElementById("te-source");
+
+// Logic Pen / Vẽ
+function togglePen() {
+  isPenActive = !isPenActive;
+  penCanvas.classList.toggle('active', isPenActive);
+  document.getElementById("btnPen").textContent = isPenActive ? "✏️ Pen: ON" : "✏️ Pen: OFF";
+  document.getElementById("btnPen").classList.toggle('active', isPenActive);
+}
+
+function clearCanvas() { ctx.clearRect(0, 0, penCanvas.width, penCanvas.height); }
+
+function handleDraw(e) {
+  if (!drawing || !isPenActive) return;
+  const rect = penCanvas.getBoundingClientRect();
+  const x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
+  const y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+  ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.strokeStyle = "red";
+  ctx.lineTo(x, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y);
+}
+
+// Thiết lập Canvas
+function setupCanvas() {
+  penCanvas.width = window.innerWidth;
+  penCanvas.height = window.innerHeight;
+}
+window.addEventListener("resize", setupCanvas);
+setupCanvas();
+
+// Sự kiện Mouse
+penCanvas.addEventListener("mousedown", (e) => { drawing = true; ctx.beginPath(); handleDraw(e); });
+penCanvas.addEventListener("mousemove", handleDraw);
+window.addEventListener("mouseup", () => drawing = false);
+
+// Sự kiện Touch (Cảm ứng)
+penCanvas.addEventListener("touchstart", (e) => { 
+  if(isPenActive) e.preventDefault(); 
+  drawing = true; ctx.beginPath(); handleDraw(e.touches[0]); 
+}, {passive: false});
+penCanvas.addEventListener("touchmove", (e) => { 
+  if(isPenActive) e.preventDefault(); 
+  handleDraw(e.touches[0]); 
+}, {passive: false});
+penCanvas.addEventListener("touchend", () => drawing = false);
+
+// Các tính năng khác của game
+teVideo.onended = function() {
+    if (teSource.src.includes("te2.mp4")) {
+        teSource.src = "videos/te1.mp4";
+        teVideo.loop = true; teVideo.load(); teVideo.play().catch(()=>{});
+    }
+};
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight" || e.key === "PageDown") makeMissing();
+  if (e.key === "ArrowLeft" || e.key === "PageUp") showAnswer();
+});
+
+function startNewRound() {
+  const level = parseInt(document.getElementById("level-select").value);
+  currentItems = [...allImages].sort(() => 0.5 - Math.random()).slice(0, level + 2);
+  missingIndex = -1;
+  teSource.src = "videos/te1.mp4";
+  teVideo.loop = true; teVideo.load(); teVideo.play();
+  document.getElementById("question-text").style.display = "none";
+  renderItems();
+}
+
+async function renderItems() {
+  picContainer.innerHTML = "";
+  if (currentItems.length >= 5) picContainer.classList.add("shift-left");
+  else picContainer.classList.remove("shift-left");
+
+  for (let i = 0; i < currentItems.length; i++) {
+    const item = currentItems[i];
+    const div = document.createElement("div");
+    div.className = "item";
+    div.id = `item-${i}`;
+    div.innerHTML = `<video src="${item.video}" autoplay loop muted playsinline onclick="playAudio('${item.sound}')"></video><div class="label">${item.name}</div>`;
+    picContainer.appendChild(div);
+    await delay(200);
+    div.style.animation = `float-in 0.8s forwards`;
+    await delay(800);
+    playAudio(item.sound);
+  }
+}
+
+function makeMissing() {
+  if (missingIndex === -1 && currentItems.length > 0) {
+    missingIndex = Math.floor(Math.random() * currentItems.length);
+    document.getElementById(`item-${missingIndex}`).classList.add("missing");
+    document.getElementById("question-text").style.display = "block";
+    teSource.src = "videos/te2.mp4";
+    teVideo.loop = false; teVideo.load(); teVideo.play();
+    document.getElementById("drum-sound").play();
+  }
+}
+
+function showAnswer() {
+  if (missingIndex !== -1) {
+    const div = document.getElementById(`item-${missingIndex}`);
+    div.classList.remove("missing");
+    playAudio(currentItems[missingIndex].sound);
+    missingIndex = -1;
+  }
+}
+
+function playAudio(src) {
+  const a = new Audio(src);
+  a.volume = document.getElementById("volume").value;
+  a.play();
+}
+
+function toggleMusic() {
+  if (music.paused) { music.play(); document.getElementById("music-btn").textContent = "🔊 Music"; }
+  else { music.pause(); document.getElementById("music-btn").textContent = "🔈 Music"; }
+}
+
+function updateVol() {
+  const v = document.getElementById("volume").value;
+  music.volume = v; teVideo.volume = v;
+  document.getElementById("volPct").textContent = Math.round(v * 100) + "%";
+}
+
+function delay(ms) { return new Promise(res => setTimeout(res, ms)); }
+function showFinish() { alert("Great Job!"); location.reload(); }
+
+function updateClock() {
+  const n = new Date();
+  document.getElementById("clock").textContent = `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
+}
+setInterval(updateClock, 1000); updateClock();
+
+document.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+});
+
+document.addEventListener('mousedown', (e) => {
+  if (isPenActive) return;
+  if (e.target.closest('#header') || e.target.closest('#footer')) return;
+
+  if (e.button === 0) { 
+    makeMissing();
+  } 
+  else if (e.button === 2) { 
+    showAnswer();
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <!-- Tine 1 (Outer Left) -->
+  <path id="fork-tine1" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" d="M170,40 Q170,140 185,170 L198,170 Q185,130 185,40 Z" />
+  <!-- Tine 2 (Inner Left) -->
+  <path id="fork-tine2" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" d="M215,40 Q215,140 220,170 L232,170 Q230,130 230,40 Z" />
+  <!-- Tine 3 (Inner Right) -->
+  <path id="fork-tine3" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" d="M270,40 Q270,130 268,170 L280,170 Q285,140 285,40 Z" />
+  <!-- Tine 4 (Outer Right) -->
+  <path id="fork-tine4" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" d="M315,40 Q315,130 302,170 L315,170 Q330,140 330,40 Z" />
+
+  <!-- Head / Bridge (Đế chân răng nĩa) -->
+  <path id="fork-bridge" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M185,170 C190,210 225,230 240,230 C255,230 290,210 315,170 Q250,195 185,170 Z" />
+
+  <!-- Neck (Cổ nĩa) -->
+  <path id="fork-neck" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M235,230 L233,280 L267,280 L265,230 Z" />
+
+  <!-- Handle Upper (Thân cán trên) -->
+  <path id="fork-handle-upper" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M233,280 L230,350 L270,350 L267,280 Z" />
+
+  <!-- Handle Middle Band (Đai trang trí) -->
+  <path id="fork-handle-band" fill="white" stroke="#2c3e50" stroke-width="4" stroke-linejoin="round" d="M228,350 L225,380 L275,380 L272,350 Z" />
+
+  <!-- Handle Lower Grip (Thân cán dưới) -->
+  <path id="fork-handle-lower" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M225,380 C220,410 215,445 230,470 L270,470 C285,445 280,410 275,380 Z" />
+
+  <!-- Handle Finial (Đuôi cán bo tròn) -->
+  <path id="fork-handle-tip" fill="white" stroke="#2c3e50" stroke-width="5" stroke-linejoin="round" d="M230,470 C235,488 265,488 270,470 Z" />
+</svg>

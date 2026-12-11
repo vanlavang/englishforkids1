@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Animal Drawing Game</title>
+<style>
+  @font-face {
+    font-family: 'UTM Avo';
+    src: url('fonts/UTM-Avo.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+  }
+  body {
+    background: #fff;
+    font-family: 'UTM Avo', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+  }
+  .top-bar {
+    width: 100%;
+    background: #e4f7fb;
+    padding: 5px;
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .main-container {
+    display: flex;
+    flex-direction: row;
+    margin-top: 5px;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .left-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 5px;
+  }
+  .color-palette {
+    display: grid;
+    grid-template-columns: repeat(3, 40px);
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .color-button {
+    width: 40px;
+    height: 40px;
+    border: 2px solid #333;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  #colorName {
+    margin-top: 5px;
+    font-weight: bold;
+    color: red;
+    font-size: 30px;
+  }
+  canvas {
+    border: 1px solid #000;
+    background: white;
+    cursor: crosshair;
+    max-width: 100%;
+    height: auto;
+    touch-action: none; /* tránh zoom/scroll khi vẽ trên mobile */
+  }
+  .right-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding: 5px;
+  }
+  select, button, input[type=range] {
+    font-size: 20px;
+    font-family: 'UTM Avo', sans-serif;
+    padding: 5px 10px;
+    border: 2px solid #333;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  select:hover, button:hover { background: #dff5ff; }
+  #timer { font-size: 15px; font-weight: bold; color: red; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <select id="modeSelect">
+    <option value="draw">✏️Draw</option>
+    <option value="fill">🪣Fill</option>
+  </select>
+  <button onclick="clearCanvas()">🧽Clear (C)</button>
+  <button onclick="saveImage()">💾Save</button>
+  <button onclick="enableEraser()">🩹Eraser (E)</button>
+  <button onclick="undo()">↩️Undo (Ctrl+Z)</button>
+  <label>🖌 Size <input type="range" id="brushSize" min="1" max="30" value="5"></label>
+</div>
+
+<div class="main-container">
+  <div class="left-panel">
+    <div id="timer">⏰ Time: 00:00:00</div>
+
+    <select id="musicSelect" onchange="toggleMusic(this)">
+      <option value="">-- Music --</option>
+      <option value="sounds/funny kids.mp3">Funny Kids</option>
+    </select>
+
+    <div class="color-palette" id="colorPalette"></div>
+    <div id="colorName"></div>
+  </div>
+
+  <canvas id="canvas" width="700" height="700"></canvas>
+
+  <div class="right-panel">
+    <!-- đổi value -> TÊN FILE để loadAnimal hoạt động đúng -->
+    <select id="animalSelect">
+      <option value="Alice1.png">👧 Alice</option>
+      <option value="Smith1.png">🧑 Smith</option>
+      <option value="Mun mun1.png">🐱 Mun mun</option>
+      <option value="Mi mi1.png">🐭 Mi mi</option>
+      <option value="Suzy1.png">🦊 Suzy</option>
+      <option value="Felix1.png">🐼 Felix</option>
+    </select>
+    <img id="animalImage" src="images/Alice1.png" alt="Animal" width="200">
+  </div>
+</div>
+
+<script>
+/* ========= COLORS ========= */
+const colors = [
+  { hex: "#000000", name: "black",  sound: "black.mp3" },
+  { hex: "#8B4513", name: "brown",  sound: "brown.mp3" }, // sửa brown chuẩn hơn
+  { hex: "#FFA500", name: "orange", sound: "orange.mp3" },
+  { hex: "#800080", name: "purple", sound: "purple.mp3" },
+  { hex: "#FFFFFF", name: "white",  sound: "white.mp3" },
+  { hex: "#FFFF00", name: "yellow", sound: "yellow.mp3" },
+  { hex: "#0000FF", name: "blue",   sound: "blue.mp3" },
+  { hex: "#00FF00", name: "green",  sound: "green.mp3" },
+  { hex: "#808080", name: "gray",   sound: "gray.mp3" },
+  { hex: "#FFC0CB", name: "pink",   sound: "pink.mp3" },
+  { hex: "#FF0000", name: "red",    sound: "red.mp3" },
+  { hex: "#EE82EE", name: "violet", sound: "violet.mp3" }
+];
+
+/* ========= MUSIC ========= */
+let backgroundMusic = null;
+function toggleMusic(select) {
+  const musicPath = select.value;
+  if (backgroundMusic) { backgroundMusic.pause(); backgroundMusic = null; }
+  if (musicPath) {
+    backgroundMusic = new Audio(musicPath);
+    backgroundMusic.loop = true;
+    backgroundMusic.play().catch(()=>{});
+  }
+}
+
+/* ========= STATE ========= */
+let currentColor = colors[0].hex;
+let drawing = false, isErasing = false;
+let undoStack = [];
+const MAX_UNDO = 20;
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const colorPalette = document.getElementById('colorPalette');
+const colorName = document.getElementById('colorName');
+
+/* ========= TIMER ========= */
+let timerStart = 0, timerInterval = null, timerRunning = false;
+const timerEl = document.getElementById('timer');
+function startTimerOnce(){
+  if (timerRunning) return;
+  timerRunning = true;
+  timerStart = Date.now();
+  timerInterval = setInterval(()=>{
+    const ms = Date.now() - timerStart;
+    const s = Math.floor(ms/1000)%60;
+    const m = Math.floor(ms/60000)%60;
+    const h = Math.floor(ms/3600000);
+    const pad = n => String(n).padStart(2,'0');
+    timerEl.textContent = `⏰ Time: ${pad(h)}:${pad(m)}:${pad(s)}`;
+  }, 500);
+}
+
+/* ========= PALETTE ========= */
+colors.forEach(color => {
+  const btn = document.createElement('div');
+  btn.className = 'color-button';
+  btn.style.backgroundColor = color.hex;
+  btn.onclick = () => {
+    currentColor = color.hex;
+    isErasing = false;
+    colorName.textContent = color.name;
+    playSound("sounds/" + color.sound);
+  };
+  colorPalette.appendChild(btn);
+});
+
+function playSound(path) {
+  const audio = new Audio(path);
+  audio.currentTime = 0;
+  audio.play().catch(()=>{});
+}
+
+/* ========= DRAW ========= */
+function getMousePos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+function onMouseDown(e){
+  startTimerOnce();
+  if (document.getElementById("modeSelect").value !== 'draw') return;
+  saveState();
+  drawing = true;
+  const pos = getMousePos(e);
+  ctx.beginPath();
+  ctx.moveTo(pos.x, pos.y);
+}
+
+function onMouseMove(e){
+  if (!drawing) return;
+  const pos = getMousePos(e);
+  ctx.lineWidth = document.getElementById("brushSize").value;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = isErasing ? '#FFFFFF' : currentColor;
+  ctx.lineTo(pos.x, pos.y);
+  ctx.stroke();
+}
+
+function onMouseUp(){
+  if (!drawing) return;
+  drawing = false;
+  ctx.beginPath();
+}
+
+/* Bind mouse */
+canvas.addEventListener('mousedown', onMouseDown);
+canvas.addEventListener('mousemove', onMouseMove);
+canvas.addEventListener('mouseup', onMouseUp);
+canvas.addEventListener('mouseleave', onMouseUp);
+
+/* Fill on click */
+canvas.addEventListener('click', (e)=>{
+  if (document.getElementById("modeSelect").value !== 'fill') return;
+  startTimerOnce();
+  saveState();
+  const pos = getMousePos(e);
+  floodFill(Math.floor(pos.x), Math.floor(pos.y), hexToRgb(currentColor));
+});
+
+/* ========= TOUCH ========= */
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  startTimerOnce();
+  const touch = e.touches[0];
+  const evt = new MouseEvent("mousedown", { clientX: touch.clientX, clientY: touch.clientY });
+  canvas.dispatchEvent(evt);
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  const touch = e.touches[0];
+  const evt = new MouseEvent("mousemove", { clientX: touch.clientX, clientY: touch.clientY });
+  canvas.dispatchEvent(evt);
+}, { passive: false });
+
+canvas.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  if (document.getElementById("modeSelect").value === "fill") {
+    const touch = e.changedTouches[0];
+    const rect = canvas.getBoundingClientRect();
+    saveState();
+    floodFill(Math.floor(touch.clientX - rect.left), Math.floor(touch.clientY - rect.top), hexToRgb(currentColor));
+  }
+  const evt = new MouseEvent("mouseup", {});
+  canvas.dispatchEvent(evt);
+}, { passive: false });
+
+/* ========= TOOLS ========= */
+function clearCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const v = document.getElementById('animalSelect').value;
+  loadAnimal(v);
+}
+function saveImage() {
+  const link = document.createElement('a');
+  link.download = 'drawing.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+function enableEraser() {
+  isErasing = true;
+  document.getElementById("modeSelect").value = "draw";
+}
+function saveState() {
+  try{
+    undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+  }catch(e){
+    // có thể lỗi bảo mật nếu vẽ hình cross-origin
+  }
+}
+function undo() {
+  if (undoStack.length > 0) {
+    const img = undoStack.pop();
+    ctx.putImageData(img, 0, 0);
+  }
+}
+
+/* ========= FLOOD FILL ========= */
+function fillColor(e) {
+  if (document.getElementById("modeSelect").value !== 'fill') return;
+  const pos = getMousePos(e);
+  floodFill(Math.floor(pos.x), Math.floor(pos.y), hexToRgb(currentColor));
+}
+function floodFill(x, y, fillColor) {
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const data = imageData.data, width = imageData.width, height = imageData.height;
+  const startIdx = (y * width + x) * 4;
+  const startColor = [data[startIdx], data[startIdx+1], data[startIdx+2], data[startIdx+3]];
+  // nếu cùng màu (kể cả alpha), bỏ qua
+  if (colorsMatchRGBA(startColor, [...fillColor, 255])) return;
+
+  const queue = [[x, y]];
+  while (queue.length) {
+    const [cx, cy] = queue.shift();
+    if (!inBounds(cx, cy, width, height)) continue;
+    const idx = (cy * width + cx) * 4;
+    if (!colorsMatchRGBA([data[idx], data[idx+1], data[idx+2], data[idx+3]], startColor)) continue;
+    data[idx] = fillColor[0]; data[idx+1] = fillColor[1]; data[idx+2] = fillColor[2]; data[idx+3] = 255;
+    queue.push([cx+1, cy], [cx-1, cy], [cx, cy+1], [cx, cy-1]);
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+function colorsMatchRGBA(a, b){ return a[0]===b[0] && a[1]===b[1] && a[2]===b[2] && (a[3]||0)===(b[3]||0); }
+function inBounds(x,y,w,h){ return x>=0 && y>=0 && x<w && y<h; }
+function hexToRgb(hex){ hex=hex.replace('#',''); return [parseInt(hex.substr(0,2),16), parseInt(hex.substr(2,2),16), parseInt(hex.substr(4,2),16)]; }
+
+/* ========= LOAD ANIMAL ========= */
+function loadAnimal(input) {
+  // chấp nhận cả "Alice1.png" lẫn "Alice"
+  let fileName = input;
+  if (!/\.(png|jpg|jpeg|gif|webp)$/i.test(fileName)) {
+    // nếu chỉ là tên, thêm "1.png"
+    fileName = input + (/\d$/.test(input) ? '.png' : '1.png');
+  }
+  document.getElementById("animalImage").src = "images/" + fileName;
+
+  // phát âm theo baseName (bỏ số + đuôi)
+  const baseName = fileName.replace(/\d+\.\w+$/i, "");
+  playSound("sounds/" + baseName + ".mp3");
+}
+
+/* init select & image */
+const animalSelect = document.getElementById('animalSelect');
+animalSelect.addEventListener('change', e => loadAnimal(e.target.value));
+animalSelect.value = "Alice1.png"; // sync với ảnh ban đầu
+loadAnimal(animalSelect.value);
+
+/* ========= SHORTCUTS ========= */
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+  if (e.key.toLowerCase() === "e") enableEraser();
+  if (e.key.toLowerCase() === "c") clearCanvas();
+});
+</script>
+</body>
+</html>
